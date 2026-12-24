@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Reelhouse.Application.Configuration;
 using Reelhouse.Application.Artwork;
+using Reelhouse.Application.Catalog;
 using Reelhouse.Application.Libraries;
 using Reelhouse.Application.Metadata;
 using Reelhouse.Application.Scanning;
@@ -76,8 +77,8 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IImageSource, TmdbImageSource>(client => client.BaseAddress = new Uri("https://image.tmdb.org/"))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         services.AddScoped<ArtworkService>();
-        services.AddScoped<ICatalogStore, Reelhouse.Infrastructure.Catalog.EfCatalogStore>();
-        services.AddScoped<Reelhouse.Application.Catalog.CatalogService>();
+        services.AddScoped<ICatalogStore, Catalog.EfCatalogStore>();
+        services.AddScoped<CatalogService>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<ReelhouseDbContext>("database");
