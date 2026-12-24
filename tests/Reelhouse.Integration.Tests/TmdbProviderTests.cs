@@ -42,9 +42,9 @@ public sealed class TmdbProviderTests
 
         Assert.NotNull(seen);
         Assert.Equal(new AuthenticationHeaderValue("Bearer", Token), seen.Headers.Authorization);
-        Assert.DoesNotContain(Token, seen.RequestUri!.ToString(), StringComparison.Ordinal);
-        Assert.Contains("query=Harbor%20Lights", seen.RequestUri!.ToString(), StringComparison.Ordinal);
-        Assert.Contains("year=2026", seen.RequestUri!.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(Token, seen.RequestUri!.AbsoluteUri, StringComparison.Ordinal);
+        Assert.Contains("query=Harbor%20Lights", seen.RequestUri!.AbsoluteUri, StringComparison.Ordinal);
+        Assert.Contains("year=2026", seen.RequestUri!.AbsoluteUri, StringComparison.Ordinal);
     }
 
     [Fact]
