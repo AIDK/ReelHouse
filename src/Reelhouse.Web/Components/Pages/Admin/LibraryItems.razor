@@ -298,11 +298,21 @@
     {
         _error = null;
         _message = null;
-        if (!TryParseYear(_corrYear, out var year, out var yearError)
-            || !TryParseNumber(_corrSeason, "Season", 0, 200, out var season, out var seasonError)
-            || !TryParseNumber(_corrEpisode, "Episode", 0, 2000, out var episode, out var episodeError))
+        if (!TryParseYear(_corrYear, out var year, out var yearError))
         {
-            _error = yearError ?? seasonError ?? episodeError;
+            _error = yearError;
+            return;
+        }
+
+        if (!TryParseNumber(_corrSeason, "Season", 0, 200, out var season, out var seasonError))
+        {
+            _error = seasonError;
+            return;
+        }
+
+        if (!TryParseNumber(_corrEpisode, "Episode", 0, 2000, out var episode, out var episodeError))
+        {
+            _error = episodeError;
             return;
         }
 
