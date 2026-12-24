@@ -62,7 +62,8 @@ app.Use(async (context, next) =>
     await next();
 });
 
-app.UseStaticFiles();
+// Serves wwwroot and the Blazor framework script (_framework/blazor.web.js) in every environment.
+app.MapStaticAssets();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
