@@ -63,7 +63,7 @@ app.Use(async (context, next) =>
 });
 
 // Serves wwwroot and the Blazor framework script (_framework/blazor.web.js) in every environment.
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
