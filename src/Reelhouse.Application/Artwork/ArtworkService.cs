@@ -37,10 +37,17 @@ public sealed class ArtworkService(
     }
 
     /// <summary>Match ids in a library that have a stored poster.</summary>
-    public async Task<IReadOnlySet<Guid>> ListMatchIdsWithPosterAsync(Guid libraryId, CancellationToken cancellationToken)
+    public Task<IReadOnlySet<Guid>> ListMatchIdsWithPosterAsync(Guid libraryId, CancellationToken cancellationToken) =>
+        ListMatchIdsWithAsync(libraryId, ArtworkKind.Poster, cancellationToken);
+
+    /// <summary>Match ids in a library that have a stored backdrop.</summary>
+    public Task<IReadOnlySet<Guid>> ListMatchIdsWithBackdropAsync(Guid libraryId, CancellationToken cancellationToken) =>
+        ListMatchIdsWithAsync(libraryId, ArtworkKind.Backdrop, cancellationToken);
+
+    private async Task<IReadOnlySet<Guid>> ListMatchIdsWithAsync(Guid libraryId, ArtworkKind kind, CancellationToken cancellationToken)
     {
         var records = await store.ListForLibraryAsync(libraryId, cancellationToken);
-        return records.Where(r => r.Kind == ArtworkKind.Poster).Select(r => r.MetadataMatchId).ToHashSet();
+        return records.Where(r => r.Kind == kind).Select(r => r.MetadataMatchId).ToHashSet();
     }
 
     /// <summary>Deletes the stored thumbnails of a match, for example when the match is removed.</summary>

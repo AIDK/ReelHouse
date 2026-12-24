@@ -1,0 +1,22 @@
+@using Reelhouse.Application.Catalog
+
+<a class="poster-card" href="@Href">
+    @if (Item.HasPoster)
+    {
+        <img src="/artwork/match/@(Item.MatchId)/poster" alt="" width="180" height="270" loading="lazy" />
+    }
+    else
+    {
+        <span class="poster-placeholder" aria-hidden="true">@(Item.Title.Length > 0 ? Item.Title[0].ToString().ToUpperInvariant() : "?")</span>
+    }
+    <span class="poster-title">@Item.Title</span>
+    <span class="muted">@(Item.Year is int year ? year.ToString() + " · " : "")@(Item.EpisodeCount == 1 ? "1 episode" : $"{Item.EpisodeCount} episodes")</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public ShowTitle Item { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = string.Empty;
+}

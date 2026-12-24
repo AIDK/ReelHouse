@@ -14,7 +14,11 @@ public sealed record ShowGroup(
     int EpisodeCount,
     int SeasonCount,
     ShowMatch? Match,
-    bool HasPoster);
+    bool HasPoster,
+    bool HasBackdrop = false);
+
+/// <summary>One episode file of a show, with the numbers and title read from its name or the user's correction. No file path.</summary>
+public sealed record EpisodeEntry(int? Season, int? Episode, int? EpisodeEnd, string? Title);
 
 /// <summary>
 /// Per-show matching for TV libraries. Episode files are grouped by the normalised show title read from the
@@ -34,12 +38,65 @@ public sealed class ShowService(
     {
         ArgumentNullException.ThrowIfNull(library);
 
-        var files = await items.ListAsync(library.Id, cancellationToken);
-        var correctionByFile = (await corrections.ListAsync(library.Id, cancellationToken)).ToDictionary(c => c.MediaFileId);
         var matchByKey = (await shows.ListAsync(library.Id, cancellationToken)).ToDictionary(m => m.ShowKey);
         var postersByMatch = await artwork.ListMatchIdsWithPosterAsync(library.Id, cancellationToken);
+        var backdropsByMatch = await artwork.ListMatchIdsWithBackdropAsync(library.Id, cancellationToken);
 
         var groups = new Dictionary<string, GroupBuilder>();
+        foreach (var entry in await ReadEntriesAsync(library, cancellationToken))
+        {
+            if (!groups.TryGetValue(entry.Key, out var group))
+            {
+                group = new GroupBuilder(entry.ShowTitle);
+                groups[entry.Key] = group;
+            }
+
+            group.Add(entry.Year, entry.Season);
+        }
+
+        return groups
+            .Select(pair =>
+            {
+                matchByKey.TryGetValue(pair.Key, out var match);
+                var builder = pair.Value;
+                var hasPoster = match is not null && postersByMatch.Contains(match.Id);
+                var hasBackdrop = match is not null && backdropsByMatch.Contains(match.Id);
+                return new ShowGroup(pair.Key, builder.Title, builder.Year, builder.EpisodeCount, builder.SeasonCount, match, hasPoster, hasBackdrop);
+            })
+            .OrderBy(g => g.Title, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>The episode files of one show, in season and episode order. Files without numbers come last.</summary>
+    public async Task<IReadOnlyList<EpisodeEntry>> ListEpisodesAsync(MediaLibrary library, string showKey, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+
+        var entries = await ReadEntriesAsync(library, cancellationToken);
+        return entries
+            .Where(e => e.Key == showKey)
+            .OrderBy(e => e.Season ?? int.MaxValue)
+            .ThenBy(e => e.Episode ?? int.MaxValue)
+            .ThenBy(e => e.EpisodeTitle, StringComparer.OrdinalIgnoreCase)
+            .Select(e => new EpisodeEntry(e.Season, e.Episode, e.EpisodeEnd, e.EpisodeTitle))
+            .ToList();
+    }
+
+    private sealed record Entry(
+        string Key,
+        string ShowTitle,
+        int? Year,
+        int? Season,
+        int? Episode,
+        int? EpisodeEnd,
+        string? EpisodeTitle);
+
+    private async Task<List<Entry>> ReadEntriesAsync(MediaLibrary library, CancellationToken cancellationToken)
+    {
+        var files = await items.ListAsync(library.Id, cancellationToken);
+        var correctionByFile = (await corrections.ListAsync(library.Id, cancellationToken)).ToDictionary(c => c.MediaFileId);
+
+        var entries = new List<Entry>(files.Count);
         foreach (var file in files)
         {
             if (file.Status != FileStatus.Present)
@@ -57,25 +114,17 @@ public sealed class ShowService(
                 continue;
             }
 
-            if (!groups.TryGetValue(key, out var group))
-            {
-                group = new GroupBuilder(title);
-                groups[key] = group;
-            }
-
-            group.Add(correction?.Year ?? parsed.Year, correction?.Season ?? parsed.Season);
+            entries.Add(new Entry(
+                key,
+                title,
+                correction?.Year ?? parsed.Year,
+                correction?.Season ?? parsed.Season,
+                correction?.Episode ?? parsed.Episode,
+                parsed.EpisodeEnd,
+                parsed.EpisodeTitle));
         }
 
-        return groups
-            .Select(pair =>
-            {
-                matchByKey.TryGetValue(pair.Key, out var match);
-                var builder = pair.Value;
-                var hasPoster = match is not null && postersByMatch.Contains(match.Id);
-                return new ShowGroup(pair.Key, builder.Title, builder.Year, builder.EpisodeCount, builder.SeasonCount, match, hasPoster);
-            })
-            .OrderBy(g => g.Title, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return entries;
     }
 
     /// <summary>Searches the provider for a show. See MatchService.SearchAsync.</summary>

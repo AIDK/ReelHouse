@@ -8,7 +8,8 @@ public sealed record CatalogTitle(
     int? Year,
     bool HasPoster,
     bool HasBackdrop,
-    DateTime ConfirmedUtc);
+    DateTime ConfirmedUtc,
+    string? Overview = null);
 
 public sealed record CatalogPage(IReadOnlyList<CatalogTitle> Items, int Page, int PageSize, int TotalCount)
 {

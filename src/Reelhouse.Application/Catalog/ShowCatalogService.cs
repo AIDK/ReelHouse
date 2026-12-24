@@ -1,0 +1,120 @@
+using Reelhouse.Application.Libraries;
+using Reelhouse.Application.Metadata;
+using Reelhouse.Domain.Libraries;
+
+namespace Reelhouse.Application.Catalog;
+
+/// <summary>A matched TV show as the browse pages show it. No file paths.</summary>
+public sealed record ShowTitle(
+    Guid MatchId,
+    Guid LibraryId,
+    string Title,
+    int? Year,
+    string? Overview,
+    bool HasPoster,
+    bool HasBackdrop,
+    int EpisodeCount,
+    int SeasonCount,
+    DateTime ConfirmedUtc);
+
+public sealed record ShowPage(IReadOnlyList<ShowTitle> Items, int Page, int PageSize, int TotalCount)
+{
+    public int PageCount => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+}
+
+/// <summary>One season of a show. Number is null for episode files whose season could not be read.</summary>
+public sealed record SeasonInfo(int? Number, IReadOnlyList<EpisodeEntry> Episodes);
+
+public sealed record ShowDetails(ShowTitle Show, IReadOnlyList<SeasonInfo> Seasons);
+
+/// <summary>
+/// Browse queries for TV shows. Only matched shows with at least one episode file that is still present are
+/// listed, as with movies. The show list is built from the library files, so paging happens in memory.
+/// </summary>
+public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService shows)
+{
+    public const int PageSize = 48;
+    public const int RecentCount = 20;
+    public const int MaxPage = 100_000;
+
+    public async Task<ShowPage> ListShowsAsync(int page, CancellationToken cancellationToken)
+    {
+        var all = (await LoadMatchedAsync(cancellationToken))
+            .Select(x => ToTitle(x.Group))
+            .OrderBy(s => s.Title, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(s => s.Year)
+            .ToList();
+
+        var current = Math.Clamp(page, 1, MaxPage);
+        var items = all.Skip((current - 1) * PageSize).Take(PageSize).ToList();
+        return new ShowPage(items, current, PageSize, all.Count);
+    }
+
+    /// <summary>The shows matched most recently, newest first.</summary>
+    public async Task<IReadOnlyList<ShowTitle>> RecentShowsAsync(int take, CancellationToken cancellationToken) =>
+        (await LoadMatchedAsync(cancellationToken))
+            .Select(x => ToTitle(x.Group))
+            .OrderByDescending(s => s.ConfirmedUtc)
+            .Take(Math.Max(0, take))
+            .ToList();
+
+    /// <summary>A show with its episodes grouped by season, or null when there is no such matched show.</summary>
+    public async Task<ShowDetails?> FindShowAsync(Guid matchId, CancellationToken cancellationToken)
+    {
+        foreach (var (library, group) in await LoadMatchedAsync(cancellationToken))
+        {
+            if (group.Match!.Id != matchId)
+            {
+                continue;
+            }
+
+            var episodes = await shows.ListEpisodesAsync(library, group.ShowKey, cancellationToken);
+            var seasons = episodes
+                .GroupBy(e => e.Season)
+                .OrderBy(g => g.Key ?? int.MaxValue)
+                .Select(g => new SeasonInfo(g.Key, g.ToList()))
+                .ToList();
+            return new ShowDetails(ToTitle(group), seasons);
+        }
+
+        return null;
+    }
+
+    private async Task<List<(MediaLibrary Library, ShowGroup Group)>> LoadMatchedAsync(CancellationToken cancellationToken)
+    {
+        var result = new List<(MediaLibrary, ShowGroup)>();
+        foreach (var library in await libraries.ListAsync(cancellationToken))
+        {
+            if (library.Kind != LibraryKind.TvShows)
+            {
+                continue;
+            }
+
+            foreach (var group in await shows.ListShowsAsync(library, cancellationToken))
+            {
+                if (group.Match is not null)
+                {
+                    result.Add((library, group));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static ShowTitle ToTitle(ShowGroup group)
+    {
+        var match = group.Match!;
+        return new ShowTitle(
+            match.Id,
+            match.LibraryId,
+            match.Title,
+            match.Year,
+            match.Overview,
+            group.HasPoster,
+            group.HasBackdrop,
+            group.EpisodeCount,
+            group.SeasonCount,
+            match.ConfirmedUtc);
+    }
+}

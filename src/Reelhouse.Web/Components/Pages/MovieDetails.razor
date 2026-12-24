@@ -31,6 +31,10 @@
             {
                 <img class="poster" src="/artwork/match/@(_title.MatchId)/poster" alt="Poster for @_title.Title" width="200" height="300" />
             }
+            @if (!string.IsNullOrWhiteSpace(_title.Overview))
+            {
+                <p>@_title.Overview</p>
+            }
             <p class="muted">Matched on @_title.ConfirmedUtc.ToString("d MMMM yyyy") (UTC).</p>
             <AuthorizeView Roles="@Roles.Administrator">
                 <p><a href="/admin/libraries/@_title.LibraryId/items">Manage this file's match</a></p>
