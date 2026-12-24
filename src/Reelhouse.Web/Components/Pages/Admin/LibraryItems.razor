@@ -16,7 +16,14 @@
     else
     {
         <h1 id="items-title">@_library.Name</h1>
-        <p class="muted">Match a file to a TMDB title, or enter a correction. Nothing is matched until you choose a result. Your files are never changed.</p>
+        @if (_library.Kind == LibraryKind.TvShows)
+        {
+            <p class="muted">Enter a correction for a file here, for example to fix a show name or an episode's numbers. Match shows on the <a href="/admin/libraries/@_library.Id/shows">Shows</a> page. Your files are never changed.</p>
+        }
+        else
+        {
+            <p class="muted">Match a file to a TMDB title, or enter a correction. Nothing is matched until you choose a result. Your files are never changed.</p>
+        }
         <p><a href="/admin/libraries">Back to libraries</a></p>
 
         @if (_message is not null)
@@ -79,8 +86,11 @@
                                 }
                             </td>
                             <td class="actions">
-                                <button type="button" @onclick="() => OpenMatch(item)">Match</button>
-                                @if (item.Match is not null)
+                                @if (_library.Kind != LibraryKind.TvShows)
+                                {
+                                    <button type="button" @onclick="() => OpenMatch(item)">Match</button>
+                                }
+                                @if (item.Match is not null && _library.Kind != LibraryKind.TvShows)
                                 {
                                     <button type="button" @onclick="() => RefreshAsync(item)">Refresh</button>
                                     <button type="button" @onclick="() => UnmatchAsync(item)">Unmatch</button>
