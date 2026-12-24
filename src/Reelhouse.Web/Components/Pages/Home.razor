@@ -6,6 +6,7 @@
 
 <PageTitle>Reelhouse</PageTitle>
 
+<div class="browse">
 @if (_dashboard is null)
 {
     <section class="panel" aria-labelledby="home-title">
@@ -39,6 +40,7 @@ else
         </div>
     </section>
 
+    <div class="browse-rows">
     <h2 class="section-title">Recently added</h2>
     @if (rest.Count > 0)
     {
@@ -52,6 +54,7 @@ else
         </ul>
     }
     <p><a href="/movies">All movies</a></p>
+    </div>
 
     <AuthorizeView Roles="@Roles.Administrator">
         @if (_dashboard.UnmatchedFiles > 0)
@@ -62,6 +65,7 @@ else
 
     <p><a href="/admin/libraries">Manage libraries</a></p>
 }
+</div>
 
 @code {
     [CascadingParameter]
