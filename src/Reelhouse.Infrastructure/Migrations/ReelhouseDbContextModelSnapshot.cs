@@ -409,6 +409,10 @@ namespace Reelhouse.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AudioCodec")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("AudioStreamCount")
                         .HasColumnType("INTEGER");
 
