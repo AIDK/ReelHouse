@@ -3,12 +3,12 @@
 A self-hosted personal media library for movies and TV shows, for your home network.
 
 ## Status
-Milestone 2 (setup and libraries): one-time administrator setup, sign-in, and media folder management. Scanning and playback come later.
+Milestone 3 (library scanning and media probing): scans add and mark files, FFprobe reads technical details, and admins can start, watch and cancel scans. Playback comes later.
 
 ## Requirements
 - Windows 11 (the target host).
 - .NET 10 SDK. `global.json` pins the 10.0 feature band and rolls forward to the latest patch.
-- Optional: FFmpeg and FFprobe, user-installed, needed from Milestone 3. See `docs/FFMPEG_SETUP.md`.
+- Optional: FFmpeg and FFprobe, user-installed, used to read technical details of media files. See `docs/FFMPEG_SETUP.md`.
 
 ## Build and test
 From the repository root:
@@ -31,6 +31,7 @@ Then open http://127.0.0.1:7420 in a browser on the same PC.
 1. Start the server (see Run below), then open http://127.0.0.1:7420. You are sent to `/setup`.
 2. Create the administrator account. This page is available once.
 3. Add a library at `/admin/libraries`: give it a name, choose Movies or TV Shows, and enter a full path to a local or mapped folder.
+4. Optional: set the FFmpeg folder at `/admin/settings`, then start a scan from `/admin/libraries`. Progress is on `/admin/scans`.
 
 If you forget the administrator password, run `dotnet run --project src\Reelhouse.Web -- reset-admin` on the PC.
 

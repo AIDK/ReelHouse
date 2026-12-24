@@ -49,6 +49,17 @@ Anyone who can run this command already has access to your PC, so it is not expo
 - A library cannot be a drive root, a link or junction, an unreadable folder, or overlap another library or the data folder.
 - Removing a library deletes only its entry in Reelhouse. Your files are never changed.
 
+## FFmpeg
+- The FFmpeg folder is stored in the database as the setting `ffmpeg.binDirectory`. It is set on `/admin/settings`, not in `appsettings.json`.
+- The folder must be a full local path that contains `ffprobe.exe` and `ffmpeg.exe`. Nonfree builds are refused.
+- If no folder is set, scans still find files but do not read technical details. See `docs/FFMPEG_SETUP.md`.
+
+## Scans
+- Scans start from the Scan button on `/admin/libraries` and run one at a time. Progress and Cancel are on `/admin/scans`.
+- Scans never change your files. Files that disappear are marked Missing and kept in the records.
+- Scans skip folders named Sample, Samples, Extras, Featurettes and Trash, and skip symbolic links and junctions.
+- A scan that was running when Reelhouse stopped is marked Interrupted. Start a new scan to finish it.
+
 ## Notes
 - Do not commit real settings files or secrets. `appsettings.Local.json` and `secrets.json` are ignored by Git.
 - There are no secrets in Milestone 1. TMDB keys (Milestone 4) will be stored in user secrets or protected local config.
