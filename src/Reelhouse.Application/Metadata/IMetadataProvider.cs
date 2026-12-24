@@ -13,6 +13,12 @@ public sealed record MetadataCandidate(string ProviderId, string Title, int? Yea
 public interface IMetadataProvider
 {
     Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataKind kind, string title, int? year, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Fetches the latest title and year for one provider id. Returns null when the provider no longer has it.
+    /// bypassCache asks a caching provider to call the service anyway.
+    /// </summary>
+    Task<MetadataCandidate?> GetDetailsAsync(MetadataKind kind, string providerId, bool bypassCache, CancellationToken cancellationToken);
 }
 
 /// <summary>Reads the user's provider key. Implemented in Infrastructure; the key never leaves the server.</summary>

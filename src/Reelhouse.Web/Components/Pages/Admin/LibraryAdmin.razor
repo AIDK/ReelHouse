@@ -45,6 +45,7 @@
                         <td>@KindLabel(library.Kind)</td>
                         <td><code>@library.RootPath</code></td>
                         <td class="actions">
+                            <a href="/admin/libraries/@library.Id/items">Items</a>
                             <button type="button" @onclick="() => StartScanAsync(library.Id)">Scan</button>
                             @if (_pendingRemoval == library.Id)
                             {
