@@ -58,6 +58,10 @@ public static class ServiceCollectionExtensions
         services.AddHostedService<ScanBackgroundService>();
         services.AddScoped<IMetadataOverrideStore, EfMetadataOverrideStore>();
         services.AddSingleton<LocalMetadataReader>();
+        services.AddScoped<TmdbKeyStore>();
+        services.AddScoped<IMetadataApiKeyReader>(provider => provider.GetRequiredService<TmdbKeyStore>());
+        services.AddHttpClient<TmdbMetadataProvider>(client => client.BaseAddress = new Uri("https://api.themoviedb.org/3/"));
+        services.AddScoped<IMetadataProvider>(provider => provider.GetRequiredService<TmdbMetadataProvider>());
 
         services.AddHealthChecks()
             .AddDbContextCheck<ReelhouseDbContext>("database");

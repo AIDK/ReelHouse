@@ -1,0 +1,25 @@
+namespace Reelhouse.Application.Metadata;
+
+public enum MetadataKind
+{
+    Movie = 1,
+    TvShow = 2,
+}
+
+/// <summary>One possible match from a provider. ProviderId is the provider's own identifier.</summary>
+public sealed record MetadataCandidate(string ProviderId, string Title, int? Year);
+
+/// <summary>Searches an optional online metadata provider. Implemented in Infrastructure.</summary>
+public interface IMetadataProvider
+{
+    Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataKind kind, string title, int? year, CancellationToken cancellationToken);
+}
+
+/// <summary>Reads the user's provider key. Implemented in Infrastructure; the key never leaves the server.</summary>
+public interface IMetadataApiKeyReader
+{
+    Task<string?> ReadAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>A provider problem, with a message that is safe to show the user. Never includes the key or raw responses.</summary>
+public sealed class MetadataProviderException(string safeMessage) : Exception(safeMessage);
