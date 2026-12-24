@@ -181,6 +181,36 @@ public sealed class StreamingTests : IDisposable
     }
 
     [Fact]
+    public async Task ConvertedCopy_IsServedOnlyWhenItExists_WithRangeSupport_AndOnlyToSignedInUsers()
+    {
+        var (factory, id) = await StartAsync();
+        await using var _ = factory;
+        using var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = await AuthTestHelpers.SignInAsync(factory, AuthTestHelpers.AdminUser, AuthTestHelpers.AdminPassword);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await anonymous.GetAsync($"/stream/{id}/converted")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/stream/{id}/converted")).StatusCode);
+
+        var key = Reelhouse.Application.Playback.Conversion.ConversionRules.KeyFor(id, FileLength, Now);
+        var cacheFolder = Path.Combine(_dataFolder, "audio-cache");
+        Directory.CreateDirectory(cacheFolder);
+        var copy = Enumerable.Range(0, 2000).Select(i => (byte)(i % 199)).ToArray();
+        await File.WriteAllBytesAsync(Path.Combine(cacheFolder, key + ".mp4"), copy);
+
+        var whole = await client.GetAsync($"/stream/{id}/converted");
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/stream/{id}/converted");
+        request.Headers.TryAddWithoutValidation("Range", "bytes=10-19");
+        var part = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, whole.StatusCode);
+        Assert.Equal("video/mp4", whole.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(copy, await whole.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.PartialContent, part.StatusCode);
+        Assert.Equal(copy[10..20], await part.Content.ReadAsByteArrayAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/stream/{Guid.NewGuid()}/converted")).StatusCode);
+    }
+
+    [Fact]
     public async Task WatchPage_ShowsThePlayer_WithoutAnyFilePath()
     {
         var (factory, id) = await StartAsync();

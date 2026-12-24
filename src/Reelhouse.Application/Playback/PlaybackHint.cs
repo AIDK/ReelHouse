@@ -10,6 +10,12 @@ public static class PlaybackHint
     private static readonly string[] GoodVideo = ["h264", "vp8", "vp9", "av1"];
     private static readonly string[] GoodAudio = ["aac", "mp3", "opus", "vorbis", "flac"];
 
+    /// <summary>True when the file has an audio stream in a codec browsers often cannot decode, so it is worth checking.</summary>
+    public static bool AudioNeedsCheck(string? audioCodec, int audioStreamCount) =>
+        audioStreamCount > 0
+        && !string.IsNullOrWhiteSpace(audioCodec)
+        && !GoodAudio.Contains(audioCodec, StringComparer.OrdinalIgnoreCase);
+
     public static string? For(string? container, string? videoCodec, string? audioCodec, int audioStreamCount)
     {
         var problems = new List<string>();
