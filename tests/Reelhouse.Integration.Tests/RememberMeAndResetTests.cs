@@ -116,6 +116,33 @@ public sealed class RememberMeAndResetTests : IDisposable
     }
 
     [Fact]
+    public async Task NewResetToken_WorksAfterAnotherScopeResetThePassword()
+    {
+        await using var factory = new ReelhouseWebFactory(_dataFolder);
+        await AuthTestHelpers.CreateAdminAsync(factory);
+        await CreateViewerAsync(factory);
+
+        // The Users page keeps one scope open for a whole Blazor circuit, while resets arrive in separate requests.
+        using var adminScope = factory.Services.CreateScope();
+        var adminUsers = adminScope.ServiceProvider.GetRequiredService<IUserAdministration>();
+        var first = await adminUsers.IssueResetTokenAsync(ViewerName, CancellationToken.None);
+
+        using (var requestScope = factory.Services.CreateScope())
+        {
+            var reset = await requestScope.ServiceProvider.GetRequiredService<IUserAdministration>()
+                .ResetPasswordAsync(ViewerName, first.Token!, NewPassword, CancellationToken.None);
+            Assert.True(reset.Succeeded);
+        }
+
+        var second = await adminUsers.IssueResetTokenAsync(ViewerName, CancellationToken.None);
+        using var secondScope = factory.Services.CreateScope();
+        var result = await secondScope.ServiceProvider.GetRequiredService<IUserAdministration>()
+            .ResetPasswordAsync(ViewerName, second.Token!, "Another-Pass-88!", CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
     public async Task ResetToken_WithWeakPassword_IsRejectedAndStaysUsable()
     {
         await using var factory = new ReelhouseWebFactory(_dataFolder);

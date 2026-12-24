@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Identity;
 using Reelhouse.Application.Security;
+using Reelhouse.Infrastructure.Persistence;
 
 namespace Reelhouse.Infrastructure.Security;
 
-internal sealed class UserAdministration(UserManager<IdentityUser> users) : IUserAdministration
+internal sealed class UserAdministration(UserManager<IdentityUser> users, ReelhouseDbContext db) : IUserAdministration
 {
     internal const string InvalidLinkMessage = "This reset link is not valid or has expired. Ask an administrator for a new one.";
 
@@ -49,8 +50,17 @@ internal sealed class UserAdministration(UserManager<IdentityUser> users) : IUse
             return ResetLinkResult.Fail("Administrator passwords are reset on the PC with the reset-admin command.");
         }
 
+        // The Users page keeps this scope open for a whole circuit, so the tracked user can be out of date after a reset
+        // made in another request. Reload it first, or the new stamp is not saved and the token never matches.
+        await db.Entry(user).ReloadAsync(cancellationToken);
+
         // Changing the security stamp retires every earlier token and signs the person out of old sessions.
-        await users.UpdateSecurityStampAsync(user);
+        var stamped = await users.UpdateSecurityStampAsync(user);
+        if (!stamped.Succeeded)
+        {
+            return ResetLinkResult.Fail("The reset link could not be created. Try again.");
+        }
+
         return ResetLinkResult.Ok(await users.GeneratePasswordResetTokenAsync(user));
     }
 
