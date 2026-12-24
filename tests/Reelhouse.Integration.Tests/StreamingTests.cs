@@ -211,6 +211,46 @@ public sealed class StreamingTests : IDisposable
     }
 
     [Fact]
+    public async Task LiveEndpoints_RequireSignIn_AndRefuseUnknownSessionsAndBadNames()
+    {
+        var (factory, _) = await StartAsync();
+        await using var __ = factory;
+        using var anonymous = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using var client = await AuthTestHelpers.SignInAsync(factory, AuthTestHelpers.AdminUser, AuthTestHelpers.AdminPassword);
+        var session = Guid.NewGuid();
+
+        Assert.Equal(HttpStatusCode.Redirect, (await anonymous.GetAsync($"/live/{session}/index.m3u8")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await anonymous.GetAsync($"/live/{session}/seg-00000.ts")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/live/{session}/index.m3u8")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/live/{session}/seg-00000.ts")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/live/{session}/..%2Fsecret.ts")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/live/{session}/seg-1.ts")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/live/{session}/job-0.m3u8")).StatusCode);
+    }
+
+    [Fact]
+    public async Task WatchPage_ForAFileTheBrowserMustCheck_ShowsNoPlayerUntilTheBrowserAnswers()
+    {
+        var (factory, id) = await StartAsync();
+        await using var __ = factory;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ReelhouseDbContext>();
+            var file = await db.MediaFiles.FindAsync(id);
+            file!.ApplyProbe(new ProbeResult("matroska,webm", 60, "hevc", 1, 0, "aac"), Now);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = await AuthTestHelpers.SignInAsync(factory, AuthTestHelpers.AdminUser, AuthTestHelpers.AdminPassword);
+
+        var html = await (await client.GetAsync($"/watch/{id}")).Content.ReadAsStringAsync();
+
+        Assert.Contains("Checking what this browser can play", html);
+        Assert.DoesNotContain($"src=\"/stream/{id}\"", html);
+        Assert.DoesNotContain(_mediaFolder, html);
+    }
+
+    [Fact]
     public async Task WatchPage_ShowsThePlayer_WithoutAnyFilePath()
     {
         var (factory, id) = await StartAsync();

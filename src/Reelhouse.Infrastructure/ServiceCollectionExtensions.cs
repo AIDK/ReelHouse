@@ -90,6 +90,13 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Application.Playback.Conversion.AudioConversionService>();
         services.AddScoped<Playback.AudioCacheSettings>();
         services.AddHostedService<Playback.AudioConversionBackgroundService>();
+        services.AddSingleton<Application.Playback.Live.IStreamInspector, Playback.Live.FfprobeStreamInspector>();
+        services.AddSingleton<Application.Playback.Live.ILiveSourceLookup, Playback.Live.LiveSourceLookup>();
+        services.AddSingleton<Application.Playback.Live.ILiveJobStarter, Playback.Live.FfmpegLiveJobStarter>();
+        services.AddSingleton<Application.Playback.Live.ILiveStorage, Playback.Live.LiveStorage>();
+        services.AddSingleton<Application.Playback.Live.LiveStreamService>();
+        services.AddScoped<Playback.Live.LiveSettings>();
+        services.AddHostedService<Playback.Live.LiveMaintenanceService>();
         services.AddScoped<ShowCatalogService>();
 
         services.AddHealthChecks()

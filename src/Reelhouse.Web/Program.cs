@@ -136,6 +136,39 @@ app.MapGet("/stream/{fileId:guid}/converted", async (Guid fileId, HttpContext ht
     return Results.File(path, "video/mp4", enableRangeProcessing: true);
 }).RequireAuthorization();
 
+// Live streaming. A session id (random, made by the server) names a temporary folder of segments; segment names
+// are strict numbers, so nothing from a request becomes part of a path.
+app.MapGet("/live/{sessionId:guid}/index.m3u8", (Guid sessionId, HttpContext http, Reelhouse.Application.Playback.Live.LiveStreamService live) =>
+{
+    var playlist = live.GetPlaylist(sessionId);
+    if (playlist is null)
+    {
+        return Results.NotFound();
+    }
+
+    http.Response.Headers.CacheControl = "no-store";
+    http.Response.Headers.XContentTypeOptions = "nosniff";
+    return Results.Text(playlist, "application/vnd.apple.mpegurl");
+}).RequireAuthorization();
+
+app.MapGet("/live/{sessionId:guid}/{name}", async (Guid sessionId, string name, HttpContext http, Reelhouse.Application.Playback.Live.LiveStreamService live, CancellationToken cancellationToken) =>
+{
+    if (!Reelhouse.Application.Playback.Live.LivePlan.TryParseSegmentName(name, out var index))
+    {
+        return Results.NotFound();
+    }
+
+    var path = await live.GetSegmentPathAsync(sessionId, index, cancellationToken);
+    if (path is null)
+    {
+        return Results.NotFound();
+    }
+
+    http.Response.Headers.CacheControl = "no-store";
+    http.Response.Headers.XContentTypeOptions = "nosniff";
+    return Results.File(path, "video/mp2t");
+}).RequireAuthorization();
+
 app.MapGet("/account/logout", async (SignInManager<IdentityUser> signIn) =>
 {
     await signIn.SignOutAsync();
