@@ -61,6 +61,10 @@ public static class FilenameParser
 
     private static readonly Regex StrayBrackets = new(@"[\[\]\(\)\{\}]", Options);
 
+    private static readonly Regex SitePrefix = new(@"^\s*www\.\S+\s*-\s*", Options);
+
+    private static readonly Regex DotSeparator = new(@"\.(?=\S)", Options);
+
     private static readonly Regex Whitespace = new(@"\s+", Options);
 
     /// <summary>Parses a path relative to the library root. Separators may be \ or /.</summary>
@@ -254,10 +258,11 @@ public static class FilenameParser
         return match.Success ? text[..match.Index] : text;
     }
 
-    /// <summary>Scene-style names with no spaces use dots as separators; mixed names are left alone.</summary>
+    /// <summary>Strips a leading "www.Site - " prefix. Dots followed by a non-space are separators, so "Dr. Strange" keeps its dot.</summary>
     private static string Normalize(string text)
     {
-        var spaced = text.Contains(' ') ? text : text.Replace('.', ' ');
+        var withoutSite = SitePrefix.Replace(text, string.Empty);
+        var spaced = DotSeparator.Replace(withoutSite, " ");
         return spaced.Replace('_', ' ');
     }
 
