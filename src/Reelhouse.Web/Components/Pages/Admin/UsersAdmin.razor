@@ -1,0 +1,161 @@
+@page "/admin/users"
+@attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
+@inject IUserAdministration Users
+@inject NavigationManager Navigation
+
+<PageTitle>Users - Reelhouse</PageTitle>
+
+<section class="panel" aria-labelledby="users-title">
+    <h1 id="users-title">Users</h1>
+    <p class="muted">Add accounts for people on your network. There is no email, so if someone forgets their password, create a reset link and give it to them. The link works once and expires after one hour. Administrator passwords are reset on the PC with the reset-admin command.</p>
+
+    @if (_message is not null)
+    {
+        <p role="status">@_message</p>
+    }
+
+    @foreach (var error in _errors)
+    {
+        <p class="error" role="alert">@error</p>
+    }
+
+    @if (_link is not null)
+    {
+        <div class="panel-inline" role="status">
+            <p>Reset link for <strong>@_linkUser</strong>. It is shown only now. Copy it and give it to them.</p>
+            <div class="field">
+                <label for="reset-link">Reset link</label>
+                <input id="reset-link" type="text" readonly value="@_link" onfocus="this.select()" />
+            </div>
+            <button type="button" @onclick="DismissLink">Done</button>
+        </div>
+    }
+
+    @if (_users is null)
+    {
+        <p role="status">Loading users...</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data">
+                <caption class="visually-hidden">User accounts</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">User name</th>
+                        <th scope="col">Role</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in _users)
+                    {
+                        <tr>
+                            <td>@user.UserName</td>
+                            <td>
+                                @if (user.IsAdministrator)
+                                {
+                                    <span class="badge matched">Administrator</span>
+                                }
+                                else
+                                {
+                                    <span class="badge">Viewer</span>
+                                }
+                                @if (user.IsLockedOut)
+                                {
+                                    <span class="badge needs">Locked out</span>
+                                }
+                            </td>
+                            <td class="actions">
+                                @if (!user.IsAdministrator)
+                                {
+                                    <button type="button" @onclick="() => CreateLinkAsync(user.UserName)">Create reset link</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <h2>Add a user</h2>
+    <EditForm Model="_input" OnValidSubmit="CreateUserAsync" FormName="add-user">
+        <DataAnnotationsValidator />
+        <div class="field">
+            <label for="new-user">User name</label>
+            <InputText id="new-user" @bind-Value="_input.UserName" autocomplete="off" />
+            <ValidationMessage For="() => _input.UserName" />
+        </div>
+        <div class="field">
+            <label for="new-password">Password (at least 12 characters)</label>
+            <InputText id="new-password" type="password" @bind-Value="_input.Password" autocomplete="new-password" />
+            <ValidationMessage For="() => _input.Password" />
+        </div>
+        <button type="submit" class="primary">Add user</button>
+    </EditForm>
+</section>
+
+@code {
+    private IReadOnlyList<UserSummary>? _users;
+    private readonly NewUserInput _input = new();
+    private List<string> _errors = new();
+    private string? _message;
+    private string? _link;
+    private string? _linkUser;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => _users = await Users.ListAsync(CancellationToken.None);
+
+    private async Task CreateUserAsync()
+    {
+        _errors = new List<string>();
+        _message = null;
+        var result = await Users.CreateUserAsync(_input.UserName, _input.Password, CancellationToken.None);
+        if (result.Succeeded)
+        {
+            _message = $"Added {_input.UserName.Trim()}.";
+            _input.UserName = string.Empty;
+            _input.Password = string.Empty;
+            await LoadAsync();
+        }
+        else
+        {
+            _errors = result.Errors.ToList();
+        }
+    }
+
+    private async Task CreateLinkAsync(string userName)
+    {
+        _errors = new List<string>();
+        _message = null;
+        var result = await Users.IssueResetTokenAsync(userName, CancellationToken.None);
+        if (result.Succeeded)
+        {
+            _linkUser = userName;
+            _link = Navigation.ToAbsoluteUri(
+                $"/reset-password?user={Uri.EscapeDataString(userName)}&token={Uri.EscapeDataString(result.Token!)}").ToString();
+        }
+        else
+        {
+            _link = null;
+            _errors = new List<string> { result.Error ?? "The link could not be created." };
+        }
+    }
+
+    private void DismissLink()
+    {
+        _link = null;
+        _linkUser = null;
+    }
+
+    private sealed class NewUserInput
+    {
+        [Required]
+        public string UserName { get; set; } = string.Empty;
+
+        [Required]
+        public string Password { get; set; } = string.Empty;
+    }
+}
