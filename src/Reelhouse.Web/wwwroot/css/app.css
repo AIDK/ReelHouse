@@ -371,8 +371,22 @@ table.data td.actions > a {
 }
 
 .thumb-cell > :last-child {
+  flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* The name column never collapses; the narrow columns beside it stay fixed. */
+table.data.shows th:nth-child(1),
+table.data.shows td:nth-child(1) {
+  min-width: 14rem;
+}
+
+table.data.items th:nth-child(1),
+table.data.items td:nth-child(1) {
+  min-width: 16rem;
 }
 
 .thumb {
