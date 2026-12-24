@@ -52,6 +52,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ScanRunner>();
         services.AddScoped<ScanService>();
         services.AddScoped<ScanJobReader>();
+        services.AddSingleton<FfmpegBuildInspector>();
         services.AddHostedService<ScanBackgroundService>();
 
         services.AddHealthChecks()

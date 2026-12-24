@@ -1,7 +1,9 @@
 @page "/admin/settings"
 @attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
+@using Reelhouse.Application.Scanning
 @using Reelhouse.Infrastructure.Scanning
 @inject FfmpegSettings Ffmpeg
+@inject FfmpegBuildInspector Inspector
 
 <PageTitle>Settings - Reelhouse</PageTitle>
 
@@ -9,7 +11,7 @@
     <h1 id="settings-title">Settings</h1>
 
     <h2>FFmpeg</h2>
-    <p class="muted">Reelhouse uses ffprobe from FFmpeg to read video details. FFmpeg is not bundled. Install it yourself and enter the folder that contains ffprobe and ffmpeg. Some FFmpeg builds are GPL licensed; see docs/FFMPEG_SETUP.md.</p>
+    <p class="muted">Reelhouse uses ffprobe from FFmpeg to read video details. FFmpeg is not bundled. Install it yourself and enter the folder that contains ffprobe and ffmpeg. Nonfree builds are refused. See docs/FFMPEG_SETUP.md.</p>
 
     @if (_message is not null)
     {
@@ -21,6 +23,11 @@
     }
 
     <p>Current folder: <code>@(_current ?? "not set")</code></p>
+
+    @if (_build is not null)
+    {
+        <p>Build: <code>@_build.Version</code>. @(_build.IsGpl ? "GPL licensed. Fine for personal use; read docs/FFMPEG_SETUP.md before sharing it." : "Not GPL licensed (LGPL).")</p>
+    }
 
     <EditForm Model="_form" OnValidSubmit="SaveAsync">
         <DataAnnotationsValidator />
@@ -35,6 +42,7 @@
 
 @code {
     private string? _current;
+    private FfmpegBuildInfo? _build;
     private string? _message;
     private string? _error;
     private readonly FfmpegForm _form = new();
@@ -42,6 +50,10 @@
     protected override async Task OnInitializedAsync()
     {
         _current = await Ffmpeg.GetBinDirectoryAsync(CancellationToken.None);
+        if (_current is not null)
+        {
+            _build = await Inspector.InspectAsync(_current, CancellationToken.None);
+        }
     }
 
     private async Task SaveAsync()
@@ -51,8 +63,24 @@
 
         try
         {
-            await Ffmpeg.SaveBinDirectoryAsync(_form.Path, CancellationToken.None);
+            var folder = FfmpegSettings.ValidateBinDirectory(_form.Path);
+            var info = await Inspector.InspectAsync(folder, CancellationToken.None);
+
+            if (info is null)
+            {
+                _error = "ffmpeg -version did not run in that folder. Check the build and try again.";
+                return;
+            }
+
+            if (info.IsNonfree)
+            {
+                _error = "This build is nonfree (--enable-nonfree). Reelhouse does not support nonfree builds. Choose another build.";
+                return;
+            }
+
+            await Ffmpeg.SaveBinDirectoryAsync(folder, CancellationToken.None);
             _current = await Ffmpeg.GetBinDirectoryAsync(CancellationToken.None);
+            _build = info;
             _message = "FFmpeg folder saved.";
         }
         catch (ArgumentException ex)
