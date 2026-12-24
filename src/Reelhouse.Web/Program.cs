@@ -10,6 +10,9 @@ using Reelhouse.Web.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Serve the Blazor framework script and package assets outside Development, from their real location.
+builder.WebHost.UseStaticWebAssets();
+
 // Options are validated at startup. A bad value stops the host with a clear message.
 builder.Services
     .AddOptions<ReelhouseOptions>()
@@ -63,7 +66,7 @@ app.Use(async (context, next) =>
 });
 
 // Serves wwwroot and the Blazor framework script (_framework/blazor.web.js) in every environment.
-app.MapStaticAssets().AllowAnonymous();
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
