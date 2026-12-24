@@ -390,8 +390,11 @@ td img.poster {
 .poster-card img,
 .poster-placeholder {
   width: 100%;
+  height: auto;
+  flex: 0 0 auto;
+  align-self: start;
   aspect-ratio: 2 / 3;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 8px;
   border: 1px solid #2B3F5C;
   background: var(--rh-deep-navy);
