@@ -51,7 +51,11 @@
                     {
                         <li>
                             <span class="episode-number">@EpisodeNumber(episode)</span>
-                            <span>@(string.IsNullOrWhiteSpace(episode.Title) ? "Episode" + (episode.Episode is int n ? " " + n : string.Empty) : episode.Title)</span>
+                            <span class="episode-title">@(string.IsNullOrWhiteSpace(episode.Title) ? "Episode" + (episode.Episode is int n ? " " + n : string.Empty) : episode.Title)</span>
+                            @if (episode.FileId != Guid.Empty)
+                            {
+                                <a class="episode-play" href="/watch/@episode.FileId" aria-label="Play @(string.IsNullOrWhiteSpace(episode.Title) ? "episode" : episode.Title)">Play</a>
+                            }
                         </li>
                     }
                 </ol>

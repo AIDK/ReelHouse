@@ -27,6 +27,7 @@ internal sealed class MediaFileConfiguration : IEntityTypeConfiguration<MediaFil
         builder.Property(f => f.ProbeError).HasMaxLength(MediaFile.MaxProbeErrorLength);
         builder.Property(f => f.Container).HasMaxLength(128);
         builder.Property(f => f.VideoCodec).HasMaxLength(64);
+        builder.Property(f => f.AudioCodec).HasMaxLength(64);
         builder.Property(f => f.FirstSeenUtc).IsRequired();
         builder.Property(f => f.LastSeenUtc).IsRequired();
     }

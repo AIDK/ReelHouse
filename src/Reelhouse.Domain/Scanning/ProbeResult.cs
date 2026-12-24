@@ -6,4 +6,5 @@ public sealed record ProbeResult(
     double? DurationSeconds,
     string? VideoCodec,
     int AudioStreamCount,
-    int SubtitleStreamCount);
+    int SubtitleStreamCount,
+    string? AudioCodec = null);

@@ -31,6 +31,10 @@
             {
                 <img class="poster" src="/artwork/match/@(_title.MatchId)/poster" alt="Poster for @_title.Title" width="200" height="300" />
             }
+            @if (_title.MediaFileId != Guid.Empty)
+            {
+                <p><a class="play-button" href="/watch/@_title.MediaFileId">Play</a></p>
+            }
             @if (!string.IsNullOrWhiteSpace(_title.Overview))
             {
                 <p>@_title.Overview</p>
