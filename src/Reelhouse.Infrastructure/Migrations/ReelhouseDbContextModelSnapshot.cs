@@ -239,6 +239,39 @@ namespace Reelhouse.Infrastructure.Migrations
                     b.ToTable("MediaLibraries", (string)null);
                 });
 
+            modelBuilder.Entity("Reelhouse.Domain.Metadata.ArtworkRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("MetadataMatchId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MetadataMatchId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("ArtworkRecords", (string)null);
+                });
+
             modelBuilder.Entity("Reelhouse.Domain.Metadata.MetadataMatch", b =>
                 {
                     b.Property<Guid>("Id")
