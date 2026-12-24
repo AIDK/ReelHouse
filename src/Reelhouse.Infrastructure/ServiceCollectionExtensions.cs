@@ -76,6 +76,8 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IImageSource, TmdbImageSource>(client => client.BaseAddress = new Uri("https://image.tmdb.org/"))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         services.AddScoped<ArtworkService>();
+        services.AddScoped<ICatalogStore, Reelhouse.Infrastructure.Catalog.EfCatalogStore>();
+        services.AddScoped<Reelhouse.Application.Catalog.CatalogService>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<ReelhouseDbContext>("database");

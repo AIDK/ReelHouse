@@ -1,0 +1,58 @@
+@page "/movies"
+@using Reelhouse.Application.Catalog
+@inject CatalogService Catalog
+
+<PageTitle>Movies - Reelhouse</PageTitle>
+
+<section class="panel" aria-labelledby="movies-title">
+    <h1 id="movies-title">Movies</h1>
+
+    @if (_page is null)
+    {
+        <p role="status">Loading movies...</p>
+    }
+    else if (_page.TotalCount == 0)
+    {
+        <p>No matched movies yet. Match files on a movie library's items page.</p>
+    }
+    else
+    {
+        <p class="muted">@_page.TotalCount titles. Page @_page.Page of @_page.PageCount.</p>
+
+        <ul class="poster-grid">
+            @foreach (var title in _page.Items)
+            {
+                <li>
+                    <PosterCard Item="title" Href="@($"/movies/{title.MatchId}")" />
+                </li>
+            }
+        </ul>
+
+        <nav class="pager" aria-label="Pages">
+            @if (_page.Page > 1)
+            {
+                <a href="/movies?page=@(_page.Page - 1)">Previous</a>
+            }
+            else
+            {
+                <span></span>
+            }
+            @if (_page.Page < _page.PageCount)
+            {
+                <a href="/movies?page=@(_page.Page + 1)">Next</a>
+            }
+        </nav>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery]
+    public int? Page { get; set; }
+
+    private CatalogPage? _page;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _page = await Catalog.ListMoviesAsync(Page ?? 1, CancellationToken.None);
+    }
+}

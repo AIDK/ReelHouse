@@ -365,6 +365,67 @@ td img.poster {
   margin-right: 0.75rem;
 }
 
+/* Poster grids and title pages: Movies, dashboard and details. */
+.poster-grid {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 1.25rem;
+}
+
+.poster-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--rh-light);
+  text-decoration: none;
+}
+
+.poster-card:hover .poster-title {
+  color: var(--rh-teal);
+}
+
+.poster-card img,
+.poster-placeholder {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #2B3F5C;
+  background: var(--rh-deep-navy);
+}
+
+.poster-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--rh-muted);
+}
+
+.poster-title {
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+img.backdrop {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid #2B3F5C;
+  margin-bottom: 1rem;
+}
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
 .panel-inline {
   background: var(--rh-deep-navy);
   border: 1px solid #2B3F5C;

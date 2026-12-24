@@ -1,0 +1,54 @@
+@page "/movies/{MatchId:guid}"
+@using Reelhouse.Application.Catalog
+@using Microsoft.AspNetCore.Components.Authorization
+@using Reelhouse.Application.Security
+@inject CatalogService Catalog
+
+<PageTitle>Movie - Reelhouse</PageTitle>
+
+<section class="panel" aria-labelledby="movie-title">
+    @if (_notFound)
+    {
+        <h1 id="movie-title">Movie not found</h1>
+        <p>This title is not in your library any more. <a href="/movies">Back to movies</a></p>
+    }
+    else if (_title is null)
+    {
+        <p role="status">Loading movie...</p>
+    }
+    else
+    {
+        @if (_title.HasBackdrop)
+        {
+            <img class="backdrop" src="/artwork/match/@(_title.MatchId)/backdrop" alt="" loading="lazy" />
+        }
+
+        <h1 id="movie-title">@_title.Title@(_title.Year is int year ? $" ({year})" : "")</h1>
+        <p><a href="/movies">Back to movies</a></p>
+
+        <div class="details">
+            @if (_title.HasPoster)
+            {
+                <img class="poster" src="/artwork/match/@(_title.MatchId)/poster" alt="Poster for @_title.Title" width="200" height="300" />
+            }
+            <p class="muted">Matched on @_title.ConfirmedUtc.ToString("d MMMM yyyy") (UTC).</p>
+            <AuthorizeView Roles="@Roles.Administrator">
+                <p><a href="/admin/libraries/@_title.LibraryId/items">Manage this file's match</a></p>
+            </AuthorizeView>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public Guid MatchId { get; set; }
+
+    private CatalogTitle? _title;
+    private bool _notFound;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _title = await Catalog.FindMovieAsync(MatchId, CancellationToken.None);
+        _notFound = _title is null;
+    }
+}

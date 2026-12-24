@@ -1,0 +1,25 @@
+@using Reelhouse.Application.Catalog
+
+<a class="poster-card" href="@Href">
+    @if (Item.HasPoster)
+    {
+        <img src="/artwork/match/@(Item.MatchId)/poster" alt="" width="180" height="270" loading="lazy" />
+    }
+    else
+    {
+        <span class="poster-placeholder" aria-hidden="true">@(Item.Title.Length > 0 ? Item.Title[0].ToString().ToUpperInvariant() : "?")</span>
+    }
+    <span class="poster-title">@Item.Title</span>
+    @if (Item.Year is int year)
+    {
+        <span class="muted">@year</span>
+    }
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public CatalogTitle Item { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = string.Empty;
+}

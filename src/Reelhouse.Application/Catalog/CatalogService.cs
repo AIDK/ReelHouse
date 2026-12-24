@@ -1,0 +1,56 @@
+namespace Reelhouse.Application.Catalog;
+
+/// <summary>A matched movie as the browse pages show it. No file paths.</summary>
+public sealed record CatalogTitle(
+    Guid MatchId,
+    Guid LibraryId,
+    string Title,
+    int? Year,
+    bool HasPoster,
+    bool HasBackdrop,
+    DateTime ConfirmedUtc);
+
+public sealed record CatalogPage(IReadOnlyList<CatalogTitle> Items, int Page, int PageSize, int TotalCount)
+{
+    public int PageCount => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+}
+
+public sealed record Dashboard(IReadOnlyList<CatalogTitle> RecentlyAdded, int UnmatchedFiles);
+
+/// <summary>Read-only queries for the browse pages. Implemented in Infrastructure.</summary>
+public interface ICatalogStore
+{
+    Task<(IReadOnlyList<CatalogTitle> Items, int Total)> ListMoviesAsync(int skip, int take, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<CatalogTitle>> RecentMoviesAsync(int take, CancellationToken cancellationToken);
+
+    Task<CatalogTitle?> FindMovieAsync(Guid matchId, CancellationToken cancellationToken);
+
+    Task<int> CountUnmatchedFilesAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Browse queries. Pages are server-side, so no full-library list is ever sent.</summary>
+public sealed class CatalogService(ICatalogStore store)
+{
+    public const int PageSize = 48;
+    public const int RecentCount = 20;
+    public const int MaxPage = 100_000;
+
+    public async Task<CatalogPage> ListMoviesAsync(int page, CancellationToken cancellationToken)
+    {
+        var current = Math.Clamp(page, 1, MaxPage);
+        var (items, total) = await store.ListMoviesAsync((current - 1) * PageSize, PageSize, cancellationToken);
+        return new CatalogPage(items, current, PageSize, total);
+    }
+
+    /// <summary>The dashboard. The unmatched count is included only when the caller is allowed to see it.</summary>
+    public async Task<Dashboard> GetDashboardAsync(bool includeUnmatched, CancellationToken cancellationToken)
+    {
+        var recent = await store.RecentMoviesAsync(RecentCount, cancellationToken);
+        var unmatched = includeUnmatched ? await store.CountUnmatchedFilesAsync(cancellationToken) : 0;
+        return new Dashboard(recent, unmatched);
+    }
+
+    public Task<CatalogTitle?> FindMovieAsync(Guid matchId, CancellationToken cancellationToken) =>
+        store.FindMovieAsync(matchId, cancellationToken);
+}
