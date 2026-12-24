@@ -15,7 +15,7 @@
 .NET 10 is an active Long Term Support release with support currently scheduled through 14 November 2028. Use the latest servicing patch available when the project is created. Re-check the official support policy before implementation and record the selected SDK/runtime in `global.json` and documentation.
 Official policy: https://dotnet.microsoft.com/en-us/platform/support/policy
 
-.NET 11 is newer but is Standard Term Support. Prefer .NET 10 LTS for the initial long-lived home server unless a specific required feature justifies .NET 11 and the user explicitly approves the shorter support window.
+.NET 11 is newer and is Standard Term Support (STS). Microsoft's support page (checked 2026-12-24) lists the same end-of-support date, 14 November 2028, for both .NET 10 and .NET 11, so the support window is not by itself a reason to avoid .NET 11. The reason to stay on .NET 10 is that it is the LTS line the project approved (see docs/decisions/0001-dotnet-10-lts.md). Re-check the support page at implementation time.
 
 ## Blazor decision
 Use Blazor for the administrative and library UI. Do not force video playback into a custom .NET player. Use a semantic HTML `<video>` element and browser-native controls initially, then add a custom accessible player UI only after basic playback is proven.
