@@ -81,6 +81,7 @@ public sealed class FfmpegRunner(ILogger<FfmpegRunner> logger) : IFfmpegRunner
         catch (OperationCanceledException)
         {
             KillProcessTree(process);
+            await WaitBrieflyForExitAsync(process);
             if (cancellationToken.IsCancellationRequested)
             {
                 throw;
@@ -119,6 +120,20 @@ public sealed class FfmpegRunner(ILogger<FfmpegRunner> logger) : IFfmpegRunner
             {
                 errors.Append(buffer, 0, Math.Min(read, MaxErrorCharacters - errors.Length));
             }
+        }
+    }
+
+    // The caller deletes the half-finished file next, which fails on Windows while ffmpeg still holds it.
+    private static async Task WaitBrieflyForExitAsync(Process process)
+    {
+        try
+        {
+            using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await process.WaitForExitAsync(wait.Token);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or InvalidOperationException)
+        {
+            // Gave up waiting; startup cleanup removes any leftover.
         }
     }
 
