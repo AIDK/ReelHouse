@@ -4,8 +4,10 @@
 @using Microsoft.JSInterop
 @using Reelhouse.Application.Playback
 @using Reelhouse.Application.Playback.Conversion
+@using Reelhouse.Application.Playback.Live
 @inject PlaybackService Playback
 @inject AudioConversionService Conversions
+@inject LiveStreamService Live
 @inject IJSRuntime Js
 
 <PageTitle>@(_info is null ? "Not found" : _info.Title) - Reelhouse</PageTitle>
@@ -30,7 +32,7 @@ else if (_info is not null)
 
         @if (_mode == WatchMode.Checking)
         {
-            <p class="player-note" role="status">Checking this browser's sound support...</p>
+            <p class="player-note" role="status">Checking what this browser can play...</p>
         }
         else if (_mode == WatchMode.Converting)
         {
@@ -43,11 +45,15 @@ else if (_info is not null)
         }
         else
         {
-            <video @ref="_video" class="player" controls autoplay preload="metadata" playsinline src="@VideoSrc" @key="VideoSrc">
+            <video @ref="_video" class="player" controls autoplay preload="metadata" playsinline src="@(_mode == WatchMode.Live ? null : VideoSrc)" @key="VideoKey">
                 Your browser can't play this video.
             </video>
 
-            @if (_mode == WatchMode.Converted)
+            @if (_mode == WatchMode.Live)
+            {
+                <p class="player-note" role="note">Streaming live, converted for this browser. <button type="button" class="link" @onclick="PlayOriginal">Play the original anyway</button></p>
+            }
+            else if (_mode == WatchMode.Converted)
             {
                 <p class="player-note" role="note">Playing a copy with AAC sound made for this browser. <button type="button" class="link" @onclick="PlayOriginal">Play the original anyway</button></p>
             }
@@ -68,7 +74,7 @@ else if (_info is not null)
 }
 
 @code {
-    private enum WatchMode { Checking, Original, Converting, Converted }
+    private enum WatchMode { Checking, Original, Converting, Converted, Live }
 
     [Parameter]
     public Guid FileId { get; set; }
@@ -86,8 +92,16 @@ else if (_info is not null)
     private DotNetObjectReference<Watch>? _self;
     private CancellationTokenSource? _poll;
     private bool _guardAttached;
+    private Guid? _liveSession;
+    private bool _liveAttached;
 
     private string VideoSrc => _mode == WatchMode.Converted ? $"/stream/{FileId}/converted" : $"/stream/{FileId}";
+
+    private string VideoKey => _mode == WatchMode.Live ? $"live-{_liveSession}" : VideoSrc;
+
+    private bool AudioNeedsCheck => PlaybackHint.AudioNeedsCheck(_info?.AudioCodec, _info?.AudioStreamCount ?? 0);
+
+    private bool VideoNeedsCheck => PlaybackHint.VideoNeedsCheck(_info?.Container, _info?.VideoCodec);
 
     protected override async Task OnInitializedAsync()
     {
@@ -105,7 +119,7 @@ else if (_info is not null)
 
         // An unknown audio codec means the file was scanned before audio codecs were recorded.
         _needsScan = _info.AudioStreamCount > 0 && string.IsNullOrWhiteSpace(_info.AudioCodec);
-        if (!PlaybackHint.AudioNeedsCheck(_info.AudioCodec, _info.AudioStreamCount))
+        if (!AudioNeedsCheck && !VideoNeedsCheck)
         {
             _mode = WatchMode.Original;
         }
@@ -120,26 +134,41 @@ else if (_info is not null)
 
         if (firstRender && _mode == WatchMode.Checking)
         {
-            // Ask the browser itself whether it can decode this audio. If it can, play the original.
-            var supported = await Js.InvokeAsync<bool>("reelhouseWatch.audioSupported", _info.AudioCodec);
-            if (supported)
+            // Ask the browser itself what it can decode. If the picture is not playable, stream it live;
+            // if only the sound is not, make an AAC copy; otherwise play the original.
+            if (VideoNeedsCheck && !await Js.InvokeAsync<bool>("reelhouseWatch.videoSupported", _info.Container, _info.VideoCodec))
             {
-                _mode = WatchMode.Original;
-                StateHasChanged();
-            }
-            else
-            {
-                await StartConversionAsync();
+                await StartLiveAsync();
+                return;
             }
 
+            if (AudioNeedsCheck && !await Js.InvokeAsync<bool>("reelhouseWatch.audioSupported", _info.AudioCodec))
+            {
+                await StartConversionAsync();
+                return;
+            }
+
+            _mode = WatchMode.Original;
+            StateHasChanged();
+            return;
+        }
+
+        if (_mode == WatchMode.Live && !_liveAttached && _liveSession is { } session)
+        {
+            _liveAttached = true;
+            _self ??= DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("reelhouseWatch.startLive", _video, $"/live/{session:D}/index.m3u8", _self);
             return;
         }
 
         if (_mode == WatchMode.Original && !_guardAttached)
         {
             _guardAttached = true;
-            _self ??= DotNetObjectReference.Create(this);
-            await Js.InvokeVoidAsync("reelhouseWatch.guardSilence", _video, _self);
+            if (AudioNeedsCheck || VideoNeedsCheck)
+            {
+                _self ??= DotNetObjectReference.Create(this);
+                await Js.InvokeVoidAsync("reelhouseWatch.guardPlayback", _video, _self, AudioNeedsCheck, VideoNeedsCheck);
+            }
         }
     }
 
@@ -147,12 +176,63 @@ else if (_info is not null)
     [JSInvokable]
     public async Task OnSilentAsync()
     {
-        if (_mode != WatchMode.Original || !PlaybackHint.AudioNeedsCheck(_info?.AudioCodec, _info?.AudioStreamCount ?? 0))
+        if (_mode != WatchMode.Original || !AudioNeedsCheck)
         {
             return;
         }
 
         await InvokeAsync(StartConversionAsync);
+    }
+
+    /// <summary>Called by the page script when a supposedly playable file produced no picture.</summary>
+    [JSInvokable]
+    public async Task OnNoPictureAsync()
+    {
+        if (_mode != WatchMode.Original || !VideoNeedsCheck)
+        {
+            return;
+        }
+
+        await InvokeAsync(StartLiveAsync);
+    }
+
+    /// <summary>Called by the page script when live streaming fails for good.</summary>
+    [JSInvokable]
+    public async Task OnLiveErrorAsync()
+    {
+        await InvokeAsync(() =>
+        {
+            if (_mode != WatchMode.Live)
+            {
+                return;
+            }
+
+            EndLive();
+            _failure = "Live streaming stopped, so the original is playing. It may not work in this browser.";
+            _mode = WatchMode.Original;
+            _guardAttached = true;
+            StateHasChanged();
+        });
+    }
+
+    private async Task StartLiveAsync()
+    {
+        _failure = null;
+        var result = await Live.StartAsync(FileId, CancellationToken.None);
+        if (result.SessionId is { } session)
+        {
+            _liveSession = session;
+            _liveAttached = false;
+            _mode = WatchMode.Live;
+        }
+        else
+        {
+            _failure = result.Error ?? LiveStreamService.NotAvailableMessage;
+            _mode = WatchMode.Original;
+            _guardAttached = true;
+        }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task StartConversionAsync()
@@ -228,18 +308,34 @@ else if (_info is not null)
         _poll = null;
     }
 
-    private void PlayOriginal()
+    private void EndLive()
     {
-        StopPolling();
-        _failure = null;
-        _mode = WatchMode.Original;
-        _guardAttached = true; // the user chose this; do not switch back on silence
+        if (_liveSession is { } session)
+        {
+            Live.Stop(session);
+            _liveSession = null;
+        }
     }
 
-    public ValueTask DisposeAsync()
+    private async Task PlayOriginal()
     {
         StopPolling();
+        if (_mode == WatchMode.Live)
+        {
+            await Js.InvokeVoidAsync("reelhouseWatch.stopLive", _video);
+            EndLive();
+        }
+
+        _failure = null;
+        _mode = WatchMode.Original;
+        _guardAttached = true; // the user chose this; do not switch back on a missing picture or sound
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        StopPolling();
+        EndLive();
         _self?.Dispose();
-        return ValueTask.CompletedTask;
+        await ValueTask.CompletedTask;
     }
 }

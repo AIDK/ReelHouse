@@ -16,6 +16,16 @@ public static class PlaybackHint
         && !string.IsNullOrWhiteSpace(audioCodec)
         && !GoodAudio.Contains(audioCodec, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// True when the video or container is not one every browser plays (H.264 in MP4), so the page should ask
+    /// the browser before playing the original.
+    /// </summary>
+    public static bool VideoNeedsCheck(string? container, string? videoCodec) =>
+        !string.IsNullOrWhiteSpace(videoCodec)
+        && !(string.Equals(videoCodec, "h264", StringComparison.OrdinalIgnoreCase)
+            && container is not null
+            && container.Contains("mp4", StringComparison.OrdinalIgnoreCase));
+
     public static string? For(string? container, string? videoCodec, string? audioCodec, int audioStreamCount)
     {
         var problems = new List<string>();

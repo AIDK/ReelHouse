@@ -21,6 +21,7 @@ Status: Milestone 1. Updated with each dependency.
 | xunit.runner.visualstudio | 2.8.2 | MIT | Test adapter | Development only | No | Milestone 1 |
 | Manrope (font) | Google Fonts release, file `Manrope[wght].ttf`, copyright 2018 The Manrope Project Authors | SIL OFL 1.1 | UI and logo wordmark font | Runtime (web font) | Yes, bundled in `src/Reelhouse.Web/wwwroot/fonts/` | Milestone 1. Licence text in `wwwroot/fonts/OFL.txt`. Source: https://github.com/google/fonts (ofl/manrope) |
 | FFmpeg / FFprobe | Not bundled | LGPL 2.1+ or GPL, depending on the user's build | Media probing (M3, ffprobe) and transcoding (M7, planned) | Runtime, user-installed | **No** | See `docs/FFMPEG_SETUP.md` |
+| hls.js (light build) | 1.7.5 | Apache-2.0 | Plays HLS live streams in browsers without native HLS (Chrome, Firefox, Zen) | Runtime (browser script) | Yes, `src/Reelhouse.Web/wwwroot/js/vendor/hls.light.min.js`, licence in `hls.js.LICENSE.txt` | Source: https://github.com/video-dev/hls.js (npm package `hls.js`). Copyright 2017 Dailymotion |
 | TMDB API and TMDB logo | API terms of use (free for non-commercial use with attribution); logo from https://www.themoviedb.org/about/logos-attribution | Optional metadata (M4) | Runtime, user key | Logo only (`src/Reelhouse.Web/wwwroot/img/tmdb-logo.svg`) | Commercial use needs a TMDB licence |
 
 ## Notices

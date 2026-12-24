@@ -21,19 +21,53 @@ window.reelhouseWatch = (function () {
         return probe.canPlayType('audio/mp4; codecs="' + mime + '"') !== '';
     }
 
-    // Some browsers claim a codec but play silence. Chrome reports how much audio it decoded, so if
-    // playback has run for a few seconds with none, tell the page to switch to the converted copy.
-    function guardSilence(video, dotnetRef) {
-        if (!video || typeof video.webkitAudioDecodedByteCount !== 'number') {
+    // Containers and video codecs, as canPlayType announces them. Anything not listed is converted.
+    const mimeByContainer = [
+        ['matroska', 'video/x-matroska'],
+        ['webm', 'video/webm'],
+        ['mp4', 'video/mp4'],
+        ['mov', 'video/mp4']
+    ];
+    const videoByCodec = {
+        h264: 'avc1.640028',
+        hevc: 'hvc1.2.4.L120.B0',
+        vp9: 'vp09.00.10.08',
+        vp8: 'vp8',
+        av1: 'av01.0.08M.08'
+    };
+
+    // Can this browser play the file's container and video codec? A "yes" is not the end: the page also
+    // watches for a missing picture and switches to live streaming if none appears.
+    function videoSupported(container, codec) {
+        const videoMime = videoByCodec[(codec || '').toLowerCase()];
+        const names = (container || '').toLowerCase();
+        const entry = mimeByContainer.find(function (e) { return names.indexOf(e[0]) !== -1; });
+        if (!videoMime || !entry) {
+            return false;
+        }
+        const probe = document.createElement('video');
+        return probe.canPlayType(entry[1] + '; codecs="' + videoMime + '"') !== '';
+    }
+
+    // Some browsers claim a codec but play silence or no picture. Chrome reports how much it decoded, so
+    // after a few seconds of playing with none, tell the page to switch to a converted stream.
+    function guardPlayback(video, dotnetRef, checkAudio, checkPicture) {
+        if (!video) {
             return;
         }
         let timer = null;
         const check = function () {
             timer = null;
-            if (video.paused || video.ended || video.muted || video.volume === 0 || video.currentTime < 1) {
+            if (video.paused || video.ended || video.currentTime < 1) {
                 return;
             }
-            if (video.webkitAudioDecodedByteCount === 0) {
+            if (checkPicture && (video.videoWidth === 0
+                || (video.getVideoPlaybackQuality && video.getVideoPlaybackQuality().totalVideoFrames === 0))) {
+                dotnetRef.invokeMethodAsync('OnNoPictureAsync');
+                return;
+            }
+            if (checkAudio && typeof video.webkitAudioDecodedByteCount === 'number'
+                && !video.muted && video.volume !== 0 && video.webkitAudioDecodedByteCount === 0) {
                 dotnetRef.invokeMethodAsync('OnSilentAsync');
             }
         };
@@ -50,5 +84,50 @@ window.reelhouseWatch = (function () {
         });
     }
 
-    return { audioSupported: audioSupported, guardSilence: guardSilence };
+    // Live streaming: hls.js where the browser has no HLS of its own, the browser's HLS otherwise.
+    const players = new WeakMap();
+
+    function startLive(video, url, dotnetRef) {
+        stopLive(video);
+        if (window.Hls && window.Hls.isSupported()) {
+            const hls = new window.Hls({ maxBufferLength: 30, backBufferLength: 30, enableWorker: true });
+            // If the page removes the player (navigation, closed circuit), stop fetching segments.
+            const watcher = setInterval(function () {
+                if (!video.isConnected) {
+                    stopLive(video);
+                }
+            }, 3000);
+            players.set(video, { hls: hls, watcher: watcher });
+            hls.on(window.Hls.Events.ERROR, function (event, data) {
+                if (data.fatal && video.isConnected) {
+                    dotnetRef.invokeMethodAsync('OnLiveErrorAsync');
+                }
+            });
+            hls.loadSource(url);
+            hls.attachMedia(video);
+            video.play().catch(function () { /* autoplay may need a click */ });
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = url;
+            video.play().catch(function () { });
+        } else {
+            dotnetRef.invokeMethodAsync('OnLiveErrorAsync');
+        }
+    }
+
+    function stopLive(video) {
+        const entry = video ? players.get(video) : null;
+        if (entry) {
+            clearInterval(entry.watcher);
+            entry.hls.destroy();
+            players.delete(video);
+        }
+    }
+
+    return {
+        audioSupported: audioSupported,
+        videoSupported: videoSupported,
+        guardPlayback: guardPlayback,
+        startLive: startLive,
+        stopLive: stopLive
+    };
 })();

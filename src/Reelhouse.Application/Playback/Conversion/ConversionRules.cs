@@ -33,7 +33,7 @@ public static partial class ConversionRules
     /// <summary>The 32 hex digits of the file id at the start of a key, or null.</summary>
     public static string? FileIdPart(string key) => IsValidKey(key) ? key[..32] : null;
 
-    [GeneratedRegex("^[0-9a-f]{32}-[0-9]{1,19}-[0-9]{1,19}(-v[0-9]{1,3})?$")]
+    [GeneratedRegex("^[0-9a-f]{32}-[0-9]{1,19}-[0-9]{1,19}(-v[0-9]{1,3})?\z")]
     private static partial Regex KeyPattern();
 
     /// <summary>

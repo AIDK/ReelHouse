@@ -1,0 +1,325 @@
+namespace Reelhouse.Application.Playback.Live;
+
+/// <summary>
+/// Streams a file to a browser while ffmpeg converts it. Each viewer gets a session with its own temporary folder.
+/// The playlist lists every segment up front so the player can seek anywhere; when a segment that does not exist
+/// is asked for, ffmpeg is (re)started at that point. Original files are only read.
+/// </summary>
+public sealed class LiveStreamService(
+    ILiveSourceLookup lookup,
+    ILiveJobStarter starter,
+    ILiveStorage storage,
+    TimeProvider time)
+{
+    public const int MaxSessions = 2;
+
+    /// <summary>A job is stopped when it is this many segments ahead of what the player has asked for.</summary>
+    public const int MaxAhead = 40;
+
+    /// <summary>Segments this far behind the player are deleted.</summary>
+    public const int KeepBehind = 30;
+
+    /// <summary>A segment this close beyond a running job's progress is waited for rather than restarting ffmpeg.</summary>
+    public const int ReachWindow = 4;
+
+    public static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan SegmentWait = TimeSpan.FromSeconds(30);
+
+    public const string NotAvailableMessage = "This video could not be streamed.";
+
+    private readonly Dictionary<Guid, Session> _sessions = [];
+    private readonly object _gate = new();
+    private bool _gpuBroken;
+
+    private sealed class Session(Guid id, LiveSource source, DateTime now)
+    {
+        public Guid Id { get; } = id;
+
+        public LiveSource Source { get; } = source;
+
+        public DateTime LastAccessUtc { get; set; } = now;
+
+        public int LastRequested { get; set; }
+
+        public ActiveJob? Job { get; set; }
+
+        /// <summary>Set when ffmpeg failed and nothing else can be tried.</summary>
+        public bool Broken { get; set; }
+    }
+
+    private enum Reach
+    {
+        Yes,
+        Restart,
+        Broken,
+    }
+
+    private sealed record ActiveJob(ILiveJob Process, int StartSegment, bool Gpu);
+
+    public int SessionCount
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _sessions.Count;
+            }
+        }
+    }
+
+    public async Task<LiveStartResult> StartAsync(Guid fileId, CancellationToken cancellationToken)
+    {
+        var (source, error) = await lookup.ResolveAsync(fileId, cancellationToken);
+        if (source is null)
+        {
+            return LiveStartResult.Failed(error ?? NotAvailableMessage);
+        }
+
+        Session session;
+        List<Session> evicted = [];
+        lock (_gate)
+        {
+            while (_sessions.Count >= MaxSessions)
+            {
+                var oldest = _sessions.Values.OrderBy(s => s.LastAccessUtc).First();
+                _sessions.Remove(oldest.Id);
+                evicted.Add(oldest);
+            }
+
+            session = new Session(Guid.NewGuid(), source, Now());
+            _sessions[session.Id] = session;
+        }
+
+        foreach (var old in evicted)
+        {
+            Dispose(old);
+        }
+
+        storage.Prepare(session.Id);
+        lock (_gate)
+        {
+            if (!StartJob(session, 0))
+            {
+                _sessions.Remove(session.Id);
+                storage.DeleteSession(session.Id);
+                return LiveStartResult.Failed(NotAvailableMessage);
+            }
+        }
+
+        return LiveStartResult.Started(session.Id);
+    }
+
+    /// <summary>The playlist for a session, or null when it is unknown or has ended.</summary>
+    public string? GetPlaylist(Guid sessionId)
+    {
+        lock (_gate)
+        {
+            if (!_sessions.TryGetValue(sessionId, out var session))
+            {
+                return null;
+            }
+
+            session.LastAccessUtc = Now();
+            return LivePlan.BuildPlaylist(session.Source.DurationSeconds);
+        }
+    }
+
+    /// <summary>The path of a finished segment, waiting for ffmpeg when needed. Null when it cannot be produced.</summary>
+    public async Task<string?> GetSegmentPathAsync(Guid sessionId, int index, CancellationToken cancellationToken)
+    {
+        int count;
+        lock (_gate)
+        {
+            if (!_sessions.TryGetValue(sessionId, out var session))
+            {
+                return null;
+            }
+
+            count = LivePlan.SegmentCount(session.Source.DurationSeconds);
+            if (index < 0 || index >= count)
+            {
+                return null;
+            }
+
+            session.LastAccessUtc = Now();
+            session.LastRequested = index;
+        }
+
+        var deadline = time.GetUtcNow() + SegmentWait;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (storage.SegmentExists(sessionId, index))
+            {
+                return storage.SegmentPath(sessionId, index);
+            }
+
+            lock (_gate)
+            {
+                if (!_sessions.TryGetValue(sessionId, out var session))
+                {
+                    return null;
+                }
+
+                switch (CheckJob(session, index, count))
+                {
+                    case Reach.Broken:
+                        return null;
+                    case Reach.Restart:
+                        if (!StartJob(session, index))
+                        {
+                            return null;
+                        }
+
+                        break;
+                }
+            }
+
+            if (time.GetUtcNow() > deadline)
+            {
+                return null;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+        }
+    }
+
+    public void Stop(Guid sessionId)
+    {
+        Session? session;
+        lock (_gate)
+        {
+            if (!_sessions.Remove(sessionId, out session))
+            {
+                return;
+            }
+        }
+
+        Dispose(session);
+    }
+
+    /// <summary>Called regularly: ends idle sessions, stops jobs that run far ahead, and trims old segments.</summary>
+    public void Maintain()
+    {
+        var expired = new List<Session>();
+        lock (_gate)
+        {
+            var now = Now();
+            foreach (var session in _sessions.Values.ToList())
+            {
+                if (now - session.LastAccessUtc > IdleTimeout)
+                {
+                    _sessions.Remove(session.Id);
+                    expired.Add(session);
+                    continue;
+                }
+
+                var job = session.Job;
+                if (job is not null && !job.Process.HasExited)
+                {
+                    var count = LivePlan.SegmentCount(session.Source.DurationSeconds);
+                    var produced = LivePlan.ProducedThrough(job.StartSegment, count, i => storage.SegmentExists(session.Id, i));
+                    if (produced - session.LastRequested > MaxAhead)
+                    {
+                        job.Process.Stop();
+                    }
+                }
+
+                storage.DeleteSegmentsBelow(session.Id, session.LastRequested - KeepBehind);
+            }
+        }
+
+        foreach (var session in expired)
+        {
+            Dispose(session);
+        }
+    }
+
+    /// <summary>Stops everything and removes all temporary files. Used when the app stops.</summary>
+    public void Shutdown()
+    {
+        List<Session> all;
+        lock (_gate)
+        {
+            all = [.. _sessions.Values];
+            _sessions.Clear();
+        }
+
+        foreach (var session in all)
+        {
+            Dispose(session);
+        }
+
+        storage.WipeAll();
+    }
+
+    // Called with the lock held.
+    private Reach CheckJob(Session session, int index, int count)
+    {
+        if (session.Broken)
+        {
+            return Reach.Broken;
+        }
+
+        var job = session.Job;
+        if (job is null)
+        {
+            return Reach.Restart;
+        }
+
+        if (job.Process.HasExited)
+        {
+            if (!job.Process.Failed)
+            {
+                return Reach.Restart; // finished, or stopped on purpose
+            }
+
+            if (job.Gpu && session.Source.EncoderMode == VideoEncoderMode.Auto)
+            {
+                _gpuBroken = true; // the graphics card path does not work here; use the CPU from now on
+                return Reach.Restart;
+            }
+
+            session.Broken = true;
+            return Reach.Broken;
+        }
+
+        if (index < job.StartSegment)
+        {
+            return Reach.Restart;
+        }
+
+        var produced = LivePlan.ProducedThrough(job.StartSegment, count, i => storage.SegmentExists(session.Id, i));
+        return index <= produced + 1 + ReachWindow ? Reach.Yes : Reach.Restart;
+    }
+
+    // Called with the lock held.
+    private bool StartJob(Session session, int startSegment)
+    {
+        session.Job?.Process.Stop();
+        session.Job = null;
+
+        var mode = session.Source.EncoderMode;
+        var useGpu = mode == VideoEncoderMode.Gpu || (mode == VideoEncoderMode.Auto && !_gpuBroken);
+        var folder = storage.Prepare(session.Id);
+        var arguments = LivePlan.BuildArguments(session.Source.FullPath, folder, startSegment, session.Source, useGpu);
+        var process = starter.Start(session.Source.FfmpegBinDirectory, arguments);
+        if (process is null)
+        {
+            return false;
+        }
+
+        session.Job = new ActiveJob(process, startSegment, useGpu);
+        return true;
+    }
+
+    private void Dispose(Session session)
+    {
+        session.Job?.Process.Stop();
+        session.Job = null;
+        storage.DeleteSession(session.Id);
+    }
+
+    private DateTime Now() => time.GetUtcNow().UtcDateTime;
+}
