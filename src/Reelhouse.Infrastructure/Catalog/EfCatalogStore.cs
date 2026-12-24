@@ -41,14 +41,32 @@ public sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
     private IQueryable<MediaFile> PresentFiles() =>
         db.MediaFiles.Where(f => f.Status == FileStatus.Present);
 
-    public async Task<(IReadOnlyList<CatalogTitle> Items, int Total)> ListMoviesAsync(int skip, int take, CancellationToken cancellationToken)
+    public async Task<(IReadOnlyList<CatalogTitle> Items, int Total)> ListMoviesAsync(int skip, int take, BrowseQuery query, CancellationToken cancellationToken)
     {
-        var joined = Movies().Join(PresentFiles(), m => m.MediaFileId, f => f.Id, (m, f) => new { Match = m, f.LibraryId });
+        var movies = Movies();
+        if (!string.IsNullOrEmpty(query.Search))
+        {
+            // SQLite LIKE ignores case for ASCII letters; wildcard characters typed by the visitor are escaped.
+            var pattern = "%" + BrowseQuery.EscapeLike(query.Search) + "%";
+            movies = movies.Where(m => EF.Functions.Like(m.Title, pattern, "\\"));
+        }
+
+        if (query.Year is { } year)
+        {
+            movies = movies.Where(m => m.Year == year);
+        }
+
+        var joined = movies.Join(PresentFiles(), m => m.MediaFileId, f => f.Id, (m, f) => new { Match = m, f.LibraryId });
         var total = await joined.CountAsync(cancellationToken);
 
-        var rows = await joined
-            .OrderBy(x => x.Match.Title)
-            .ThenBy(x => x.Match.Year)
+        var ordered = query.Sort switch
+        {
+            BrowseSort.Recent => joined.OrderByDescending(x => x.Match.ConfirmedUtc).ThenBy(x => x.Match.Title),
+            BrowseSort.Year => joined.OrderByDescending(x => x.Match.Year).ThenBy(x => x.Match.Title),
+            _ => joined.OrderBy(x => x.Match.Title).ThenBy(x => x.Match.Year),
+        };
+
+        var rows = await ordered
             .Skip(skip)
             .Take(take)
             .Select(x => new MovieRow(
@@ -64,6 +82,14 @@ public sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
 
         return (rows.Select(ToTitle).ToList(), total);
     }
+
+    public async Task<IReadOnlyList<int>> ListMovieYearsAsync(CancellationToken cancellationToken) =>
+        await Movies()
+            .Where(m => m.Year != null)
+            .Join(PresentFiles(), m => m.MediaFileId, f => f.Id, (m, f) => m.Year!.Value)
+            .Distinct()
+            .OrderByDescending(y => y)
+            .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<CatalogTitle>> RecentMoviesAsync(int take, CancellationToken cancellationToken)
     {

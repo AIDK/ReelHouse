@@ -881,3 +881,36 @@ img.backdrop {
     margin: 0.15rem 0 0.15rem 0.4rem;
   }
 }
+
+/* Search, sort and filter bar on the Movies and Shows pages. */
+.browse-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin: 0 0 1.5rem;
+}
+
+.browse-controls .field {
+  margin-bottom: 0;
+}
+
+.browse-controls input[type="search"] {
+  width: 16rem;
+  max-width: 100%;
+}
+
+.browse-controls-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 44px;
+}
+
+@media (max-width: 600px) {
+  .browse-controls .field,
+  .browse-controls input[type="search"],
+  .browse-controls select {
+    width: 100%;
+  }
+}

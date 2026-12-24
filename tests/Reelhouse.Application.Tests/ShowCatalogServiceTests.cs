@@ -109,9 +109,47 @@ public sealed class ShowCatalogServiceTests
         Assert.Null(await env.Catalog.FindShowAsync(Guid.NewGuid(), CancellationToken.None));
     }
 
-    private static async Task Match(ShowEnv env, MediaLibrary library, string showTitle, string matchedTitle, string? overview = null)
+    [Fact]
+    public async Task ListShows_SearchesTitles_IgnoringCase_AndFiltersByYear()
+    {
+        var env = new ShowEnv();
+        var tv = env.AddLibrary();
+        foreach (var (name, year) in new[] { ("Harbor Show", 2018), ("Copper Field", 2020), ("Harbor Lights", 2020) })
+        {
+            env.AddFile(tv, $"{name} - S01E01.mkv");
+            await Match(env, tv, name, name, year: year);
+        }
+
+        var search = await env.Catalog.ListShowsAsync(1, new BrowseQuery("HARBOR"), CancellationToken.None);
+        var both = await env.Catalog.ListShowsAsync(1, new BrowseQuery("harbor", 2020), CancellationToken.None);
+        var none = await env.Catalog.ListShowsAsync(1, new BrowseQuery("zzz"), CancellationToken.None);
+
+        Assert.Equal(new[] { "Harbor Lights", "Harbor Show" }, search.Items.Select(s => s.Title).ToArray());
+        Assert.Equal("Harbor Lights", Assert.Single(both.Items).Title);
+        Assert.Equal(0, none.TotalCount);
+    }
+
+    [Fact]
+    public async Task ListShows_SortsByYearNewestFirst_AndListsTheYears()
+    {
+        var env = new ShowEnv();
+        var tv = env.AddLibrary();
+        foreach (var (name, year) in new[] { ("Alpha Show", 2018), ("Beta Show", 2022), ("Gamma Show", 2018) })
+        {
+            env.AddFile(tv, $"{name} - S01E01.mkv");
+            await Match(env, tv, name, name, year: year);
+        }
+
+        var byYear = await env.Catalog.ListShowsAsync(1, new BrowseQuery(Sort: BrowseSort.Year), CancellationToken.None);
+        var years = await env.Catalog.ListYearsAsync(CancellationToken.None);
+
+        Assert.Equal(new[] { "Beta Show", "Alpha Show", "Gamma Show" }, byYear.Items.Select(s => s.Title).ToArray());
+        Assert.Equal(new[] { 2022, 2018 }, years.ToArray());
+    }
+
+    private static async Task Match(ShowEnv env, MediaLibrary library, string showTitle, string matchedTitle, string? overview = null, int year = 2018)
     {
         var key = Reelhouse.Domain.Metadata.ShowMatch.NormalizeKey(showTitle);
-        await env.Service.ConfirmAsync(library, key, new MetadataCandidate(Guid.NewGuid().ToString("N")[..8], matchedTitle, 2018, Overview: overview), CancellationToken.None);
+        await env.Service.ConfirmAsync(library, key, new MetadataCandidate(Guid.NewGuid().ToString("N")[..8], matchedTitle, year, Overview: overview), CancellationToken.None);
     }
 }

@@ -1,0 +1,47 @@
+@using Reelhouse.Application.Catalog
+
+<form class="browse-controls" method="get" action="@Path" role="search" aria-label="@Label">
+    <div class="field">
+        <label for="browse-q">Search</label>
+        <input id="browse-q" name="q" type="search" value="@Query.Search" maxlength="@BrowseQuery.MaxSearchLength" placeholder="Title" autocomplete="off" />
+    </div>
+    <div class="field">
+        <label for="browse-year">Year</label>
+        <select id="browse-year" name="year">
+            <option value="">All years</option>
+            @foreach (var year in Years)
+            {
+                <option value="@year" selected="@(Query.Year == year)">@year</option>
+            }
+        </select>
+    </div>
+    <div class="field">
+        <label for="browse-sort">Sort by</label>
+        <select id="browse-sort" name="sort">
+            <option value="recent" selected="@(Query.Sort == BrowseSort.Recent)">Recently added</option>
+            <option value="title" selected="@(Query.Sort == BrowseSort.Title)">Title A-Z</option>
+            <option value="year" selected="@(Query.Sort == BrowseSort.Year)">Year (newest first)</option>
+        </select>
+    </div>
+    <div class="browse-controls-actions">
+        <button type="submit" class="primary">Apply</button>
+        @if (Query.HasFilters || Query.Sort != BrowseQuery.DefaultPageSort)
+        {
+            <a href="@Path">Clear</a>
+        }
+    </div>
+</form>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Path { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public BrowseQuery Query { get; set; } = new();
+
+    [Parameter]
+    public IReadOnlyList<int> Years { get; set; } = Array.Empty<int>();
+}

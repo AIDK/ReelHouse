@@ -217,6 +217,24 @@ public sealed class RememberMeAndResetTests : IDisposable
         Assert.False((await users.ListAsync(CancellationToken.None)).Single(u => u.UserName == ViewerName).IsLockedOut);
     }
 
+    [Fact]
+    public async Task Header_ShowsAdminLinksOnlyToAdministrators()
+    {
+        await using var factory = new ReelhouseWebFactory(_dataFolder);
+        await AuthTestHelpers.CreateAdminAsync(factory);
+        await CreateViewerAsync(factory);
+
+        using var admin = await AuthTestHelpers.SignInAsync(factory, AuthTestHelpers.AdminUser, AuthTestHelpers.AdminPassword);
+        using var viewer = await AuthTestHelpers.SignInAsync(factory, ViewerName, ViewerPassword);
+        var adminHtml = await admin.GetStringAsync("/movies");
+        var viewerHtml = await viewer.GetStringAsync("/movies");
+
+        Assert.Contains("href=\"/admin/libraries\"", adminHtml);
+        Assert.Contains("href=\"/admin/users\"", adminHtml);
+        Assert.Contains("href=\"/movies\"", viewerHtml);
+        Assert.DoesNotContain("/admin/", viewerHtml);
+    }
+
     private static async Task CreateViewerAsync(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> factory)
     {
         using var scope = factory.Services.CreateScope();

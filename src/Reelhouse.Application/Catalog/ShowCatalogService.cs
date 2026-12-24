@@ -37,18 +37,44 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
     public const int RecentCount = 20;
     public const int MaxPage = 100_000;
 
-    public async Task<ShowPage> ListShowsAsync(int page, CancellationToken cancellationToken)
+    public Task<ShowPage> ListShowsAsync(int page, CancellationToken cancellationToken) =>
+        ListShowsAsync(page, new BrowseQuery(), cancellationToken);
+
+    public async Task<ShowPage> ListShowsAsync(int page, BrowseQuery query, CancellationToken cancellationToken)
     {
-        var all = (await LoadMatchedAsync(cancellationToken))
-            .Select(x => ToTitle(x.Group))
-            .OrderBy(s => s.Title, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(s => s.Year)
-            .ToList();
+        IEnumerable<ShowTitle> found = (await LoadMatchedAsync(cancellationToken)).Select(x => ToTitle(x.Group));
+
+        if (!string.IsNullOrEmpty(query.Search))
+        {
+            found = found.Where(s => s.Title.Contains(query.Search, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (query.Year is { } year)
+        {
+            found = found.Where(s => s.Year == year);
+        }
+
+        var all = (query.Sort switch
+        {
+            BrowseSort.Recent => found.OrderByDescending(s => s.ConfirmedUtc).ThenBy(s => s.Title, StringComparer.OrdinalIgnoreCase),
+            BrowseSort.Year => found.OrderByDescending(s => s.Year ?? int.MinValue).ThenBy(s => s.Title, StringComparer.OrdinalIgnoreCase),
+            _ => found.OrderBy(s => s.Title, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.Year),
+        }).ToList();
 
         var current = Math.Clamp(page, 1, MaxPage);
         var items = all.Skip((current - 1) * PageSize).Take(PageSize).ToList();
         return new ShowPage(items, current, PageSize, all.Count);
     }
+
+    /// <summary>The release years that have at least one listed show, newest first.</summary>
+    public async Task<IReadOnlyList<int>> ListYearsAsync(CancellationToken cancellationToken) =>
+        (await LoadMatchedAsync(cancellationToken))
+            .Select(x => x.Group.Match!.Year)
+            .Where(y => y is not null)
+            .Select(y => y!.Value)
+            .Distinct()
+            .OrderByDescending(y => y)
+            .ToList();
 
     /// <summary>The shows matched most recently, newest first.</summary>
     public async Task<IReadOnlyList<ShowTitle>> RecentShowsAsync(int take, CancellationToken cancellationToken) =>

@@ -83,6 +83,53 @@ public sealed class CatalogQueryTests : IAsyncLifetime
         Assert.Null(await store.FindMovieAsync(Guid.NewGuid(), CancellationToken.None));
     }
 
+    [Fact]
+    public async Task Movies_Search_IsCaseInsensitive_AndTreatsWildcardsAsText()
+    {
+        var harbor = AddMatchedMovie("Harbor Nights", 2019, MediaKind.Movie, Now, poster: false, backdrop: false);
+        AddMatchedMovie("Copper Field", 2020, MediaKind.Movie, Now, poster: false, backdrop: false);
+        AddMatchedMovie("100% Pure_Gold", 2021, MediaKind.Movie, Now, poster: false, backdrop: false);
+        await _db.SaveChangesAsync();
+        var service = new CatalogService(new EfCatalogStore(_db));
+
+        var byWord = await service.ListMoviesAsync(1, new BrowseQuery("HARBOR"), CancellationToken.None);
+        var percent = await service.ListMoviesAsync(1, new BrowseQuery("%"), CancellationToken.None);
+        var underscore = await service.ListMoviesAsync(1, new BrowseQuery("e_g"), CancellationToken.None);
+        var literal = await service.ListMoviesAsync(1, new BrowseQuery("100% Pure_"), CancellationToken.None);
+        var quote = await service.ListMoviesAsync(1, new BrowseQuery("'; DROP TABLE MetadataMatches;--"), CancellationToken.None);
+
+        Assert.Equal(harbor, Assert.Single(byWord.Items).MatchId);
+        Assert.Equal("100% Pure_Gold", Assert.Single(percent.Items).Title);
+        Assert.Equal(0, underscore.TotalCount);
+        Assert.Equal("100% Pure_Gold", Assert.Single(literal.Items).Title);
+        Assert.Equal(0, quote.TotalCount);
+        Assert.Equal(3, (await service.ListMoviesAsync(1, CancellationToken.None)).TotalCount);
+    }
+
+    [Fact]
+    public async Task Movies_YearFilter_AndSortOrders()
+    {
+        var a = AddMatchedMovie("Alpha Lights", 2019, MediaKind.Movie, Now.AddDays(-3), poster: false, backdrop: false);
+        var b = AddMatchedMovie("Beta Harbor", 2022, MediaKind.Movie, Now.AddDays(-1), poster: false, backdrop: false);
+        var c = AddMatchedMovie("Gamma Tide", 2019, MediaKind.Movie, Now.AddDays(-2), poster: false, backdrop: false);
+        AddMatchedMovie("Gone Tide", 2030, MediaKind.Movie, Now, poster: false, backdrop: false, present: false);
+        await _db.SaveChangesAsync();
+        var service = new CatalogService(new EfCatalogStore(_db));
+
+        var recent = await service.ListMoviesAsync(1, new BrowseQuery(Sort: BrowseSort.Recent), CancellationToken.None);
+        var title = await service.ListMoviesAsync(1, new BrowseQuery(Sort: BrowseSort.Title), CancellationToken.None);
+        var year = await service.ListMoviesAsync(1, new BrowseQuery(Sort: BrowseSort.Year), CancellationToken.None);
+        var only2019 = await service.ListMoviesAsync(1, new BrowseQuery(Year: 2019), CancellationToken.None);
+        var years = await service.ListMovieYearsAsync(CancellationToken.None);
+
+        Assert.Equal(new[] { b, c, a }, recent.Items.Select(i => i.MatchId).ToArray());
+        Assert.Equal(new[] { a, b, c }, title.Items.Select(i => i.MatchId).ToArray());
+        Assert.Equal(new[] { b, a, c }, year.Items.Select(i => i.MatchId).ToArray());
+        Assert.Equal(new[] { a, c }, only2019.Items.Select(i => i.MatchId).ToArray());
+        Assert.Equal(2, only2019.TotalCount);
+        Assert.Equal(new[] { 2022, 2019 }, years.ToArray());
+    }
+
     /// <summary>Adds a file and its confirmed match. Returns the match id.</summary>
     private Guid AddMatchedMovie(string title, int year, MediaKind kind, DateTime confirmed, bool poster, bool backdrop, bool present = true, string? overview = null)
     {
