@@ -1,7 +1,9 @@
 @page "/login"
+@using Microsoft.AspNetCore.Authentication
 @attribute [AllowAnonymous]
 @attribute [ExcludeFromInteractiveRouting]
 @inject SignInManager<IdentityUser> SignIn
+@inject UserManager<IdentityUser> Users
 @inject IAdministratorSetup Setup
 @inject NavigationManager Navigation
 
@@ -27,6 +29,10 @@
             <InputText id="login-password" type="password" @bind-Value="Input.Password" autocomplete="current-password" />
             <ValidationMessage For="() => Input.Password" />
         </div>
+        <div class="field check">
+            <InputCheckbox id="login-remember" @bind-Value="Input.RememberMe" />
+            <label for="login-remember">Remember me for 30 days</label>
+        </div>
         <button type="submit" class="primary">Sign in</button>
     </EditForm>
 </section>
@@ -34,6 +40,8 @@
 @code {
     [SupplyParameterFromForm]
     public LoginInput Input { get; set; } = new();
+
+    private static readonly TimeSpan RememberMeLifetime = TimeSpan.FromDays(30);
 
     private string? _error;
 
@@ -47,10 +55,21 @@
 
     private async Task SignInAsync()
     {
-        var result = await SignIn.PasswordSignInAsync(Input.UserName, Input.Password, isPersistent: false, lockoutOnFailure: true);
+        var user = await Users.FindByNameAsync(Input.UserName.Trim());
+        var result = user is null
+            ? Microsoft.AspNetCore.Identity.SignInResult.Failed
+            : await SignIn.CheckPasswordSignInAsync(user, Input.Password, lockoutOnFailure: true);
 
-        if (result.Succeeded)
+        if (user is not null && result.Succeeded)
         {
+            // Remember me keeps a persistent cookie for 30 days (it still slides while in use);
+            // otherwise the 8-hour session cookie applies.
+            var properties = new AuthenticationProperties
+            {
+                IsPersistent = Input.RememberMe,
+                ExpiresUtc = Input.RememberMe ? DateTimeOffset.UtcNow.Add(RememberMeLifetime) : null
+            };
+            await SignIn.SignInAsync(user, properties);
             Navigation.NavigateTo("/", forceLoad: true);
             return;
         }
@@ -67,5 +86,7 @@
 
         [Required]
         public string Password { get; set; } = string.Empty;
+
+        public bool RememberMe { get; set; }
     }
 }
