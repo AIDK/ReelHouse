@@ -45,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LibraryService>();
         services.AddScoped<IAdministratorSetup, AdministratorSetup>();
         services.AddScoped<IAdministratorRecovery, AdministratorRecovery>();
+        services.AddScoped<IUserAdministration, UserAdministration>();
 
         services.AddSingleton<ScanQueue>();
         services.AddSingleton<IScanQueue>(provider => provider.GetRequiredService<ScanQueue>());

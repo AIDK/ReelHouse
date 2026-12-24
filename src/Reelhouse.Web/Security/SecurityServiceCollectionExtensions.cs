@@ -23,6 +23,11 @@ public static class SecurityServiceCollectionExtensions
             .AddEntityFrameworkStores<ReelhouseDbContext>()
             .AddDefaultTokenProviders();
 
+        // Reset links work once and last one hour. A changed password or a newly issued link
+        // ends older sessions within a minute instead of the default 30.
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
+        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
+
         // ADR 0003: plain HTTP on the LAN, so the Secure flag is off. HttpOnly and SameSite=Strict stay on.
         services.ConfigureApplicationCookie(options =>
         {

@@ -22,6 +22,22 @@ internal static class AuthTestHelpers
         Assert.Equal(AdministratorSetupStatus.Created, result.Status);
     }
 
+    /// <summary>Posts the login form once and returns the raw response, so cookie headers can be checked.</summary>
+    public static async Task<(HttpClient Client, HttpResponseMessage Response)> PostLoginAsync(
+        WebApplicationFactory<Program> factory, string user, string password, bool rememberMe)
+    {
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var form = ReadHiddenFields(await client.GetStringAsync("/login"));
+        form["Input.UserName"] = user;
+        form["Input.Password"] = password;
+        if (rememberMe)
+        {
+            form["Input.RememberMe"] = "true";
+        }
+
+        return (client, await client.PostAsync("/login", new FormUrlEncodedContent(form)));
+    }
+
     /// <summary>Posts the login form the way a browser does, keeping the cookie jar.</summary>
     public static async Task<HttpClient> SignInAsync(WebApplicationFactory<Program> factory, string user, string password)
     {
@@ -36,7 +52,7 @@ internal static class AuthTestHelpers
         return client;
     }
 
-    private static Dictionary<string, string> ReadHiddenFields(string html)
+    internal static Dictionary<string, string> ReadHiddenFields(string html)
     {
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
 
