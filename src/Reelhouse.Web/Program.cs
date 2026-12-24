@@ -1,9 +1,12 @@
 using System.Net;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Reelhouse.Application.Configuration;
 using Reelhouse.Infrastructure;
 using Reelhouse.Infrastructure.Persistence;
+using Reelhouse.Web.Commands;
 using Reelhouse.Web.Components;
-using Microsoft.Extensions.Options;
+using Reelhouse.Web.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,6 +30,7 @@ builder.WebHost.ConfigureKestrel(kestrel =>
 });
 
 builder.Services.AddReelhouseInfrastructure();
+builder.Services.AddReelhouseSecurity();
 builder.Services.AddAntiforgery();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -34,6 +38,13 @@ builder.Services.AddRazorComponents()
 var app = builder.Build();
 
 await app.Services.InitializeReelhouseDatabaseAsync();
+
+// Local recovery command: runs in the console and exits without starting the web server.
+if (args.Length > 0 && string.Equals(args[0], "reset-admin", StringComparison.OrdinalIgnoreCase))
+{
+    var exitCode = await ResetAdministratorCommand.RunAsync(app.Services);
+    return exitCode;
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -52,14 +63,25 @@ app.Use(async (context, next) =>
 });
 
 app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
+
+// Sign-out is a GET link. SameSite=Strict stops cross-site requests from carrying the cookie.
+app.MapGet("/account/logout", async (SignInManager<IdentityUser> signIn) =>
+{
+    await signIn.SignOutAsync();
+    return Results.Redirect("/login");
+}).AllowAnonymous();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.Run();
+
+return 0;
 
 // Exposed for integration tests.
 public partial class Program { }

@@ -29,6 +29,26 @@ Allow other devices on the home network:
 Choose another port:
     Reelhouse__Port=7430
 
+## Accounts and passwords
+- The first administrator is created once, at `/setup`, on first run. After that, `/setup` returns 404.
+- Passwords need at least 12 characters, with upper-case, lower-case, a digit and a symbol.
+- Five failed sign-in attempts lock the account for five minutes.
+- The session lasts eight hours from the last activity. Sign-out clears it.
+- Cookies are `HttpOnly` and `SameSite=Strict`. The `Secure` flag is off because the server uses plain HTTP on the LAN (ADR 0003).
+
+## Forgotten administrator password
+Run this on the server PC, from the repository root. It asks for the user name and a new password, then exits without starting the web server:
+
+    dotnet run --project src\Reelhouse.Web -- reset-admin
+
+Anyone who can run this command already has access to your PC, so it is not exposed over the network.
+
+## Libraries
+- Libraries are configured in the admin page at `/admin/libraries`, not in settings files.
+- A library folder must be a full path on a local or mapped drive. Network paths (`\\server\share`) are not supported yet.
+- A library cannot be a drive root, a link or junction, an unreadable folder, or overlap another library or the data folder.
+- Removing a library deletes only its entry in Reelhouse. Your files are never changed.
+
 ## Notes
 - Do not commit real settings files or secrets. `appsettings.Local.json` and `secrets.json` are ignored by Git.
 - There are no secrets in Milestone 1. TMDB keys (Milestone 4) will be stored in user secrets or protected local config.

@@ -1,0 +1,113 @@
+@page "/setup"
+@using Microsoft.AspNetCore.Http
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@inject IAdministratorSetup AdministratorSetup
+@inject SignInManager<IdentityUser> SignIn
+@inject UserManager<IdentityUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Set up Reelhouse</PageTitle>
+
+@if (_closed)
+{
+    <section class="panel" aria-labelledby="closed-title">
+        <h1 id="closed-title">Page not found</h1>
+        <p>The page you asked for does not exist.</p>
+    </section>
+}
+else
+{
+    <section class="panel narrow" aria-labelledby="setup-title">
+        <h1 id="setup-title">Create the administrator account</h1>
+        <p class="muted">This page is available once. Choose a strong password and keep it safe. Reelhouse cannot recover it without the local reset command.</p>
+
+        @foreach (var error in _errors)
+        {
+            <p class="error" role="alert">@error</p>
+        }
+
+        <EditForm Model="Input" FormName="setup" OnValidSubmit="CreateAsync">
+            <DataAnnotationsValidator />
+            <div class="field">
+                <label for="setup-user">User name</label>
+                <InputText id="setup-user" @bind-Value="Input.UserName" autocomplete="username" />
+                <ValidationMessage For="() => Input.UserName" />
+            </div>
+            <div class="field">
+                <label for="setup-password">Password (at least 12 characters)</label>
+                <InputText id="setup-password" type="password" @bind-Value="Input.Password" autocomplete="new-password" />
+                <ValidationMessage For="() => Input.Password" />
+            </div>
+            <div class="field">
+                <label for="setup-confirm">Confirm password</label>
+                <InputText id="setup-confirm" type="password" @bind-Value="Input.ConfirmPassword" autocomplete="new-password" />
+                <ValidationMessage For="() => Input.ConfirmPassword" />
+            </div>
+            <button type="submit" class="primary">Create administrator</button>
+        </EditForm>
+    </section>
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm]
+    public SetupInput Input { get; set; } = new();
+
+    private bool _closed;
+    private List<string> _errors = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await AdministratorSetup.IsSetupRequiredAsync(CancellationToken.None))
+        {
+            _closed = true;
+            if (HttpContext is not null)
+            {
+                HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+            }
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        _errors = new List<string>();
+        var result = await AdministratorSetup.CreateFirstAdministratorAsync(Input.UserName, Input.Password, CancellationToken.None);
+
+        switch (result.Status)
+        {
+            case AdministratorSetupStatus.Created:
+                var user = await Users.FindByNameAsync(result.UserName!);
+                if (user is not null)
+                {
+                    await SignIn.SignInAsync(user, isPersistent: false);
+                }
+
+                Navigation.NavigateTo("/", forceLoad: true);
+                break;
+            case AdministratorSetupStatus.AlreadyCompleted:
+                _closed = true;
+                break;
+            case AdministratorSetupStatus.Busy:
+                _errors.Add("Another setup request is in progress. Try again in a moment.");
+                break;
+            default:
+                _errors.AddRange(result.Errors);
+                break;
+        }
+    }
+
+    public sealed class SetupInput
+    {
+        [Required, StringLength(64, MinimumLength = 3)]
+        public string UserName { get; set; } = string.Empty;
+
+        [Required, StringLength(256, MinimumLength = 12)]
+        public string Password { get; set; } = string.Empty;
+
+        [Required, Compare(nameof(Password))]
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+}

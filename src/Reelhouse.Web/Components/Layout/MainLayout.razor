@@ -4,6 +4,15 @@
     <a class="brand" href="/" aria-label="Reelhouse home">
         <Brand />
     </a>
+    <AuthorizeView>
+        <Authorized>
+            <nav class="site-nav" aria-label="Main">
+                <a href="/">Home</a>
+                <a href="/admin/libraries">Libraries</a>
+                <a href="/account/logout">Sign out</a>
+            </nav>
+        </Authorized>
+    </AuthorizeView>
 </header>
 
 <main id="main" class="content" tabindex="-1">

@@ -40,19 +40,6 @@ public sealed class StartupTests : IDisposable
     }
 
     [Fact]
-    public async Task Home_ShowsSetupPendingShell()
-    {
-        await using var factory = new ReelhouseWebFactory(_dataFolder);
-        using var client = factory.CreateClient();
-
-        var html = await client.GetStringAsync("/");
-
-        Assert.Contains("Setup pending", html);
-        Assert.Contains("css/app.css", html);
-        Assert.Contains("Skip to content", html);
-    }
-
-    [Fact]
     public async Task UnknownRoute_Returns404WithoutStackTrace()
     {
         await using var factory = new ReelhouseWebFactory(_dataFolder);

@@ -1,0 +1,71 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@inject SignInManager<IdentityUser> SignIn
+@inject IAdministratorSetup Setup
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in - Reelhouse</PageTitle>
+
+<section class="panel narrow" aria-labelledby="login-title">
+    <h1 id="login-title">Sign in</h1>
+
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+
+    <EditForm Model="Input" FormName="login" OnValidSubmit="SignInAsync">
+        <DataAnnotationsValidator />
+        <div class="field">
+            <label for="login-user">User name</label>
+            <InputText id="login-user" @bind-Value="Input.UserName" autocomplete="username" />
+            <ValidationMessage For="() => Input.UserName" />
+        </div>
+        <div class="field">
+            <label for="login-password">Password</label>
+            <InputText id="login-password" type="password" @bind-Value="Input.Password" autocomplete="current-password" />
+            <ValidationMessage For="() => Input.Password" />
+        </div>
+        <button type="submit" class="primary">Sign in</button>
+    </EditForm>
+</section>
+
+@code {
+    [SupplyParameterFromForm]
+    public LoginInput Input { get; set; } = new();
+
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await Setup.IsSetupRequiredAsync(CancellationToken.None))
+        {
+            Navigation.NavigateTo("/setup");
+        }
+    }
+
+    private async Task SignInAsync()
+    {
+        var result = await SignIn.PasswordSignInAsync(Input.UserName, Input.Password, isPersistent: false, lockoutOnFailure: true);
+
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo("/", forceLoad: true);
+            return;
+        }
+
+        _error = result.IsLockedOut
+            ? "Too many failed attempts. Wait a few minutes and try again."
+            : "The user name or password is not correct.";
+    }
+
+    public sealed class LoginInput
+    {
+        [Required]
+        public string UserName { get; set; } = string.Empty;
+
+        [Required]
+        public string Password { get; set; } = string.Empty;
+    }
+}
