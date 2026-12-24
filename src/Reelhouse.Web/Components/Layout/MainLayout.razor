@@ -10,7 +10,7 @@
                 <NavLink href="/" Match="NavLinkMatch.All">Home</NavLink>
                 <NavLink href="/movies">Movies</NavLink>
                 <NavLink href="/shows">Shows</NavLink>
-                <AuthorizeView Policy="@AuthorizationPolicies.Administrator">
+                <AuthorizeView Policy="@AuthorizationPolicies.Administrator" Context="adminView">
                     <NavLink href="/admin/libraries">Libraries</NavLink>
                     <NavLink href="/admin/scans">Scans</NavLink>
                     <NavLink href="/admin/users">Users</NavLink>
