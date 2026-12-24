@@ -49,7 +49,13 @@ public interface IFfmpegSettings
 }
 
 /// <summary>Snapshot of a stored file, used to decide what a scan must do.</summary>
-public sealed record FileSnapshot(Guid Id, long SizeBytes, DateTime LastWriteUtc, FileStatus Status, ProbeStatus ProbeStatus);
+public sealed record FileSnapshot(
+    Guid Id,
+    long SizeBytes,
+    DateTime LastWriteUtc,
+    FileStatus Status,
+    ProbeStatus ProbeStatus,
+    bool AudioCodecUnknown = false);
 
 /// <summary>Persistence used by scans. Implemented in Infrastructure.</summary>
 public interface IScanStore
