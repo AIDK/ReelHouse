@@ -53,9 +53,15 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid var(--rh-teal);
-  outline-offset: 3px;
+  outline: 2px solid var(--rh-teal);
+  outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* The page container takes focus on navigation only; it is not a control. */
+#main:focus,
+#main:focus-visible {
+  outline: none;
 }
 
 .skip-link {
@@ -146,9 +152,17 @@ p {
 /* Milestone 2: forms, navigation, tables and actions */
 .site-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 1.25rem;
   margin-left: auto;
   font-weight: 600;
+}
+
+/* The current section is marked by NavLink's "active" class. */
+.site-nav a.active {
+  color: var(--rh-light);
+  border-bottom: 2px solid var(--rh-teal);
+  padding-bottom: 2px;
 }
 
 .narrow {
@@ -191,12 +205,16 @@ button {
   font: inherit;
   font-weight: 700;
   color: var(--rh-light);
-  background: #1E2E47;
+  background: transparent;
   border: 1px solid #2B3F5C;
   border-radius: 6px;
   padding: 0.6rem 1.1rem;
   min-height: 44px;
   cursor: pointer;
+}
+
+button:hover {
+  background: #1E2E47;
 }
 
 button.primary {
@@ -205,9 +223,17 @@ button.primary {
   border-color: var(--rh-teal);
 }
 
+button.primary:hover {
+  background: #33DCCF;
+}
+
 button.danger {
   background: #7A1F2B;
   border-color: #9B2C3A;
+}
+
+button.danger:hover {
+  background: #8E2735;
 }
 
 .error {
@@ -218,23 +244,56 @@ button.danger {
   padding: 0.6rem 0.85rem;
 }
 
-table.libraries {
+/* Shared data table: Libraries, Scans. */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table.data {
   width: 100%;
   border-collapse: collapse;
   margin: 1rem 0 2rem;
+  font-size: 0.95rem;
 }
 
-table.libraries th,
-table.libraries td {
+table.data th,
+table.data td {
   text-align: left;
-  padding: 0.7rem 0.6rem;
-  border-bottom: 1px solid #1E2E47;
+  padding: 0.75rem 0.85rem;
   vertical-align: middle;
 }
 
-table.libraries code {
+table.data th {
+  color: var(--rh-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid #2B3F5C;
+  white-space: nowrap;
+}
+
+table.data td {
+  border-bottom: 1px solid #1E2E47;
+}
+
+table.data tbody tr:hover td {
+  background: rgba(0, 209, 193, 0.05);
+}
+
+table.data code {
   word-break: break-all;
   color: var(--rh-muted);
+}
+
+/* Action cells hold buttons directly, so they stay table cells. */
+table.data td.actions {
+  display: table-cell;
+  white-space: nowrap;
+}
+
+table.data td.actions > button {
+  margin: 0 0.5rem 0.25rem 0;
 }
 
 .actions {
