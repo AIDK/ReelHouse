@@ -85,6 +85,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<Application.Playback.PlaybackService>();
         services.AddSingleton<Application.Playback.Conversion.IFfmpegRunner, Playback.FfmpegRunner>();
         services.AddSingleton<Application.Playback.Conversion.IConversionCache, Playback.ConversionCache>();
+        services.AddSingleton<Application.Playback.Conversion.IAudioTrackLister, Playback.FfprobeAudioTrackLister>();
         services.AddSingleton<Application.Playback.Conversion.IConversionSourceLookup, Playback.ConversionSourceLookup>();
         services.AddSingleton<Application.Playback.Conversion.AudioConversionService>();
         services.AddScoped<Playback.AudioCacheSettings>();

@@ -11,7 +11,8 @@ namespace Reelhouse.Application.Playback.Conversion;
 public sealed class AudioConversionService(
     IConversionSourceLookup lookup,
     IConversionCache cache,
-    IFfmpegRunner runner)
+    IFfmpegRunner runner,
+    IAudioTrackLister tracks)
 {
     public const string NoFfmpegMessage = "FFmpeg is not set up. An administrator can set the FFmpeg folder on the Settings page.";
     public const string NoSpaceMessage = "There is not enough free disk space to convert this file.";
@@ -142,13 +143,17 @@ public sealed class AudioConversionService(
         }
 
         _states[fileId] = new ConversionState(ConversionStatus.Converting, 0);
+
+        // Always the English track; otherwise the file's default track; otherwise the first.
+        var audioOrdinal = AudioTrackSelector.Choose(
+            await tracks.ListAsync(source.FfmpegBinDirectory, source.FullPath, cancellationToken) ?? []);
         var temp = cache.NewTempPath(key);
         FfmpegRunResult result;
         try
         {
             result = await runner.RunAsync(
                 source.FfmpegBinDirectory,
-                ConversionRules.BuildArguments(source.FullPath, temp, source.VideoCodec),
+                ConversionRules.BuildArguments(source.FullPath, temp, source.VideoCodec, audioOrdinal),
                 source.DurationSeconds,
                 ConversionRules.MaxRunTime,
                 percent => _states[fileId] = new ConversionState(ConversionStatus.Converting, percent),

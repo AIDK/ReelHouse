@@ -17,30 +17,38 @@ public static partial class ConversionRules
     public static long EstimateBytes(long sourceBytes, double? durationSeconds) =>
         sourceBytes + (long)(Math.Max(durationSeconds ?? 0, 0) * 384_000 / 8 * 1.1);
 
+    /// <summary>
+    /// Version of how copies are made. It is part of every key, so a change in how the audio track is chosen
+    /// makes older copies unused (they age out of the cache) instead of being served with the wrong track.
+    /// 2 = the English track is chosen; 1 (no suffix) always took the first track.
+    /// </summary>
+    public const int Version = 2;
+
     /// <summary>Cache key for a file as it is now. A changed file (size or write time) gets a new key.</summary>
     public static string KeyFor(Guid fileId, long sizeBytes, DateTime lastWriteUtc) =>
-        string.Create(CultureInfo.InvariantCulture, $"{fileId:N}-{sizeBytes}-{lastWriteUtc.Ticks}");
+        string.Create(CultureInfo.InvariantCulture, $"{fileId:N}-{sizeBytes}-{lastWriteUtc.Ticks}-v{Version}");
 
     public static bool IsValidKey(string key) => KeyPattern().IsMatch(key);
 
     /// <summary>The 32 hex digits of the file id at the start of a key, or null.</summary>
     public static string? FileIdPart(string key) => IsValidKey(key) ? key[..32] : null;
 
-    [GeneratedRegex("^[0-9a-f]{32}-[0-9]{1,19}-[0-9]{1,19}$")]
+    [GeneratedRegex("^[0-9a-f]{32}-[0-9]{1,19}-[0-9]{1,19}(-v[0-9]{1,3})?$")]
     private static partial Regex KeyPattern();
 
     /// <summary>
-    /// The arguments for converting the first audio stream to AAC while copying the first video stream.
+    /// The arguments for converting one audio stream (counted among the audio streams, from 0) to AAC while
+    /// copying the first video stream.
     /// The input and output are full paths, so neither can be read as an option.
     /// </summary>
-    public static IReadOnlyList<string> BuildArguments(string inputPath, string outputPath, string? videoCodec)
+    public static IReadOnlyList<string> BuildArguments(string inputPath, string outputPath, string? videoCodec, int audioOrdinal = 0)
     {
         var arguments = new List<string>
         {
             "-nostdin", "-hide_banner", "-loglevel", "error",
             "-progress", "pipe:1", "-nostats",
             "-i", inputPath,
-            "-map", "0:v:0", "-map", "0:a:0",
+            "-map", "0:v:0", "-map", string.Create(CultureInfo.InvariantCulture, $"0:a:{Math.Max(audioOrdinal, 0)}"),
             "-c:v", "copy",
             "-c:a", "aac", "-b:a", "384k",
             "-sn", "-dn",
