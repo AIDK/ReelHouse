@@ -21,7 +21,7 @@ Status: Milestone 1. Updated with each dependency.
 | xunit.runner.visualstudio | 2.8.2 | MIT | Test adapter | Development only | No | Milestone 1 |
 | Manrope (font) | Google Fonts release, file `Manrope[wght].ttf`, copyright 2018 The Manrope Project Authors | SIL OFL 1.1 | UI and logo wordmark font | Runtime (web font) | Yes, bundled in `src/Reelhouse.Web/wwwroot/fonts/` | Milestone 1. Licence text in `wwwroot/fonts/OFL.txt`. Source: https://github.com/google/fonts (ofl/manrope) |
 | FFmpeg / FFprobe | Not bundled | LGPL 2.1+ or GPL, depending on the user's build | Media probing (M3, ffprobe) and transcoding (M7, planned) | Runtime, user-installed | **No** | See `docs/FFMPEG_SETUP.md` |
-| TMDB API | Not used yet | Free for non-commercial use with attribution | Optional metadata (M4) | Runtime, user key | No | TMDB logo and non-endorsement notice required before M4 |
+| TMDB API and TMDB logo | API terms of use (free for non-commercial use with attribution); logo from https://www.themoviedb.org/about/logos-attribution | Optional metadata (M4) | Runtime, user key | Logo only (`src/Reelhouse.Web/wwwroot/img/tmdb-logo.svg`) | Commercial use needs a TMDB licence |
 
 ## Notices
 
@@ -32,7 +32,7 @@ Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manro
 Reelhouse does not redistribute FFmpeg. The user installs it and points Reelhouse at the folder. Settings shows whether that build is GPL and refuses nonfree builds. If Reelhouse ever ships FFmpeg, expand this section with the exact build, its `configure` line, and the notices required by https://ffmpeg.org/legal.html. GPL builds carry GPL obligations for anyone who redistributes them.
 
 ### TMDB
-Not implemented. When implemented, show in About or Credits: "This product uses the TMDB API but is not endorsed or certified by TMDB."
+This product uses the TMDB API but is not endorsed or certified by TMDB. The TMDB logo is from https://www.themoviedb.org/about/logos-attribution and is shown on the Credits page, smaller than the Reelhouse logo, without changes to its colour or proportions. The user supplies their own TMDB key; no key is included.
 
 ## Process
 Before adding a dependency, record it here (name, version, licence identifier, source, runtime, build or dev, redistribution, and why it is needed), as required by `docs/LICENSING_POLICY.md`.
