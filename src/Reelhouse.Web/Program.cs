@@ -121,6 +121,21 @@ app.MapGet("/stream/{fileId:guid}", async (Guid fileId, HttpContext http, Reelho
     return Results.File(source.FullPath, source.ContentType, enableRangeProcessing: true);
 }).RequireAuthorization();
 
+// The converted copy (video unchanged, sound as AAC). Only a finished copy for a current library file is
+// served; the key is built from the file's own size and write time, never from the request.
+app.MapGet("/stream/{fileId:guid}/converted", async (Guid fileId, HttpContext http, Reelhouse.Application.Playback.Conversion.AudioConversionService conversions, CancellationToken cancellationToken) =>
+{
+    var path = await conversions.OpenReadyAsync(fileId, cancellationToken);
+    if (path is null)
+    {
+        return Results.NotFound();
+    }
+
+    http.Response.Headers.CacheControl = "private, max-age=0, must-revalidate";
+    http.Response.Headers.XContentTypeOptions = "nosniff";
+    return Results.File(path, "video/mp4", enableRangeProcessing: true);
+}).RequireAuthorization();
+
 app.MapGet("/account/logout", async (SignInManager<IdentityUser> signIn) =>
 {
     await signIn.SignOutAsync();

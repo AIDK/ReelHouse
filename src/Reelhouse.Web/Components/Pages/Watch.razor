@@ -1,7 +1,12 @@
 @page "/watch/{FileId:guid}"
+@implements IAsyncDisposable
 @using Microsoft.AspNetCore.Http
+@using Microsoft.JSInterop
 @using Reelhouse.Application.Playback
+@using Reelhouse.Application.Playback.Conversion
 @inject PlaybackService Playback
+@inject AudioConversionService Conversions
+@inject IJSRuntime Js
 
 <PageTitle>@(_info is null ? "Not found" : _info.Title) - Reelhouse</PageTitle>
 
@@ -23,18 +28,48 @@ else if (_info is not null)
             <p class="muted">@_info.Subtitle</p>
         }
 
-        <video class="player" controls autoplay preload="metadata" playsinline src="/stream/@_info.FileId">
-            Your browser can't play this video.
-        </video>
-
-        @if (_info.Warning is not null)
+        @if (_mode == WatchMode.Checking)
         {
-            <p class="player-note" role="note">@_info.Warning</p>
+            <p class="player-note" role="status">Checking this browser's sound support...</p>
+        }
+        else if (_mode == WatchMode.Converting)
+        {
+            <div class="player-convert" role="status" aria-live="polite">
+                <p><strong>Preparing sound for this browser.</strong> This file's sound is in a format your browser cannot play, so a copy with AAC sound is being made. The video is not re-encoded and your original file is not changed.</p>
+                <progress max="100" value="@_state.Percent" aria-label="Conversion progress"></progress>
+                <p class="muted">@(_state.Status == ConversionStatus.Queued ? "Waiting for another conversion to finish..." : $"{_state.Percent}%")</p>
+                <p><button type="button" class="link" @onclick="PlayOriginal">Play the original anyway (no sound)</button></p>
+            </div>
+        }
+        else
+        {
+            <video @ref="_video" class="player" controls autoplay preload="metadata" playsinline src="@VideoSrc" @key="VideoSrc">
+                Your browser can't play this video.
+            </video>
+
+            @if (_mode == WatchMode.Converted)
+            {
+                <p class="player-note" role="note">Playing a copy with AAC sound made for this browser. <button type="button" class="link" @onclick="PlayOriginal">Play the original anyway</button></p>
+            }
+            else if (_failure is not null)
+            {
+                <p class="player-note error" role="alert">@_failure</p>
+            }
+            else if (_info.Warning is not null)
+            {
+                <p class="player-note" role="note">@_info.Warning</p>
+            }
+            else if (_needsScan)
+            {
+                <p class="player-note" role="note">If there is no sound, an administrator can run a library scan so Reelhouse learns this file's audio format, then press play again.</p>
+            }
         }
     </section>
 }
 
 @code {
+    private enum WatchMode { Checking, Original, Converting, Converted }
+
     [Parameter]
     public Guid FileId { get; set; }
 
@@ -43,6 +78,16 @@ else if (_info is not null)
 
     private PlaybackInfo? _info;
     private bool _missing;
+    private WatchMode _mode = WatchMode.Checking;
+    private ConversionState _state = ConversionState.None;
+    private string? _failure;
+    private bool _needsScan;
+    private ElementReference _video;
+    private DotNetObjectReference<Watch>? _self;
+    private CancellationTokenSource? _poll;
+    private bool _guardAttached;
+
+    private string VideoSrc => _mode == WatchMode.Converted ? $"/stream/{FileId}/converted" : $"/stream/{FileId}";
 
     protected override async Task OnInitializedAsync()
     {
@@ -54,6 +99,147 @@ else if (_info is not null)
             {
                 HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
             }
+
+            return;
         }
+
+        // An unknown audio codec means the file was scanned before audio codecs were recorded.
+        _needsScan = _info.AudioStreamCount > 0 && string.IsNullOrWhiteSpace(_info.AudioCodec);
+        if (!PlaybackHint.AudioNeedsCheck(_info.AudioCodec, _info.AudioStreamCount))
+        {
+            _mode = WatchMode.Original;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_info is null)
+        {
+            return;
+        }
+
+        if (firstRender && _mode == WatchMode.Checking)
+        {
+            // Ask the browser itself whether it can decode this audio. If it can, play the original.
+            var supported = await Js.InvokeAsync<bool>("reelhouseWatch.audioSupported", _info.AudioCodec);
+            if (supported)
+            {
+                _mode = WatchMode.Original;
+                StateHasChanged();
+            }
+            else
+            {
+                await StartConversionAsync();
+            }
+
+            return;
+        }
+
+        if (_mode == WatchMode.Original && !_guardAttached)
+        {
+            _guardAttached = true;
+            _self ??= DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("reelhouseWatch.guardSilence", _video, _self);
+        }
+    }
+
+    /// <summary>Called by the page script when a supposedly playable file produced no sound.</summary>
+    [JSInvokable]
+    public async Task OnSilentAsync()
+    {
+        if (_mode != WatchMode.Original || !PlaybackHint.AudioNeedsCheck(_info?.AudioCodec, _info?.AudioStreamCount ?? 0))
+        {
+            return;
+        }
+
+        await InvokeAsync(StartConversionAsync);
+    }
+
+    private async Task StartConversionAsync()
+    {
+        _failure = null;
+        _state = await Conversions.RequestAsync(FileId, CancellationToken.None);
+        await ApplyStateAsync();
+    }
+
+    private async Task ApplyStateAsync()
+    {
+        switch (_state.Status)
+        {
+            case ConversionStatus.Ready:
+                StopPolling();
+                _mode = WatchMode.Converted;
+                break;
+            case ConversionStatus.Queued:
+            case ConversionStatus.Converting:
+                _mode = WatchMode.Converting;
+                StartPolling();
+                break;
+            default:
+                // Failed, none or not found: fall back to the original with a plain reason.
+                StopPolling();
+                _failure = _state.Message ?? "The sound could not be converted, so the original is playing.";
+                _mode = WatchMode.Original;
+                _guardAttached = true;
+                break;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void StartPolling()
+    {
+        if (_poll is not null)
+        {
+            return;
+        }
+
+        _poll = new CancellationTokenSource();
+        _ = PollAsync(_poll.Token);
+    }
+
+    private async Task PollAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                _state = await Conversions.GetStateAsync(FileId, CancellationToken.None);
+                if (!_state.IsActive)
+                {
+                    _poll = null;
+                    await ApplyStateAsync();
+                    return;
+                }
+
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The page was left or the user chose the original.
+        }
+    }
+
+    private void StopPolling()
+    {
+        _poll?.Cancel();
+        _poll = null;
+    }
+
+    private void PlayOriginal()
+    {
+        StopPolling();
+        _failure = null;
+        _mode = WatchMode.Original;
+        _guardAttached = true; // the user chose this; do not switch back on silence
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        StopPolling();
+        _self?.Dispose();
+        return ValueTask.CompletedTask;
     }
 }

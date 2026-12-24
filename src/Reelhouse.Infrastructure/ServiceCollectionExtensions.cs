@@ -83,6 +83,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICatalogStore, Catalog.EfCatalogStore>();
         services.AddScoped<CatalogService>();
         services.AddScoped<Application.Playback.PlaybackService>();
+        services.AddSingleton<Application.Playback.Conversion.IFfmpegRunner, Playback.FfmpegRunner>();
+        services.AddSingleton<Application.Playback.Conversion.IConversionCache, Playback.ConversionCache>();
+        services.AddSingleton<Application.Playback.Conversion.IConversionSourceLookup, Playback.ConversionSourceLookup>();
+        services.AddSingleton<Application.Playback.Conversion.AudioConversionService>();
+        services.AddScoped<Playback.AudioCacheSettings>();
+        services.AddHostedService<Playback.AudioConversionBackgroundService>();
         services.AddScoped<ShowCatalogService>();
 
         services.AddHealthChecks()

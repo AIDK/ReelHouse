@@ -17,7 +17,9 @@ public sealed record PlaybackInfo(
     string? Subtitle,
     string? Warning,
     string BackHref,
-    double? DurationSeconds);
+    double? DurationSeconds,
+    string? AudioCodec = null,
+    int AudioStreamCount = 0);
 
 /// <summary>
 /// Resolves a file id to something playable. The id is the only thing a browser supplies: the path comes
@@ -60,7 +62,9 @@ public sealed class PlaybackService(
                 null,
                 warning,
                 match is null ? "/movies" : $"/movies/{match.Id}",
-                file.DurationSeconds);
+                file.DurationSeconds,
+                file.AudioCodec,
+                file.AudioStreamCount);
         }
 
         var episode = FilenameParser.Parse(relative, isTvLibrary: true);
@@ -77,7 +81,9 @@ public sealed class PlaybackService(
             label,
             warning,
             show is null ? "/shows" : $"/shows/{show.Id}",
-            file.DurationSeconds);
+            file.DurationSeconds,
+            file.AudioCodec,
+            file.AudioStreamCount);
     }
 
     internal static string ContentTypeFor(string path) => Path.GetExtension(path).ToLowerInvariant() switch
