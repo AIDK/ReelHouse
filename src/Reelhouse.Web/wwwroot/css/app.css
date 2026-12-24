@@ -106,10 +106,15 @@ h1[tabindex]:focus-visible {
   display: block;
 }
 
+/* Admin pages are wide enough for tables; running text stays readable. */
 .content {
-  max-width: 960px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 2.5rem 2rem;
+}
+
+.content p {
+  max-width: 75ch;
 }
 
 .panel {
@@ -354,8 +359,13 @@ table.data td.actions {
 /* Actions form one tidy group at the right edge, with the same gap between every control. */
 table.data td.actions > button,
 table.data td.actions > a {
-  margin: 0 0 0 0.5rem;
+  margin: 0 0 0 0.4rem;
   vertical-align: middle;
+}
+
+table.data td.actions > button {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
 }
 
 table.data td.actions > a {
@@ -387,6 +397,29 @@ table.data.shows td:nth-child(1) {
 table.data.items th:nth-child(1),
 table.data.items td:nth-child(1) {
   min-width: 16rem;
+  width: 100%;
+}
+
+/* Items table: File takes the remaining width, the other columns stay compact. */
+table.data.items:not(.shows) th:nth-child(2),
+table.data.items:not(.shows) td:nth-child(2) {
+  min-width: 10rem;
+  max-width: 16rem;
+}
+
+table.data.items:not(.shows) th:nth-child(3),
+table.data.items:not(.shows) td:nth-child(3) {
+  width: 4.5rem;
+}
+
+table.data.items:not(.shows) th:nth-child(4),
+table.data.items:not(.shows) td:nth-child(4) {
+  width: 8rem;
+}
+
+table.data.items code {
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .thumb {
