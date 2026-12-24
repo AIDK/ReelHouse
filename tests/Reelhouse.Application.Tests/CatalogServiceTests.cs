@@ -52,18 +52,24 @@ public sealed class CatalogServiceTests
 
     private sealed class FakeCatalog(int total) : ICatalogStore
     {
+        public BrowseQuery? LastQuery { get; private set; }
+
         public int? LastSkip { get; private set; }
 
         public int? LastTake { get; private set; }
 
         public int Unmatched { get; init; }
 
-        public Task<(IReadOnlyList<CatalogTitle> Items, int Total)> ListMoviesAsync(int skip, int take, CancellationToken cancellationToken)
+        public Task<(IReadOnlyList<CatalogTitle> Items, int Total)> ListMoviesAsync(int skip, int take, BrowseQuery query, CancellationToken cancellationToken)
         {
+            LastQuery = query;
             LastSkip = skip;
             LastTake = take;
             return Task.FromResult<(IReadOnlyList<CatalogTitle> Items, int Total)>((Array.Empty<CatalogTitle>(), total));
         }
+
+        public Task<IReadOnlyList<int>> ListMovieYearsAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<int>>(Array.Empty<int>());
 
         public Task<IReadOnlyList<CatalogTitle>> RecentMoviesAsync(int take, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CatalogTitle>>(Array.Empty<CatalogTitle>());

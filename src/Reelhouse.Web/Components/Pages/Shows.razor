@@ -7,9 +7,15 @@
 <section class="browse browse-grid" aria-labelledby="shows-title">
     <h1 id="shows-title" class="browse-title">Shows</h1>
 
+    <BrowseControls Path="/shows" Label="Search shows" Query="_query" Years="_years" />
+
     @if (_page is null)
     {
         <p role="status">Loading shows...</p>
+    }
+    else if (_page.TotalCount == 0 && _query.HasFilters)
+    {
+        <p>No shows match your search. <a href="/shows">Clear the search</a></p>
     }
     else if (_page.TotalCount == 0)
     {
@@ -31,7 +37,7 @@
         <nav class="pager" aria-label="Pages">
             @if (_page.Page > 1)
             {
-                <a href="/shows?page=@(_page.Page - 1)">Previous</a>
+                <a href="/shows@_query.ToQueryString(_page.Page - 1)">Previous</a>
             }
             else
             {
@@ -39,7 +45,7 @@
             }
             @if (_page.Page < _page.PageCount)
             {
-                <a href="/shows?page=@(_page.Page + 1)">Next</a>
+                <a href="/shows@_query.ToQueryString(_page.Page + 1)">Next</a>
             }
         </nav>
     }
@@ -49,10 +55,24 @@
     [SupplyParameterFromQuery]
     public int? Page { get; set; }
 
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Search { get; set; }
+
+    [SupplyParameterFromQuery]
+    public int? Year { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Sort { get; set; }
+
+    private BrowseQuery _query = new();
+    private IReadOnlyList<int> _years = Array.Empty<int>();
+
     private ShowPage? _page;
 
     protected override async Task OnParametersSetAsync()
     {
-        _page = await Catalog.ListShowsAsync(Page ?? 1, CancellationToken.None);
+        _query = BrowseQuery.Parse(Search, Year, Sort);
+        _years = await Catalog.ListYearsAsync(CancellationToken.None);
+        _page = await Catalog.ListShowsAsync(Page ?? 1, _query, CancellationToken.None);
     }
 }

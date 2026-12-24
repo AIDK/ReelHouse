@@ -21,7 +21,10 @@ public sealed record Dashboard(IReadOnlyList<CatalogTitle> RecentlyAdded, int Un
 /// <summary>Read-only queries for the browse pages. Implemented in Infrastructure.</summary>
 public interface ICatalogStore
 {
-    Task<(IReadOnlyList<CatalogTitle> Items, int Total)> ListMoviesAsync(int skip, int take, CancellationToken cancellationToken);
+    Task<(IReadOnlyList<CatalogTitle> Items, int Total)> ListMoviesAsync(int skip, int take, BrowseQuery query, CancellationToken cancellationToken);
+
+    /// <summary>The release years that have at least one listed movie, newest first.</summary>
+    Task<IReadOnlyList<int>> ListMovieYearsAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<CatalogTitle>> RecentMoviesAsync(int take, CancellationToken cancellationToken);
 
@@ -37,12 +40,18 @@ public sealed class CatalogService(ICatalogStore store)
     public const int RecentCount = 20;
     public const int MaxPage = 100_000;
 
-    public async Task<CatalogPage> ListMoviesAsync(int page, CancellationToken cancellationToken)
+    public Task<CatalogPage> ListMoviesAsync(int page, CancellationToken cancellationToken) =>
+        ListMoviesAsync(page, new BrowseQuery(), cancellationToken);
+
+    public async Task<CatalogPage> ListMoviesAsync(int page, BrowseQuery query, CancellationToken cancellationToken)
     {
         var current = Math.Clamp(page, 1, MaxPage);
-        var (items, total) = await store.ListMoviesAsync((current - 1) * PageSize, PageSize, cancellationToken);
+        var (items, total) = await store.ListMoviesAsync((current - 1) * PageSize, PageSize, query, cancellationToken);
         return new CatalogPage(items, current, PageSize, total);
     }
+
+    public Task<IReadOnlyList<int>> ListMovieYearsAsync(CancellationToken cancellationToken) =>
+        store.ListMovieYearsAsync(cancellationToken);
 
     /// <summary>The dashboard. The unmatched count is included only when the caller is allowed to see it.</summary>
     public async Task<Dashboard> GetDashboardAsync(bool includeUnmatched, CancellationToken cancellationToken)
