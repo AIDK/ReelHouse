@@ -27,6 +27,22 @@ public sealed class StaticAssetsTests : IDisposable
     }
 
     [Fact]
+    public async Task WatchScript_NeverTrustsTheBrowserForDolbyAudio()
+    {
+        // Some Chrome installs report Dolby (ac-3, ec-3) as playable and then output silence.
+        await using var factory = new ReelhouseWebFactory(_dataFolder);
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/js/watch.js");
+        var script = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("reelhouseWatch", script);
+        Assert.DoesNotContain("'ec-3'", script);
+        Assert.DoesNotContain("'ac-3'", script);
+    }
+
+    [Fact]
     public async Task BlazorScript_IsServed_InProduction()
     {
         // Regression: in Production the framework script was not served, so interactive forms posted without JavaScript and failed with 400.
