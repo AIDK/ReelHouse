@@ -58,9 +58,11 @@ textarea:focus-visible,
   border-radius: 4px;
 }
 
-/* The page container takes focus on navigation only; it is not a control. */
+/* The page container and the page heading take focus on navigation only; they are not controls. */
 #main:focus,
-#main:focus-visible {
+#main:focus-visible,
+h1:focus,
+h1:focus-visible {
   outline: none;
 }
 
@@ -272,6 +274,7 @@ button + a {
 /* Shared data table: Libraries, Scans. */
 .table-wrap {
   overflow-x: auto;
+  scrollbar-color: #2B3F5C transparent;
 }
 
 table.data {
@@ -284,7 +287,7 @@ table.data {
 table.data th,
 table.data td {
   text-align: left;
-  padding: 0.75rem 0.85rem;
+  padding: 0.75rem 0.6rem;
   vertical-align: middle;
 }
 
@@ -295,7 +298,7 @@ table.data th {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   border-bottom: 1px solid #2B3F5C;
-  white-space: nowrap;
+  line-height: 1.3;
 }
 
 table.data td {
