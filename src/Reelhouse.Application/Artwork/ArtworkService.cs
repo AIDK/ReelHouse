@@ -1,0 +1,133 @@
+using Reelhouse.Domain.Metadata;
+
+namespace Reelhouse.Application.Artwork;
+
+/// <summary>
+/// Downloads and stores thumbnails for confirmed matches, and caches candidate posters. Only the provider's
+/// image host is used, and a failure with one picture never breaks the match it belongs to.
+/// </summary>
+public sealed class ArtworkService(
+    IImageSource images,
+    IThumbnailMaker thumbnails,
+    IArtworkFolder folder,
+    IArtworkStore store,
+    TimeProvider time)
+{
+    public const int PosterWidth = 300;
+    public const int BackdropWidth = 780;
+
+    /// <summary>
+    /// Fetches the poster and backdrop of a confirmed match. Returns a message for the user when something was
+    /// not fetched, or null when all is well.
+    /// </summary>
+    public async Task<string?> FetchForMatchAsync(Guid metadataMatchId, string? posterPath, string? backdropPath, CancellationToken cancellationToken)
+    {
+        var problems = new List<string>();
+        await FetchKindAsync(metadataMatchId, ArtworkKind.Poster, posterPath, ArtworkPaths.PosterSize, PosterWidth, problems, cancellationToken);
+        await FetchKindAsync(metadataMatchId, ArtworkKind.Backdrop, backdropPath, ArtworkPaths.BackdropSize, BackdropWidth, problems, cancellationToken);
+        return problems.Count == 0 ? null : string.Join(" ", problems);
+    }
+
+    /// <summary>The stored thumbnail of a match, or null when there is none.</summary>
+    public async Task<byte[]?> GetMatchArtAsync(Guid metadataMatchId, ArtworkKind kind, CancellationToken cancellationToken)
+    {
+        var records = await store.ListForMatchAsync(metadataMatchId, cancellationToken);
+        var record = records.FirstOrDefault(r => r.Kind == kind);
+        return record is null ? null : await folder.ReadAsync(record.FileName, cancellationToken);
+    }
+
+    /// <summary>Match ids in a library that have a stored poster.</summary>
+    public async Task<IReadOnlySet<Guid>> ListMatchIdsWithPosterAsync(Guid libraryId, CancellationToken cancellationToken)
+    {
+        var records = await store.ListForLibraryAsync(libraryId, cancellationToken);
+        return records.Where(r => r.Kind == ArtworkKind.Poster).Select(r => r.MetadataMatchId).ToHashSet();
+    }
+
+    /// <summary>Deletes the stored thumbnails of a match, for example when the match is removed.</summary>
+    public async Task RemoveForMatchAsync(Guid metadataMatchId, CancellationToken cancellationToken)
+    {
+        foreach (var record in await store.ListForMatchAsync(metadataMatchId, cancellationToken))
+        {
+            await folder.DeleteAsync(record.FileName, cancellationToken);
+            await store.RemoveAsync(record, cancellationToken);
+        }
+    }
+
+    /// <summary>A poster thumbnail for the candidate list, cached by its path. Null when the path is not valid.</summary>
+    public async Task<byte[]?> GetCandidatePosterAsync(string providerPath, CancellationToken cancellationToken)
+    {
+        if (!ArtworkPaths.IsValidProviderPath(providerPath))
+        {
+            return null;
+        }
+
+        var name = ArtworkPaths.CandidateFileName(providerPath);
+        var cached = await folder.ReadAsync(name, cancellationToken);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        var image = await images.DownloadAsync(providerPath, ArtworkPaths.PosterSize, cancellationToken);
+        if (image is null)
+        {
+            return null;
+        }
+
+        var thumbnail = thumbnails.MakeJpeg(image.Bytes, PosterWidth);
+        await folder.WriteAsync(name, thumbnail, cancellationToken);
+        return thumbnail;
+    }
+
+    private async Task FetchKindAsync(
+        Guid metadataMatchId,
+        ArtworkKind kind,
+        string? providerPath,
+        string size,
+        int width,
+        List<string> problems,
+        CancellationToken cancellationToken)
+    {
+        if (!ArtworkPaths.IsValidProviderPath(providerPath))
+        {
+            return;
+        }
+
+        var hash = ArtworkPaths.Sha256Hex(providerPath!);
+        var existing = (await store.ListForMatchAsync(metadataMatchId, cancellationToken)).FirstOrDefault(r => r.Kind == kind);
+        if (existing is not null && existing.SourceHash == hash && await folder.ExistsAsync(existing.FileName, cancellationToken))
+        {
+            return;
+        }
+
+        try
+        {
+            var image = await images.DownloadAsync(providerPath!, size, cancellationToken);
+            if (image is null)
+            {
+                problems.Add($"The {kind.ToString().ToLowerInvariant()} was not found on TMDB.");
+                return;
+            }
+
+            var thumbnail = thumbnails.MakeJpeg(image.Bytes, width);
+            var fileName = Guid.NewGuid().ToString("N") + ".jpg";
+            await folder.WriteAsync(fileName, thumbnail, cancellationToken);
+
+            var now = time.GetUtcNow().UtcDateTime;
+            if (existing is null)
+            {
+                await store.SaveAsync(ArtworkRecord.Create(Guid.NewGuid(), metadataMatchId, kind, fileName, hash, now), cancellationToken);
+                return;
+            }
+
+            var oldFile = existing.FileName;
+            existing.Replace(fileName, hash, now);
+            await store.SaveAsync(existing, cancellationToken);
+            await folder.DeleteAsync(oldFile, cancellationToken);
+        }
+        catch (ArtworkException ex)
+        {
+            problems.Add(ex.Message);
+        }
+    }
+}

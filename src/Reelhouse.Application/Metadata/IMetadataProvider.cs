@@ -12,7 +12,9 @@ public sealed record MetadataCandidate(
     string Title,
     int? Year,
     string? OriginalTitle = null,
-    string? Overview = null);
+    string? Overview = null,
+    string? PosterPath = null,
+    string? BackdropPath = null);
 
 /// <summary>Searches an optional online metadata provider. Implemented in Infrastructure.</summary>
 public interface IMetadataProvider

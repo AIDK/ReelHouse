@@ -1,3 +1,4 @@
+using Reelhouse.Application.Artwork;
 using Reelhouse.Application.Scanning;
 using Reelhouse.Domain.Libraries;
 using Reelhouse.Domain.Metadata;
@@ -13,7 +14,11 @@ public sealed record LibraryItem(
     MetadataMatch? Match,
     bool Corrected,
     string ParsedTitle,
-    int? ParsedYear);
+    int? ParsedYear,
+    bool HasPoster);
+
+/// <summary>The outcome of a confirm or refresh. ArtworkWarning is set when a picture could not be fetched.</summary>
+public sealed record MatchChangeResult(bool Changed, string? ArtworkWarning);
 
 /// <summary>
 /// Match, correction and refresh rules for media files. Nothing is matched automatically: a match is
@@ -25,6 +30,7 @@ public sealed class MatchService(
     IMetadataMatchStore matches,
     IMetadataOverrideStore corrections,
     IMediaItemStore items,
+    ArtworkService artwork,
     TimeProvider time)
 {
     public const string ProviderName = "tmdb";
@@ -38,6 +44,7 @@ public sealed class MatchService(
         var correctionList = await corrections.ListAsync(library.Id, cancellationToken);
         var matchByFile = matchList.ToDictionary(m => m.MediaFileId);
         var correctionByFile = correctionList.ToDictionary(c => c.MediaFileId);
+        var postersByMatch = await artwork.ListMatchIdsWithPosterAsync(library.Id, cancellationToken);
         var isTv = library.Kind == LibraryKind.TvShows;
 
         var rows = new List<LibraryItem>(files.Count);
@@ -49,7 +56,8 @@ public sealed class MatchService(
 
             var title = correction?.Title ?? match?.Title ?? parsed.Title;
             var year = correction?.Year ?? match?.Year ?? parsed.Year;
-            rows.Add(new LibraryItem(file, title, year, match, correction is not null, parsed.Title, parsed.Year));
+            var hasPoster = match is not null && postersByMatch.Contains(match.Id);
+            rows.Add(new LibraryItem(file, title, year, match, correction is not null, parsed.Title, parsed.Year, hasPoster));
         }
 
         return rows;
@@ -77,7 +85,7 @@ public sealed class MatchService(
     }
 
     /// <summary>Stores the candidate the user picked as this file's match, replacing any earlier match.</summary>
-    public async Task ConfirmAsync(MediaFile file, MediaLibrary library, MetadataCandidate candidate, CancellationToken cancellationToken)
+    public async Task<MatchChangeResult> ConfirmAsync(MediaFile file, MediaLibrary library, MetadataCandidate candidate, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(library);
@@ -100,11 +108,13 @@ public sealed class MatchService(
         }
 
         await matches.SaveAsync(match, cancellationToken);
+        var warning = await artwork.FetchForMatchAsync(match.Id, candidate.PosterPath, candidate.BackdropPath, cancellationToken);
+        return new MatchChangeResult(true, warning);
     }
 
     /// <summary>Fetches the latest details for a confirmed match, bypassing the provider cache.</summary>
-    /// <returns>False when the file has no match. True when the match was refreshed.</returns>
-    public async Task<bool> RefreshAsync(MediaFile file, MediaLibrary library, CancellationToken cancellationToken)
+    /// <returns>Changed is false when the file has no match.</returns>
+    public async Task<MatchChangeResult> RefreshAsync(MediaFile file, MediaLibrary library, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(library);
@@ -112,7 +122,7 @@ public sealed class MatchService(
         var match = await matches.FindAsync(file.Id, cancellationToken);
         if (match is null)
         {
-            return false;
+            return new MatchChangeResult(false, null);
         }
 
         var details = await provider.GetDetailsAsync(
@@ -124,11 +134,22 @@ public sealed class MatchService(
 
         match.Refresh(details.Title, details.Year, time.GetUtcNow().UtcDateTime);
         await matches.SaveAsync(match, cancellationToken);
-        return true;
+        var warning = await artwork.FetchForMatchAsync(match.Id, details.PosterPath, details.BackdropPath, cancellationToken);
+        return new MatchChangeResult(true, warning);
     }
 
-    public Task<bool> UnmatchAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
-        matches.RemoveAsync(mediaFileId, cancellationToken);
+    /// <summary>Removes the match and its stored thumbnails.</summary>
+    public async Task<bool> UnmatchAsync(Guid mediaFileId, CancellationToken cancellationToken)
+    {
+        var match = await matches.FindAsync(mediaFileId, cancellationToken);
+        if (match is null)
+        {
+            return false;
+        }
+
+        await artwork.RemoveForMatchAsync(match.Id, cancellationToken);
+        return await matches.RemoveAsync(mediaFileId, cancellationToken);
+    }
 
     /// <summary>Saves a manual correction. All fields empty removes the correction.</summary>
     public async Task SaveCorrectionAsync(

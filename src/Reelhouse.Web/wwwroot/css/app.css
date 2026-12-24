@@ -352,6 +352,19 @@ table.data td.actions > a {
   border-color: var(--rh-teal);
 }
 
+img.poster {
+  display: block;
+  border-radius: 4px;
+  border: 1px solid #2B3F5C;
+  background: var(--rh-deep-navy);
+  margin-bottom: 0.35rem;
+}
+
+td img.poster {
+  float: left;
+  margin-right: 0.75rem;
+}
+
 .panel-inline {
   background: var(--rh-deep-navy);
   border: 1px solid #2B3F5C;

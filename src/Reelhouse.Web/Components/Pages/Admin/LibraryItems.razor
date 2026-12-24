@@ -55,7 +55,13 @@
                     @foreach (var item in _items)
                     {
                         <tr>
-                            <td><code>@Path.GetFileName(item.File.Path)</code></td>
+                            <td>
+                                @if (item.HasPoster)
+                                {
+                                    <img class="poster" src="/admin/artwork/match/@(item.Match!.Id)/poster" alt="" width="45" height="68" loading="lazy" />
+                                }
+                                <code>@Path.GetFileName(item.File.Path)</code>
+                            </td>
                             <td>@item.Title</td>
                             <td>@(item.Year?.ToString() ?? "-")</td>
                             <td>
@@ -114,6 +120,10 @@
                                                     {
                                                         var candidate = ranked.Candidate;
                                                         <li>
+                                                            @if (candidate.PosterPath is not null)
+                                                            {
+                                                                <img class="poster" src="/admin/artwork/candidate?path=@Uri.EscapeDataString(candidate.PosterPath)" alt="" width="60" height="90" loading="lazy" />
+                                                            }
                                                             <div>
                                                                 <strong>@candidate.Title</strong>@(candidate.Year is int year ? $" ({year})" : "")
                                                                 @if (ranked.IsBestMatch)
@@ -277,8 +287,8 @@
     private async Task ConfirmAsync(LibraryItem item, MetadataCandidate candidate)
     {
         _error = null;
-        await MatchService.ConfirmAsync(item.File, _library!, candidate, CancellationToken.None);
-        _message = $"Matched to {candidate.Title}.";
+        var result = await MatchService.ConfirmAsync(item.File, _library!, candidate, CancellationToken.None);
+        _message = $"Matched to {candidate.Title}." + (result.ArtworkWarning is null ? string.Empty : " " + result.ArtworkWarning);
         ClosePanel();
         await ReloadAsync();
     }
@@ -289,8 +299,10 @@
         _message = null;
         try
         {
-            var refreshed = await MatchService.RefreshAsync(item.File, _library!, CancellationToken.None);
-            _message = refreshed ? "Details refreshed." : "This file has no match to refresh.";
+            var result = await MatchService.RefreshAsync(item.File, _library!, CancellationToken.None);
+            _message = result.Changed
+                ? "Details refreshed." + (result.ArtworkWarning is null ? string.Empty : " " + result.ArtworkWarning)
+                : "This file has no match to refresh.";
         }
         catch (MetadataProviderException ex)
         {

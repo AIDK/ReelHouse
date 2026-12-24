@@ -1,7 +1,9 @@
 using System.Net;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using Reelhouse.Application.Artwork;
 using Reelhouse.Application.Configuration;
+using Reelhouse.Domain.Metadata;
 using Reelhouse.Infrastructure;
 using Reelhouse.Infrastructure.Persistence;
 using Reelhouse.Web.Commands;
@@ -74,6 +76,30 @@ app.UseAntiforgery();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 // Sign-out is a GET link. SameSite=Strict stops cross-site requests from carrying the cookie.
+app.MapGet("/admin/artwork/match/{matchId:guid}/{kind}", async (Guid matchId, string kind, ArtworkService artwork, CancellationToken cancellationToken) =>
+{
+    if (!Enum.TryParse<ArtworkKind>(kind, ignoreCase: true, out var parsed))
+    {
+        return Results.NotFound();
+    }
+
+    var bytes = await artwork.GetMatchArtAsync(matchId, parsed, cancellationToken);
+    return bytes is null ? Results.NotFound() : Results.Bytes(bytes, "image/jpeg");
+}).RequireAuthorization(AuthorizationPolicies.Administrator);
+
+app.MapGet("/admin/artwork/candidate", async (string? path, ArtworkService artwork, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var bytes = await artwork.GetCandidatePosterAsync(path ?? string.Empty, cancellationToken);
+        return bytes is null ? Results.NotFound() : Results.Bytes(bytes, "image/jpeg");
+    }
+    catch (ArtworkException)
+    {
+        return Results.StatusCode(StatusCodes.Status502BadGateway);
+    }
+}).RequireAuthorization(AuthorizationPolicies.Administrator);
+
 app.MapGet("/account/logout", async (SignInManager<IdentityUser> signIn) =>
 {
     await signIn.SignOutAsync();
