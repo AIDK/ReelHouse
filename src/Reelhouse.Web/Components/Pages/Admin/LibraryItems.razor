@@ -1,0 +1,368 @@
+@page "/admin/libraries/{LibraryId:guid}/items"
+@attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
+@using Reelhouse.Application.Metadata
+@using System.IO
+@using Reelhouse.Domain.Libraries
+@inject LibraryService LibraryService
+@inject MatchService MatchService
+
+<PageTitle>Items - Reelhouse</PageTitle>
+
+<section class="panel" aria-labelledby="items-title">
+    @if (_library is null)
+    {
+        <p role="status">@(_notFound ? "That library was not found." : "Loading items...")</p>
+    }
+    else
+    {
+        <h1 id="items-title">@_library.Name</h1>
+        <p class="muted">Match a file to a TMDB title, or enter a correction. Nothing is matched until you choose a result. Your files are never changed.</p>
+        <p><a href="/admin/libraries">Back to libraries</a></p>
+
+        @if (_message is not null)
+        {
+            <p role="status">@_message</p>
+        }
+
+        @if (_error is not null)
+        {
+            <p class="error" role="alert">@_error</p>
+        }
+
+        @if (_items is null)
+        {
+            <p role="status">Loading items...</p>
+        }
+        else if (_items.Count == 0)
+        {
+            <p>No media files have been found yet. Run a scan from the Libraries page.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+            <table class="data items">
+                <caption class="visually-hidden">Media files in this library</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">File</th>
+                        <th scope="col">Title</th>
+                        <th scope="col">Year</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in _items)
+                    {
+                        <tr>
+                            <td><code>@Path.GetFileName(item.File.Path)</code></td>
+                            <td>@item.Title</td>
+                            <td>@(item.Year?.ToString() ?? "-")</td>
+                            <td>
+                                @if (item.Match is null)
+                                {
+                                    <span class="badge needs">Needs match</span>
+                                }
+                                else
+                                {
+                                    <span class="badge matched">Matched</span>
+                                }
+                                @if (item.Corrected)
+                                {
+                                    <span class="badge">Corrected</span>
+                                }
+                            </td>
+                            <td class="actions">
+                                <button type="button" @onclick="() => OpenMatch(item)">Match</button>
+                                @if (item.Match is not null)
+                                {
+                                    <button type="button" @onclick="() => RefreshAsync(item)">Refresh</button>
+                                    <button type="button" @onclick="() => UnmatchAsync(item)">Unmatch</button>
+                                }
+                                <button type="button" @onclick="() => OpenCorrection(item)">Correct</button>
+                            </td>
+                        </tr>
+
+                        @if (_activeFileId == item.File.Id && _panel == Panel.Match)
+                        {
+                            <tr>
+                                <td colspan="5">
+                                    <div class="panel-inline">
+                                        <div class="field">
+                                            <label for="match-title">Search title</label>
+                                            <input id="match-title" @bind="_searchTitle" />
+                                        </div>
+                                        <div class="field">
+                                            <label for="match-year">Year (optional)</label>
+                                            <input id="match-year" @bind="_searchYear" inputmode="numeric" />
+                                        </div>
+                                        <div class="actions">
+                                            <button type="button" class="primary" @onclick="SearchAsync">Search TMDB</button>
+                                            <button type="button" @onclick="ClosePanel">Close</button>
+                                        </div>
+
+                                        @if (_candidates is not null)
+                                        {
+                                            @if (_candidates.Count == 0)
+                                            {
+                                                <p>No results. Try another title or year.</p>
+                                            }
+                                            else
+                                            {
+                                                <ul class="candidates">
+                                                    @foreach (var candidate in _candidates)
+                                                    {
+                                                        <li>
+                                                            <span>@candidate.Title@(candidate.Year is int year ? $" ({year})" : "")</span>
+                                                            <button type="button" class="primary" @onclick="() => ConfirmAsync(item, candidate)">Use this</button>
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            }
+                                            <button type="button" @onclick="() => _candidates = null">Not this</button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (_activeFileId == item.File.Id && _panel == Panel.Correction)
+                        {
+                            <tr>
+                                <td colspan="5">
+                                    <div class="panel-inline">
+                                        <div class="field">
+                                            <label for="corr-title">Title</label>
+                                            <input id="corr-title" @bind="_corrTitle" maxlength="300" />
+                                        </div>
+                                        <div class="field">
+                                            <label for="corr-year">Year</label>
+                                            <input id="corr-year" @bind="_corrYear" inputmode="numeric" />
+                                        </div>
+                                        <div class="field">
+                                            <label for="corr-season">Season</label>
+                                            <input id="corr-season" @bind="_corrSeason" inputmode="numeric" />
+                                        </div>
+                                        <div class="field">
+                                            <label for="corr-episode">Episode</label>
+                                            <input id="corr-episode" @bind="_corrEpisode" inputmode="numeric" />
+                                        </div>
+                                        <div class="actions">
+                                            <button type="button" class="primary" @onclick="() => SaveCorrectionAsync(item)">Save correction</button>
+                                            <button type="button" @onclick="() => ClearCorrectionAsync(item)">Clear correction</button>
+                                            <button type="button" @onclick="ClosePanel">Close</button>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+            </div>
+        }
+    }
+</section>
+
+@code {
+    [Parameter]
+    public Guid LibraryId { get; set; }
+
+    private enum Panel
+    {
+        None,
+        Match,
+        Correction,
+    }
+
+    private MediaLibrary? _library;
+    private bool _notFound;
+    private IReadOnlyList<LibraryItem>? _items;
+    private string? _message;
+    private string? _error;
+
+    private Guid? _activeFileId;
+    private Panel _panel;
+    private string _searchTitle = string.Empty;
+    private string _searchYear = string.Empty;
+    private IReadOnlyList<MetadataCandidate>? _candidates;
+
+    private string _corrTitle = string.Empty;
+    private string _corrYear = string.Empty;
+    private string _corrSeason = string.Empty;
+    private string _corrEpisode = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _library = (await LibraryService.ListAsync(CancellationToken.None)).FirstOrDefault(l => l.Id == LibraryId);
+        if (_library is null)
+        {
+            _notFound = true;
+            return;
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _items = await MatchService.ListItemsAsync(_library!, CancellationToken.None);
+    }
+
+    private void OpenMatch(LibraryItem item)
+    {
+        _message = null;
+        _error = null;
+        _activeFileId = item.File.Id;
+        _panel = Panel.Match;
+        _searchTitle = item.Title;
+        _searchYear = item.Year?.ToString() ?? string.Empty;
+        _candidates = null;
+    }
+
+    private void OpenCorrection(LibraryItem item)
+    {
+        _message = null;
+        _error = null;
+        _activeFileId = item.File.Id;
+        _panel = Panel.Correction;
+        _corrTitle = item.Corrected ? item.Title : string.Empty;
+        _corrYear = item.Year?.ToString() ?? string.Empty;
+        _corrSeason = string.Empty;
+        _corrEpisode = string.Empty;
+    }
+
+    private void ClosePanel()
+    {
+        _activeFileId = null;
+        _panel = Panel.None;
+        _candidates = null;
+    }
+
+    private async Task SearchAsync()
+    {
+        _error = null;
+        _message = null;
+        if (!TryParseYear(_searchYear, out var year, out var yearError))
+        {
+            _error = yearError;
+            return;
+        }
+
+        try
+        {
+            _candidates = (await MatchService.SearchAsync(_library!, _searchTitle, year, CancellationToken.None)).ToList();
+        }
+        catch (MetadataProviderException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task ConfirmAsync(LibraryItem item, MetadataCandidate candidate)
+    {
+        _error = null;
+        await MatchService.ConfirmAsync(item.File, _library!, candidate, CancellationToken.None);
+        _message = $"Matched to {candidate.Title}.";
+        ClosePanel();
+        await ReloadAsync();
+    }
+
+    private async Task RefreshAsync(LibraryItem item)
+    {
+        _error = null;
+        _message = null;
+        try
+        {
+            var refreshed = await MatchService.RefreshAsync(item.File, _library!, CancellationToken.None);
+            _message = refreshed ? "Details refreshed." : "This file has no match to refresh.";
+        }
+        catch (MetadataProviderException ex)
+        {
+            _error = ex.Message;
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task UnmatchAsync(LibraryItem item)
+    {
+        _error = null;
+        await MatchService.UnmatchAsync(item.File.Id, CancellationToken.None);
+        _message = "Match removed. The file needs a match again.";
+        ClosePanel();
+        await ReloadAsync();
+    }
+
+    private async Task SaveCorrectionAsync(LibraryItem item)
+    {
+        _error = null;
+        _message = null;
+        if (!TryParseYear(_corrYear, out var year, out var yearError)
+            || !TryParseNumber(_corrSeason, "Season", 0, 200, out var season, out var seasonError)
+            || !TryParseNumber(_corrEpisode, "Episode", 0, 2000, out var episode, out var episodeError))
+        {
+            _error = yearError ?? seasonError ?? episodeError;
+            return;
+        }
+
+        try
+        {
+            await MatchService.SaveCorrectionAsync(item.File.Id, _corrTitle, year, season, episode, CancellationToken.None);
+            _message = "Correction saved. Rescans keep it.";
+            ClosePanel();
+            await ReloadAsync();
+        }
+        catch (ArgumentException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task ClearCorrectionAsync(LibraryItem item)
+    {
+        _error = null;
+        await MatchService.ClearCorrectionAsync(item.File.Id, CancellationToken.None);
+        _message = "Correction removed.";
+        ClosePanel();
+        await ReloadAsync();
+    }
+
+    private static bool TryParseYear(string text, out int? year, out string? error)
+    {
+        year = null;
+        error = null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return true;
+        }
+
+        if (int.TryParse(text.Trim(), out var value) && value >= 1888 && value <= 2100)
+        {
+            year = value;
+            return true;
+        }
+
+        error = "Year must be between 1888 and 2100.";
+        return false;
+    }
+
+    private static bool TryParseNumber(string text, string label, int min, int max, out int? value, out string? error)
+    {
+        value = null;
+        error = null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return true;
+        }
+
+        if (int.TryParse(text.Trim(), out var parsed) && parsed >= min && parsed <= max)
+        {
+            value = parsed;
+            return true;
+        }
+
+        error = $"{label} must be between {min} and {max}.";
+        return false;
+    }
+}

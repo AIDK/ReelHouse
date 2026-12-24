@@ -28,10 +28,49 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
             return Array.Empty<MetadataCandidate>();
         }
 
+        using var document = await GetJsonAsync(BuildPath(kind, title, year), cancellationToken)
+            ?? throw new MetadataProviderException("TMDB sent an empty reply.");
+        return ReadResults(document.RootElement, kind);
+    }
+
+    public async Task<MetadataCandidate?> GetDetailsAsync(
+        MetadataKind kind,
+        string providerId,
+        bool bypassCache,
+        CancellationToken cancellationToken)
+    {
+        // TMDB ids are whole numbers. Anything else never reaches the URL.
+        if (string.IsNullOrEmpty(providerId) || providerId.Length > 20 || !providerId.All(char.IsAsciiDigit))
+        {
+            throw new MetadataProviderException("That provider id is not valid.");
+        }
+
+        var endpoint = kind == MetadataKind.Movie ? "movie" : "tv";
+        try
+        {
+            using var document = await GetJsonAsync($"{endpoint}/{providerId}", cancellationToken, allowNotFound: true);
+            if (document is null)
+            {
+                return null;
+            }
+
+            return ReadDetails(document.RootElement, kind, providerId);
+        }
+        catch (JsonException)
+        {
+            throw new MetadataProviderException("TMDB sent a reply that could not be read.");
+        }
+    }
+
+    /// <summary>
+    /// Sends one GET with the bearer token, one request at a time and at least 300 ms apart.
+    /// Returns null for a 404 when allowNotFound is set. Other failures become safe messages.
+    /// </summary>
+    private async Task<JsonDocument?> GetJsonAsync(string path, CancellationToken cancellationToken, bool allowNotFound = false)
+    {
         var key = await keys.ReadAsync(cancellationToken)
             ?? throw new MetadataProviderException("No TMDB key is set. Add one in Settings.");
 
-        var path = BuildPath(kind, title, year);
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -50,14 +89,18 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
                 using var response = await http.SendAsync(request, cancellationToken);
                 _lastRequestUtc = DateTime.UtcNow;
 
+                if (allowNotFound && response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                {
+                    return null;
+                }
+
                 if (!response.IsSuccessStatusCode)
                 {
                     throw new MetadataProviderException($"TMDB answered with status {(int)response.StatusCode}. Try again later.");
                 }
 
                 await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-                using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-                return ReadResults(document.RootElement, kind);
+                return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
             }
             finally
             {
@@ -73,6 +116,32 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
             throw new MetadataProviderException("TMDB sent a reply that could not be read.");
         }
     }
+
+    private static MetadataCandidate? ReadDetails(JsonElement root, MetadataKind kind, string providerId)
+    {
+        var titleField = kind == MetadataKind.Movie ? "title" : "name";
+        var dateField = kind == MetadataKind.Movie ? "release_date" : "first_air_date";
+
+        if (!root.TryGetProperty(titleField, out var name) || name.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        var title = name.GetString()?.Trim();
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return null;
+        }
+
+        return new MetadataCandidate(providerId, title, ReadYear(root, dateField));
+    }
+
+    private static int? ReadYear(JsonElement item, string dateField) =>
+        item.TryGetProperty(dateField, out var date) && date.ValueKind == JsonValueKind.String
+        && date.GetString() is { Length: >= 4 } text
+        && int.TryParse(text.AsSpan(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : null;
 
     private static string BuildPath(MetadataKind kind, string title, int? year)
     {
@@ -117,15 +186,7 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
                 continue;
             }
 
-            int? year = null;
-            if (item.TryGetProperty(dateField, out var date) && date.ValueKind == JsonValueKind.String
-                && date.GetString() is { Length: >= 4 } text
-                && int.TryParse(text.AsSpan(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
-            {
-                year = parsed;
-            }
-
-            results.Add(new MetadataCandidate(id.GetInt64().ToString(CultureInfo.InvariantCulture), title, year));
+            results.Add(new MetadataCandidate(id.GetInt64().ToString(CultureInfo.InvariantCulture), title, ReadYear(item, dateField)));
         }
 
         return results;

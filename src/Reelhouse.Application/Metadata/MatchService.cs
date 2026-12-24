@@ -1,0 +1,155 @@
+using Reelhouse.Application.Scanning;
+using Reelhouse.Domain.Libraries;
+using Reelhouse.Domain.Metadata;
+using Reelhouse.Domain.Scanning;
+
+namespace Reelhouse.Application.Metadata;
+
+/// <summary>One media file as shown on the items page, with the title the user will see.</summary>
+public sealed record LibraryItem(
+    MediaFile File,
+    string Title,
+    int? Year,
+    MetadataMatch? Match,
+    bool Corrected);
+
+/// <summary>
+/// Match, correction and refresh rules for media files. Nothing is matched automatically: a match is
+/// stored only after the user confirms a candidate. Display order: manual correction, then confirmed match,
+/// then local NFO and filename (the NFO and filename part is done by the scan and the resolver).
+/// </summary>
+public sealed class MatchService(
+    IMetadataProvider provider,
+    IMetadataMatchStore matches,
+    IMetadataOverrideStore corrections,
+    IMediaItemStore items,
+    TimeProvider time)
+{
+    public const string ProviderName = "tmdb";
+
+    public async Task<IReadOnlyList<LibraryItem>> ListItemsAsync(MediaLibrary library, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+
+        var files = await items.ListAsync(library.Id, cancellationToken);
+        var matchList = await matches.ListAsync(library.Id, cancellationToken);
+        var correctionList = await corrections.ListAsync(library.Id, cancellationToken);
+        var matchByFile = matchList.ToDictionary(m => m.MediaFileId);
+        var correctionByFile = correctionList.ToDictionary(c => c.MediaFileId);
+        var isTv = library.Kind == LibraryKind.TvShows;
+
+        var rows = new List<LibraryItem>(files.Count);
+        foreach (var file in files)
+        {
+            var parsed = FilenameParser.Parse(Path.GetRelativePath(library.RootPath, file.Path), isTv);
+            matchByFile.TryGetValue(file.Id, out var match);
+            correctionByFile.TryGetValue(file.Id, out var correction);
+
+            var title = correction?.Title ?? match?.Title ?? parsed.Title;
+            var year = correction?.Year ?? match?.Year ?? parsed.Year;
+            rows.Add(new LibraryItem(file, title, year, match, correction is not null));
+        }
+
+        return rows;
+    }
+
+    /// <summary>Searches the provider. Throws MetadataProviderException with a message that is safe to show.</summary>
+    public Task<IReadOnlyList<MetadataCandidate>> SearchAsync(
+        MediaLibrary library,
+        string title,
+        int? year,
+        CancellationToken cancellationToken) =>
+        provider.SearchAsync(ToMetadataKind(library.Kind), title, year, cancellationToken);
+
+    /// <summary>Stores the candidate the user picked as this file's match, replacing any earlier match.</summary>
+    public async Task ConfirmAsync(MediaFile file, MediaLibrary library, MetadataCandidate candidate, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(candidate);
+
+        var existing = await matches.FindAsync(file.Id, cancellationToken);
+        var now = time.GetUtcNow().UtcDateTime;
+        var match = existing ?? MetadataMatch.Create(
+            Guid.NewGuid(),
+            file.Id,
+            ProviderName,
+            candidate.ProviderId,
+            ToMediaKind(library.Kind),
+            candidate.Title,
+            candidate.Year,
+            now);
+        if (existing is not null)
+        {
+            existing.Confirm(candidate.ProviderId, ToMediaKind(library.Kind), candidate.Title, candidate.Year, now);
+        }
+
+        await matches.SaveAsync(match, cancellationToken);
+    }
+
+    /// <summary>Fetches the latest details for a confirmed match, bypassing the provider cache.</summary>
+    /// <returns>False when the file has no match. True when the match was refreshed.</returns>
+    public async Task<bool> RefreshAsync(MediaFile file, MediaLibrary library, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(library);
+
+        var match = await matches.FindAsync(file.Id, cancellationToken);
+        if (match is null)
+        {
+            return false;
+        }
+
+        var details = await provider.GetDetailsAsync(
+            ToMetadataKind(library.Kind),
+            match.ProviderId,
+            bypassCache: true,
+            cancellationToken)
+            ?? throw new MetadataProviderException("The provider no longer has this title. The match was kept.");
+
+        match.Refresh(details.Title, details.Year, time.GetUtcNow().UtcDateTime);
+        await matches.SaveAsync(match, cancellationToken);
+        return true;
+    }
+
+    public Task<bool> UnmatchAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
+        matches.RemoveAsync(mediaFileId, cancellationToken);
+
+    /// <summary>Saves a manual correction. All fields empty removes the correction.</summary>
+    public async Task SaveCorrectionAsync(
+        Guid mediaFileId,
+        string? title,
+        int? year,
+        int? season,
+        int? episode,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(title) && year is null && season is null && episode is null)
+        {
+            await corrections.RemoveAsync(mediaFileId, cancellationToken);
+            return;
+        }
+
+        var now = time.GetUtcNow().UtcDateTime;
+        var existing = await corrections.FindAsync(mediaFileId, cancellationToken);
+        var saved = existing ?? MetadataOverride.Create(Guid.NewGuid(), mediaFileId, title, year, season, episode, now);
+        if (existing is not null)
+        {
+            existing.Update(title, year, season, episode, now);
+        }
+
+        await corrections.SaveAsync(saved, cancellationToken);
+    }
+
+    public Task<bool> ClearCorrectionAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
+        corrections.RemoveAsync(mediaFileId, cancellationToken);
+
+    public Task<MediaFile?> FindFileAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
+        items.FindAsync(mediaFileId, cancellationToken);
+
+    private static MetadataKind ToMetadataKind(LibraryKind kind) =>
+        kind == LibraryKind.TvShows ? MetadataKind.TvShow : MetadataKind.Movie;
+
+    private static MediaKind ToMediaKind(LibraryKind kind) =>
+        kind == LibraryKind.TvShows ? MediaKind.TvShow : MediaKind.Movie;
+}

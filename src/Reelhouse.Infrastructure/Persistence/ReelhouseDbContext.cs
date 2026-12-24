@@ -21,6 +21,8 @@ public sealed class ReelhouseDbContext(DbContextOptions<ReelhouseDbContext> opti
 
     public DbSet<MetadataOverride> MetadataOverrides => Set<MetadataOverride>();
 
+    public DbSet<MetadataMatch> MetadataMatches => Set<MetadataMatch>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

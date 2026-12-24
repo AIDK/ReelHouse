@@ -324,6 +324,56 @@ table.data td.actions > button {
   margin: 0 0.5rem 0.25rem 0;
 }
 
+table.data td.actions > a {
+  margin-right: 0.75rem;
+}
+
+/* Status badges and the match and correction panels on the items page. */
+.badge {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  margin-right: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid #2B3F5C;
+  color: var(--rh-muted);
+}
+
+.badge.needs {
+  color: var(--rh-midnight);
+  background: var(--rh-amber);
+  border-color: var(--rh-amber);
+}
+
+.badge.matched {
+  color: var(--rh-midnight);
+  background: var(--rh-teal);
+  border-color: var(--rh-teal);
+}
+
+.panel-inline {
+  background: var(--rh-deep-navy);
+  border: 1px solid #2B3F5C;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.candidates {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0;
+}
+
+.candidates li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #1E2E47;
+}
+
 .actions {
   display: flex;
   gap: 0.5rem;
