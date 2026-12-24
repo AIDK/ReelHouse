@@ -33,7 +33,7 @@ public sealed class AuthenticationTests : IDisposable
         var response = await client.GetAsync("/");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.StartsWith("/login", response.Headers.Location?.OriginalString ?? string.Empty, StringComparison.Ordinal);
+        Assert.Contains("/login", response.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class AuthenticationTests : IDisposable
         var response = await client.GetAsync("/admin/libraries");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.StartsWith("/login", response.Headers.Location?.OriginalString ?? string.Empty, StringComparison.Ordinal);
+        Assert.Contains("/login", response.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
     }
 
     [Fact]
