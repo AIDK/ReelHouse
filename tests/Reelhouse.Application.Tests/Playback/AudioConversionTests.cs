@@ -171,7 +171,7 @@ public sealed class AudioConversionServiceTests
     }
 
     private static ConversionSource Source(Guid? id = null, string? bin = "bin", long size = 1000, long max = 100_000) =>
-        new(id ?? Guid.NewGuid(), "media/movie.mkv", size, Stamp, 120, "h264", bin, max);
+        new(id ?? Guid.NewGuid(), "media/movie.mkv", size, Stamp, null, "h264", bin, max);
 
     private static string Key(ConversionSource s) => ConversionRules.KeyFor(s.FileId, s.SizeBytes, s.LastWriteUtc);
 
