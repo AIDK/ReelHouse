@@ -1,0 +1,141 @@
+@page "/admin/libraries"
+@attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
+@inject LibraryService LibraryService
+
+<PageTitle>Libraries - Reelhouse</PageTitle>
+
+<section class="panel" aria-labelledby="libraries-title">
+    <h1 id="libraries-title">Libraries</h1>
+    <p class="muted">A library is a folder Reelhouse may read. Removing a library deletes only its entry here. Your files are never changed.</p>
+
+    @if (_libraries is null)
+    {
+        <p role="status">Loading libraries...</p>
+    }
+    else if (_libraries.Count == 0)
+    {
+        <p>No libraries yet. Add a movie or TV folder below.</p>
+    }
+    else
+    {
+        <table class="libraries">
+            <caption class="visually-hidden">Configured libraries</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Kind</th>
+                    <th scope="col">Folder</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var library in _libraries)
+                {
+                    <tr>
+                        <td>@library.Name</td>
+                        <td>@KindLabel(library.Kind)</td>
+                        <td><code>@library.RootPath</code></td>
+                        <td class="actions">
+                            @if (_pendingRemoval == library.Id)
+                            {
+                                <button type="button" class="danger" @onclick="() => RemoveAsync(library.Id)">Confirm remove</button>
+                                <button type="button" @onclick="() => _pendingRemoval = null">Cancel</button>
+                            }
+                            else
+                            {
+                                <button type="button" @onclick="() => _pendingRemoval = library.Id">Remove</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <h2>Add a library</h2>
+
+    @foreach (var error in _errors)
+    {
+        <p class="error" role="alert">@error</p>
+    }
+
+    <EditForm Model="_form" OnValidSubmit="AddAsync">
+        <DataAnnotationsValidator />
+        <div class="field">
+            <label for="library-name">Name</label>
+            <InputText id="library-name" @bind-Value="_form.Name" />
+            <ValidationMessage For="() => _form.Name" />
+        </div>
+        <div class="field">
+            <label for="library-kind">Kind</label>
+            <InputSelect id="library-kind" @bind-Value="_form.Kind">
+                <option value="@LibraryKind.Movies">Movies</option>
+                <option value="@LibraryKind.TvShows">TV Shows</option>
+            </InputSelect>
+        </div>
+        <div class="field">
+            <label for="library-path">Folder (full path, such as D:\Movies)</label>
+            <InputText id="library-path" @bind-Value="_form.Path" autocomplete="off" />
+            <ValidationMessage For="() => _form.Path" />
+        </div>
+        <button type="submit" class="primary">Add library</button>
+    </EditForm>
+</section>
+
+@code {
+    private IReadOnlyList<MediaLibrary>? _libraries;
+    private readonly List<string> _errors = new();
+    private readonly LibraryForm _form = new();
+    private Guid? _pendingRemoval;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _libraries = await LibraryService.ListAsync(CancellationToken.None);
+    }
+
+    private async Task AddAsync()
+    {
+        _errors.Clear();
+        var result = await LibraryService.AddAsync(_form.Name, _form.Kind, _form.Path, CancellationToken.None);
+
+        if (!result.Succeeded)
+        {
+            _errors.AddRange(result.Errors);
+            return;
+        }
+
+        _form.Name = string.Empty;
+        _form.Path = string.Empty;
+        await LoadAsync();
+    }
+
+    private async Task RemoveAsync(Guid id)
+    {
+        _pendingRemoval = null;
+        await LibraryService.RemoveAsync(id, CancellationToken.None);
+        await LoadAsync();
+    }
+
+    private static string KindLabel(LibraryKind kind) => kind switch
+    {
+        LibraryKind.Movies => "Movies",
+        LibraryKind.TvShows => "TV Shows",
+        _ => kind.ToString(),
+    };
+
+    public sealed class LibraryForm
+    {
+        [Required, StringLength(MediaLibrary.MaxNameLength)]
+        public string Name { get; set; } = string.Empty;
+
+        public LibraryKind Kind { get; set; } = LibraryKind.Movies;
+
+        [Required]
+        public string Path { get; set; } = string.Empty;
+    }
+}

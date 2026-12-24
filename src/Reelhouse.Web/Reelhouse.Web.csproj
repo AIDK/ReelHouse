@@ -2,5 +2,9 @@
   <ItemGroup>
     <ProjectReference Include="..\Reelhouse.Application\Reelhouse.Application.csproj" />
     <ProjectReference Include="..\Reelhouse.Infrastructure\Reelhouse.Infrastructure.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
 </Project>

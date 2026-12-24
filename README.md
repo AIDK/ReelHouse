@@ -3,7 +3,7 @@
 A self-hosted personal media library for movies and TV shows, for your home network.
 
 ## Status
-Milestone 1 (foundation): a branded, empty shell with a database, health endpoint and tests. No media features exist yet.
+Milestone 2 (setup and libraries): one-time administrator setup, sign-in, and media folder management. Scanning and playback come later.
 
 ## Requirements
 - Windows 11 (the target host).
@@ -26,6 +26,13 @@ Then open http://127.0.0.1:7420 in a browser on the same PC.
 - The server listens only on `127.0.0.1` port `7420` by default. Port 7420 is a dedicated default so it does not clash with common development ports (80, 443, 5000, 5001, 8080). Change it in `src/Reelhouse.Web/appsettings.json`, or override with `Reelhouse__Port`.
 - Health check: http://127.0.0.1:7420/health returns `Healthy` when the database is reachable.
 - Data (database `reelhouse.db`) is stored in `%LOCALAPPDATA%\Reelhouse` unless `Reelhouse:DataFolder` is set. The data folder must never be a media folder.
+
+## First run
+1. Start the server (see Run below), then open http://127.0.0.1:7420. You are sent to `/setup`.
+2. Create the administrator account. This page is available once.
+3. Add a library at `/admin/libraries`: give it a name, choose Movies or TV Shows, and enter a full path to a local or mapped folder.
+
+If you forget the administrator password, run `dotnet run --project src\Reelhouse.Web -- reset-admin` on the PC.
 
 ## Local network access
 Reelhouse is LAN-first, but the default is loopback only. To open it to other devices on your home network, set `Reelhouse:BindAddress` to your PC's LAN IP address, and add that address or machine name to `AllowedHosts`. Logins over plain HTTP are visible to other devices on the same network. See `docs/decisions/0003-local-accounts-lan-http.md`. Do not forward ports or expose Reelhouse to the internet.

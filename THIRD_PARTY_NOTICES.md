@@ -10,6 +10,8 @@ Status: Milestone 1. Updated with each dependency.
 | Microsoft.EntityFrameworkCore.Sqlite | 10.0.0 | MIT | Persistence (EF Core) | Runtime | Yes (NuGet) | Milestone 1 |
 | Microsoft.Data.Sqlite | 10.0.0 | MIT | SQLite driver | Runtime (test: development) | Yes (NuGet) | Milestone 1 |
 | SQLite (native library, via Microsoft.Data.Sqlite) | bundled by package | Public domain | Database engine | Runtime | Yes (native binary in NuGet package) | Milestone 1 |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.0 | MIT | Local accounts and password storage | Runtime | Yes (NuGet) | Milestone 2 |
+| Microsoft.EntityFrameworkCore.Design | 10.0.0 | MIT | dotnet ef migrations (design time only) | Development only | No | Milestone 2 |
 | Microsoft.Extensions.Options | 10.0.0 | MIT | Options validation | Runtime | Yes (NuGet) | Milestone 1 |
 | Microsoft.Extensions.Logging.Abstractions | 10.0.0 | MIT | Logging | Runtime | Yes (NuGet) | Milestone 1 |
 | Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | 10.0.0 | MIT | Database health check | Runtime | Yes (NuGet) | Milestone 1 |
