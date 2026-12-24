@@ -51,6 +51,26 @@ public sealed class ConversionRulesTests
     }
 
     [Fact]
+    public void OldKeysWithoutAVersion_StayValid_ButNeverMatchTheCurrentKey()
+    {
+        var id = Guid.NewGuid();
+        var old = $"{id:N}-100-{Stamp.Ticks}";
+
+        Assert.True(ConversionRules.IsValidKey(old));
+        Assert.NotEqual(old, ConversionRules.KeyFor(id, 100, Stamp));
+        Assert.Equal(id.ToString("N"), ConversionRules.FileIdPart(old));
+    }
+
+    [Fact]
+    public void Arguments_MapTheRequestedAudioTrack()
+    {
+        var args = ConversionRules.BuildArguments("in.mkv", "out.partial", "h264", audioOrdinal: 2);
+
+        Assert.Contains("0:a:2", args);
+        Assert.DoesNotContain("0:a:0", args);
+    }
+
+    [Fact]
     public void Estimate_AddsTheAudioTrackToTheSourceSize()
     {
         Assert.Equal(1000, ConversionRules.EstimateBytes(1000, null));
@@ -146,6 +166,12 @@ public sealed class AudioConversionServiceTests
         public void CleanPartials() => Temps.Clear();
     }
 
+    private sealed class FakeTracks(params AudioTrack[] tracks) : IAudioTrackLister
+    {
+        public Task<IReadOnlyList<AudioTrack>?> ListAsync(string binDirectory, string fullPath, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<AudioTrack>?>(tracks);
+    }
+
     private sealed class FakeRunner : IFfmpegRunner
     {
         public int Runs { get; private set; }
@@ -181,7 +207,7 @@ public sealed class AudioConversionServiceTests
         var source = Source();
         var cache = new FakeCache();
         var runner = new FakeRunner();
-        var service = new AudioConversionService(new FakeLookup(source), cache, runner);
+        var service = new AudioConversionService(new FakeLookup(source), cache, runner, new FakeTracks());
 
         await service.ConvertAsync(source.FileId, CancellationToken.None);
 
@@ -193,13 +219,46 @@ public sealed class AudioConversionServiceTests
     }
 
     [Fact]
+    public async Task Convert_MapsTheEnglishTrack_NotTheFirst()
+    {
+        var source = Source();
+        var runner = new FakeRunner();
+        var service = new AudioConversionService(
+            new FakeLookup(source), new FakeCache(), runner,
+            new FakeTracks(new AudioTrack(0, "ita", false), new AudioTrack(1, "eng", false)));
+
+        await service.ConvertAsync(source.FileId, CancellationToken.None);
+
+        var args = runner.LastArguments!.ToList();
+        Assert.Equal("0:a:1", args[args.LastIndexOf("-map") + 1]);
+    }
+
+    [Fact]
+    public async Task Convert_WhenTheTrackListIsUnavailable_UsesTheFirstTrack()
+    {
+        var source = Source();
+        var runner = new FakeRunner();
+        var service = new AudioConversionService(new FakeLookup(source), new FakeCache(), runner, new NoTracks());
+
+        await service.ConvertAsync(source.FileId, CancellationToken.None);
+
+        Assert.Contains("0:a:0", runner.LastArguments!);
+    }
+
+    private sealed class NoTracks : IAudioTrackLister
+    {
+        public Task<IReadOnlyList<AudioTrack>?> ListAsync(string binDirectory, string fullPath, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<AudioTrack>?>(null);
+    }
+
+    [Fact]
     public async Task Convert_WhenACopyExists_DoesNotRunFfmpegAgain()
     {
         var source = Source();
         var cache = new FakeCache();
         cache.Files[Key(source)] = (1000, Stamp);
         var runner = new FakeRunner();
-        var service = new AudioConversionService(new FakeLookup(source), cache, runner);
+        var service = new AudioConversionService(new FakeLookup(source), cache, runner, new FakeTracks());
 
         var state = await service.RequestAsync(source.FileId, CancellationToken.None);
         await service.ConvertAsync(source.FileId, CancellationToken.None);
@@ -212,7 +271,7 @@ public sealed class AudioConversionServiceTests
     public async Task Request_IsSingleFlight_PerFile()
     {
         var source = Source();
-        var service = new AudioConversionService(new FakeLookup(source), new FakeCache(), new FakeRunner());
+        var service = new AudioConversionService(new FakeLookup(source), new FakeCache(), new FakeRunner(), new FakeTracks());
 
         var first = await service.RequestAsync(source.FileId, CancellationToken.None);
         var second = await service.RequestAsync(source.FileId, CancellationToken.None);
@@ -223,7 +282,7 @@ public sealed class AudioConversionServiceTests
         using var stop = new CancellationTokenSource();
         var runner = new FakeRunner();
         var cache = new FakeCache();
-        var queued = new AudioConversionService(new FakeLookup(source), cache, runner);
+        var queued = new AudioConversionService(new FakeLookup(source), cache, runner, new FakeTracks());
         await queued.RequestAsync(source.FileId, CancellationToken.None);
         await queued.RequestAsync(source.FileId, CancellationToken.None);
         var loop = queued.RunQueueAsync(_ => { }, stop.Token);
@@ -239,7 +298,7 @@ public sealed class AudioConversionServiceTests
     {
         var source = Source();
         var runner = new FakeRunner { Gate = new TaskCompletionSource() };
-        var service = new AudioConversionService(new FakeLookup(source), new FakeCache(), runner);
+        var service = new AudioConversionService(new FakeLookup(source), new FakeCache(), runner, new FakeTracks());
 
         var run = service.ConvertAsync(source.FileId, CancellationToken.None);
         await WaitForAsync(() => runner.Runs == 1);
@@ -257,7 +316,7 @@ public sealed class AudioConversionServiceTests
         var source = Source();
         var cache = new FakeCache();
         var runner = new FakeRunner { Result = FfmpegRunResult.Fail(@"C:\secret\path: Invalid data") };
-        var service = new AudioConversionService(new FakeLookup(source), cache, runner);
+        var service = new AudioConversionService(new FakeLookup(source), cache, runner, new FakeTracks());
 
         await service.ConvertAsync(source.FileId, CancellationToken.None);
         var state = await service.GetStateAsync(source.FileId, CancellationToken.None);
@@ -275,7 +334,7 @@ public sealed class AudioConversionServiceTests
         var source = Source();
         var cache = new FakeCache();
         var runner = new FakeRunner { Gate = new TaskCompletionSource() };
-        var service = new AudioConversionService(new FakeLookup(source), cache, runner);
+        var service = new AudioConversionService(new FakeLookup(source), cache, runner, new FakeTracks());
         using var cts = new CancellationTokenSource();
 
         var run = service.ConvertAsync(source.FileId, cts.Token);
@@ -292,7 +351,7 @@ public sealed class AudioConversionServiceTests
     {
         var source = Source(bin: null);
         var runner = new FakeRunner();
-        var service = new AudioConversionService(new FakeLookup(source), new FakeCache(), runner);
+        var service = new AudioConversionService(new FakeLookup(source), new FakeCache(), runner, new FakeTracks());
 
         await service.ConvertAsync(source.FileId, CancellationToken.None);
 
@@ -305,7 +364,7 @@ public sealed class AudioConversionServiceTests
     {
         var source = Source();
         var runner = new FakeRunner();
-        var service = new AudioConversionService(new FakeLookup(source), new FakeCache { Free = 10 }, runner);
+        var service = new AudioConversionService(new FakeLookup(source), new FakeCache { Free = 10 }, runner, new FakeTracks());
 
         await service.ConvertAsync(source.FileId, CancellationToken.None);
 
@@ -318,7 +377,7 @@ public sealed class AudioConversionServiceTests
     {
         var source = Source(size: 5000, max: 1000);
         var runner = new FakeRunner();
-        var service = new AudioConversionService(new FakeLookup(source), new FakeCache(), runner);
+        var service = new AudioConversionService(new FakeLookup(source), new FakeCache(), runner, new FakeTracks());
 
         await service.ConvertAsync(source.FileId, CancellationToken.None);
 
@@ -337,7 +396,7 @@ public sealed class AudioConversionServiceTests
         cache.Files[otherOld] = (1000, Stamp.AddDays(-5));
         cache.Files[otherNew] = (1000, Stamp.AddDays(-1));
         cache.Files[sameFileStale] = (500, Stamp.AddDays(-9));
-        var service = new AudioConversionService(new FakeLookup(source), cache, new FakeRunner());
+        var service = new AudioConversionService(new FakeLookup(source), cache, new FakeRunner(), new FakeTracks());
 
         await service.ConvertAsync(source.FileId, CancellationToken.None);
 
@@ -350,7 +409,7 @@ public sealed class AudioConversionServiceTests
     [Fact]
     public async Task UnknownFile_IsNotFound()
     {
-        var service = new AudioConversionService(new FakeLookup(null), new FakeCache(), new FakeRunner());
+        var service = new AudioConversionService(new FakeLookup(null), new FakeCache(), new FakeRunner(), new FakeTracks());
 
         Assert.Equal(ConversionStatus.NotFound, (await service.RequestAsync(Guid.NewGuid(), CancellationToken.None)).Status);
         Assert.Null(await service.OpenReadyAsync(Guid.NewGuid(), CancellationToken.None));
