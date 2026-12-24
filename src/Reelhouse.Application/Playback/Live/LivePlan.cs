@@ -78,7 +78,7 @@ public static partial class LivePlan
 
         if (useGpu)
         {
-            arguments.AddRange(["-c:v", "h264_nvenc", "-preset", "p4", "-profile:v", "high", "-rc", "vbr", "-cq", "23", "-b:v", "0", "-maxrate", "12M", "-bufsize", "24M"]);
+            arguments.AddRange(["-c:v", "h264_nvenc", "-preset", "p4", "-profile:v", "high", "-rc", "vbr", "-cq", "23", "-b:v", "0", "-maxrate", "12M", "-bufsize", "24M", "-forced-idr", "1"]);
         }
         else
         {

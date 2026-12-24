@@ -87,6 +87,9 @@ public sealed class LivePlanTests
 
         Assert.Equal("h264_nvenc", gpu[gpu.IndexOf("-c:v") + 1]);
         Assert.Contains("-hwaccel", gpu);
+        // Without this NVENC ignores the forced key frames and cuts about 10 s segments while the playlist says 6.
+        Assert.Equal("1", gpu[gpu.IndexOf("-forced-idr") + 1]);
+        Assert.DoesNotContain("-forced-idr", cpu);
         Assert.Equal("libx264", cpu[cpu.IndexOf("-c:v") + 1]);
         Assert.DoesNotContain("-hwaccel", cpu);
     }
