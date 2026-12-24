@@ -1,9 +1,11 @@
 @page "/admin/settings"
 @attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
 @using Reelhouse.Application.Scanning
+@using Reelhouse.Infrastructure.Metadata
 @using Reelhouse.Infrastructure.Scanning
 @inject FfmpegSettings Ffmpeg
 @inject FfmpegBuildInspector Inspector
+@inject TmdbKeyStore TmdbKeys
 
 <PageTitle>Settings - Reelhouse</PageTitle>
 
@@ -38,6 +40,30 @@
         </div>
         <button type="submit" class="primary">Save FFmpeg folder</button>
     </EditForm>
+
+    <h2>TMDB (optional)</h2>
+    <p class="muted">Add your own TMDB API Read Access Token from your TMDB account settings. It is stored encrypted for this Windows user and is never shown again. Leave it empty to use local files only. See the Credits page.</p>
+
+    @if (_tmdbMessage is not null)
+    {
+        <p role="status">@_tmdbMessage</p>
+    }
+    @if (_tmdbError is not null)
+    {
+        <p class="error" role="alert">@_tmdbError</p>
+    }
+
+    <p>Status: @(_tmdbKeySet ? "key saved" : "no key saved")</p>
+
+    <div class="field">
+        <label for="tmdb-token">TMDB API Read Access Token</label>
+        <input id="tmdb-token" type="password" autocomplete="off" @bind="_tmdbToken" @bind:event="oninput" />
+    </div>
+    <button type="button" class="primary" @onclick="SaveTmdbAsync">Save TMDB token</button>
+    @if (_tmdbKeySet)
+    {
+        <button type="button" class="danger" @onclick="ClearTmdbAsync">Remove TMDB token</button>
+    }
 </section>
 
 @code {
@@ -47,6 +73,11 @@
     private string? _error;
     private readonly FfmpegForm _form = new();
 
+    private bool _tmdbKeySet;
+    private string _tmdbToken = string.Empty;
+    private string? _tmdbMessage;
+    private string? _tmdbError;
+
     protected override async Task OnInitializedAsync()
     {
         _current = await Ffmpeg.GetBinDirectoryAsync(CancellationToken.None);
@@ -54,6 +85,8 @@
         {
             _build = await Inspector.InspectAsync(_current, CancellationToken.None);
         }
+
+        _tmdbKeySet = await TmdbKeys.HasKeyAsync(CancellationToken.None);
     }
 
     private async Task SaveAsync()
@@ -87,6 +120,31 @@
         {
             _error = ex.Message;
         }
+    }
+
+    private async Task SaveTmdbAsync()
+    {
+        _tmdbMessage = null;
+        _tmdbError = null;
+
+        try
+        {
+            await TmdbKeys.SaveAsync(_tmdbToken, CancellationToken.None);
+            _tmdbToken = string.Empty;
+            _tmdbKeySet = true;
+            _tmdbMessage = "TMDB token saved.";
+        }
+        catch (ArgumentException ex)
+        {
+            _tmdbError = ex.Message;
+        }
+    }
+
+    private async Task ClearTmdbAsync()
+    {
+        await TmdbKeys.ClearAsync(CancellationToken.None);
+        _tmdbKeySet = false;
+        _tmdbMessage = "TMDB token removed.";
     }
 
     public sealed class FfmpegForm
