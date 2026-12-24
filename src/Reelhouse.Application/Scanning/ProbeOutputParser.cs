@@ -46,7 +46,10 @@ public static class ProbeOutputParser
                         break;
                     case "audio":
                         audio++;
-                        audioCodec ??= stream.TryGetProperty("codec_name", out var audioName) ? audioName.GetString() : null;
+                        // A stream whose codec ffprobe cannot name still counts as probed, or every scan would probe it again.
+                        audioCodec ??= stream.TryGetProperty("codec_name", out var audioName) && !string.IsNullOrWhiteSpace(audioName.GetString())
+                            ? audioName.GetString()
+                            : "unknown";
                         break;
                     case "subtitle":
                         subtitles++;
