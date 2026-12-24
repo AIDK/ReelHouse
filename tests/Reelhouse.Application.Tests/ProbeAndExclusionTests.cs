@@ -22,6 +22,19 @@ public sealed class ProbeAndExclusionTests
     }
 
     [Fact]
+    public void ProbeOutputWithAnUnnamedAudioCodec_RecordsUnknown_SoTheFileIsNotProbedAgain()
+    {
+        const string json = """
+            {"streams":[{"codec_type":"video","codec_name":"h264"},{"codec_type":"audio"}],"format":{"format_name":"matroska,webm"}}
+            """;
+
+        var result = ProbeOutputParser.Parse(json);
+
+        Assert.Equal("unknown", result.AudioCodec);
+        Assert.Equal(1, result.AudioStreamCount);
+    }
+
+    [Fact]
     public void ProbeOutputKeepsTheFirstAudioCodec()
     {
         const string json = """
