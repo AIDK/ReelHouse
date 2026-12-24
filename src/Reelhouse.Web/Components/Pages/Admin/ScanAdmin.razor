@@ -1,0 +1,144 @@
+@page "/admin/scans"
+@attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
+@using Reelhouse.Application.Scanning
+@using Reelhouse.Domain.Scanning
+@using Reelhouse.Infrastructure.Scanning
+@inject ScanJobReader Reader
+@inject ScanService Scans
+@inject LibraryService Libraries
+@implements IDisposable
+
+<PageTitle>Scans - Reelhouse</PageTitle>
+
+<section class="panel" aria-labelledby="scans-title">
+    <h1 id="scans-title">Scans</h1>
+    <p class="muted">A scan adds new files, re-reads changed ones, and marks files that have gone as Missing. It never deletes records or changes your files.</p>
+
+    @if (_message is not null)
+    {
+        <p role="status">@_message</p>
+    }
+
+    @if (_jobs is null)
+    {
+        <p role="status">Loading scans...</p>
+    }
+    else if (_jobs.Count == 0)
+    {
+        <p>No scans yet. Start one from the Libraries page.</p>
+    }
+    else
+    {
+        <table class="scans">
+            <caption class="visually-hidden">Recent scans</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Library</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Started</th>
+                    <th scope="col">Seen</th>
+                    <th scope="col">Added</th>
+                    <th scope="col">Changed</th>
+                    <th scope="col">Probed</th>
+                    <th scope="col">Missing</th>
+                    <th scope="col">Probe failures</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var job in _jobs)
+                {
+                    <tr>
+                        <td>@LibraryName(job.LibraryId)</td>
+                        <td>@job.Status</td>
+                        <td>@(job.StartedUtc?.ToLocalTime().ToString("g") ?? "-")</td>
+                        <td>@job.FilesSeen</td>
+                        <td>@job.FilesAdded</td>
+                        <td>@job.FilesChanged</td>
+                        <td>@job.FilesProbed</td>
+                        <td>@job.FilesMissing</td>
+                        <td>@job.ProbeFailures</td>
+                        <td class="actions">
+                            @if (!job.IsFinished)
+                            {
+                                <button type="button" @onclick="() => CancelAsync(job.Id)">Cancel</button>
+                            }
+                        </td>
+                    </tr>
+                    @if (!string.IsNullOrEmpty(job.ErrorSummary))
+                    {
+                        <tr>
+                            <td colspan="10">@job.ErrorSummary</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly CancellationTokenSource _stop = new();
+    private IReadOnlyList<ScanJob>? _jobs;
+    private IReadOnlyDictionary<Guid, string> _names = new Dictionary<Guid, string>();
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+        _ = PollAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        await _gate.WaitAsync(CancellationToken.None);
+        try
+        {
+            _names = (await Libraries.ListAsync(CancellationToken.None)).ToDictionary(l => l.Id, l => l.Name);
+            _jobs = await Reader.ListRecentAsync(25, CancellationToken.None);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task PollAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_stop.Token))
+            {
+                await RefreshAsync();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // The page was closed.
+        }
+    }
+
+    private async Task CancelAsync(Guid jobId)
+    {
+        await _gate.WaitAsync(CancellationToken.None);
+        try
+        {
+            var requested = await Scans.CancelAsync(jobId, CancellationToken.None);
+            _message = requested ? "Cancel requested." : "That scan has already finished.";
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        await RefreshAsync();
+    }
+
+    private string LibraryName(Guid libraryId) =>
+        _names.TryGetValue(libraryId, out var name) ? name : "Removed library";
+
+    public void Dispose() => _stop.Cancel();
+}
