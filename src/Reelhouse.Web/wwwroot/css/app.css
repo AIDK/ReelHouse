@@ -208,8 +208,6 @@ code {
 
 .site-nav a.active {
   color: var(--rh-light);
-  border-bottom: 2px solid var(--rh-light);
-  padding-bottom: 2px;
 }
 
 .narrow {
@@ -537,7 +535,7 @@ body:has(.browse) .site-header {
 .browse-rows {
   position: relative;
   z-index: 1;
-  margin-top: -6rem;
+  margin-top: -40px;
   padding: 0 40px 64px;
 }
 
@@ -559,7 +557,8 @@ body:has(.browse) .site-header {
 }
 
 .browse-grid .poster-grid {
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, 160px);
+  justify-content: start;
   gap: 2rem 1.25rem;
 }
 
