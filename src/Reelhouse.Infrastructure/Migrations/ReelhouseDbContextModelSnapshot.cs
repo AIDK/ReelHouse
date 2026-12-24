@@ -287,6 +287,10 @@ namespace Reelhouse.Infrastructure.Migrations
                     b.Property<Guid>("MediaFileId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Overview")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Provider")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -347,6 +351,56 @@ namespace Reelhouse.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("MetadataOverrides", (string)null);
+                });
+
+            modelBuilder.Entity("Reelhouse.Domain.Metadata.ShowMatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ConfirmedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("LibraryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Overview")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProviderId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RefreshedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ShowKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Year")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LibraryId", "ShowKey")
+                        .IsUnique();
+
+                    b.ToTable("ShowMatches", (string)null);
                 });
 
             modelBuilder.Entity("Reelhouse.Domain.Scanning.MediaFile", b =>
