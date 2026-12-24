@@ -819,7 +819,7 @@ img.backdrop {
 }
 
 .candidates li > button {
-  min-width: 7rem;
+  min-width: 9rem;
   white-space: nowrap;
 }
 
@@ -844,4 +844,22 @@ img.backdrop {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* On narrower screens the Items action group may wrap onto a second line instead of being cut off. */
+@media (max-width: 1180px) {
+  table.data.items td.actions {
+    white-space: normal;
+    min-width: 15rem;
+  }
+
+  table.data.items:not(.shows) th:nth-child(2),
+  table.data.items:not(.shows) td:nth-child(2) {
+    min-width: 9rem;
+    max-width: 12rem;
+  }
+
+  table.data.items td.actions > button {
+    margin: 0.15rem 0 0.15rem 0.4rem;
+  }
 }
