@@ -4,9 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Reelhouse.Application.Configuration;
 using Reelhouse.Application.Libraries;
+using Reelhouse.Application.Metadata;
 using Reelhouse.Application.Scanning;
 using Reelhouse.Application.Security;
 using Reelhouse.Infrastructure.Libraries;
+using Reelhouse.Infrastructure.Metadata;
 using Reelhouse.Infrastructure.Persistence;
 using Reelhouse.Infrastructure.Scanning;
 using Reelhouse.Infrastructure.Security;
@@ -54,6 +56,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ScanJobReader>();
         services.AddSingleton<FfmpegBuildInspector>();
         services.AddHostedService<ScanBackgroundService>();
+        services.AddScoped<IMetadataOverrideStore, EfMetadataOverrideStore>();
+        services.AddSingleton<LocalMetadataReader>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<ReelhouseDbContext>("database");

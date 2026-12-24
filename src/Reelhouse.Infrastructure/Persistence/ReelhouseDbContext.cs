@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Reelhouse.Domain.Libraries;
+using Reelhouse.Domain.Metadata;
 using Reelhouse.Domain.Scanning;
 using Reelhouse.Domain.Settings;
 
@@ -17,6 +18,8 @@ public sealed class ReelhouseDbContext(DbContextOptions<ReelhouseDbContext> opti
     public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
 
     public DbSet<ScanJob> ScanJobs => Set<ScanJob>();
+
+    public DbSet<MetadataOverride> MetadataOverrides => Set<MetadataOverride>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
