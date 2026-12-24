@@ -1,7 +1,6 @@
 @page "/watch/{FileId:guid}"
 @using Microsoft.AspNetCore.Http
 @using Reelhouse.Application.Playback
-@attribute [ExcludeFromInteractiveRouting]
 @inject PlaybackService Playback
 
 <PageTitle>@(_info is null ? "Not found" : _info.Title) - Reelhouse</PageTitle>

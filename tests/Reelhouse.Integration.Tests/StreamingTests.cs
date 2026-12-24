@@ -198,6 +198,18 @@ public sealed class StreamingTests : IDisposable
     }
 
     [Fact]
+    public void WatchPage_IsRoutableByTheInteractiveRouter()
+    {
+        // The whole app renders through an interactive Routes component. A page marked
+        // ExcludeFromInteractiveRouting is prerendered correctly but then shows "Page not found"
+        // as soon as the browser's circuit connects, which destroys the video player.
+        var attributes = typeof(Reelhouse.Web.Components.Pages.Watch)
+            .GetCustomAttributes(typeof(Microsoft.AspNetCore.Components.ExcludeFromInteractiveRoutingAttribute), inherit: true);
+
+        Assert.Empty(attributes);
+    }
+
+    [Fact]
     public async Task WatchPage_ForAnUnknownFile_IsNotFound()
     {
         var (factory, _) = await StartAsync();
