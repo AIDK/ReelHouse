@@ -146,7 +146,7 @@ public sealed class ScanRunner
             file.Observe(discovered.SizeBytes, discovered.LastWriteUtc, now);
         }
 
-        if (file.ProbeStatus == ProbeStatus.NotProbed && binDirectory is not null)
+        if (file.NeedsProbe(discovered.SizeBytes, discovered.LastWriteUtc) && binDirectory is not null)
         {
             var outcome = await _prober.ProbeAsync(binDirectory, discovered.FullPath, cancellationToken);
             switch (outcome.Kind)
@@ -183,7 +183,9 @@ public sealed class ScanRunner
         snapshot.Status == FileStatus.Present
         && snapshot.SizeBytes == discovered.SizeBytes
         && snapshot.LastWriteUtc == discovered.LastWriteUtc
-        && snapshot.ProbeStatus != ProbeStatus.NotProbed;
+        && snapshot.ProbeStatus != ProbeStatus.NotProbed
+        // Files probed before audio codecs were recorded are probed once more.
+        && !snapshot.AudioCodecUnknown;
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 }

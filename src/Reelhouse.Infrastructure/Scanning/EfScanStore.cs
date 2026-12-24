@@ -32,13 +32,14 @@ internal sealed class EfScanStore(ReelhouseDbContext db) : IScanStore
         var rows = await db.MediaFiles
             .AsNoTracking()
             .Where(f => f.LibraryId == libraryId)
-            .Select(f => new { f.Id, f.Path, f.SizeBytes, f.LastWriteUtc, f.Status, f.ProbeStatus })
+            .Select(f => new { f.Id, f.Path, f.SizeBytes, f.LastWriteUtc, f.Status, f.ProbeStatus, f.AudioStreamCount, f.AudioCodec })
             .ToListAsync(cancellationToken);
 
         var index = new Dictionary<string, FileSnapshot>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
         {
-            index[row.Path] = new FileSnapshot(row.Id, row.SizeBytes, row.LastWriteUtc, row.Status, row.ProbeStatus);
+            index[row.Path] = new FileSnapshot(row.Id, row.SizeBytes, row.LastWriteUtc, row.Status, row.ProbeStatus,
+                row.ProbeStatus == ProbeStatus.Probed && row.AudioStreamCount > 0 && row.AudioCodec == null);
         }
 
         return index;

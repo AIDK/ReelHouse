@@ -45,6 +45,29 @@ public sealed class ScanRunnerTests
     }
 
     [Fact]
+    public async Task FileProbedBeforeAudioCodecsWereRecorded_IsProbedOnceMore_ThenLeftAlone()
+    {
+        var fixture = new Fixture();
+        var written = DateTime.UtcNow;
+        fixture.FileSystem.Files.Add(new DiscoveredFile(FileAt("a.mkv"), 10, written));
+        fixture.FileSystem.Files.Add(new DiscoveredFile(FileAt("b.mkv"), 20, written));
+        await fixture.RunAsync();
+
+        // Simulate rows saved by an older version: audio stream present, codec never recorded.
+        var old = fixture.Store.Files.Values.Single(f => f.Path == FileAt("a.mkv"));
+        old.ApplyProbe(new ProbeResult("matroska", 60, "h264", 1, 0, null), DateTime.UtcNow);
+        var before = fixture.Prober.Calls;
+
+        var second = await fixture.RunAsync();
+        var third = await fixture.RunAsync();
+
+        Assert.Equal(before + 1, fixture.Prober.Calls);
+        Assert.Equal(1, second.FilesProbed);
+        Assert.Equal(0, third.FilesProbed);
+        Assert.Equal("aac", old.AudioCodec);
+    }
+
+    [Fact]
     public async Task MissingFileIsMarkedNotDeleted()
     {
         var fixture = new Fixture();
@@ -229,7 +252,8 @@ public sealed class ScanRunnerTests
             var index = new Dictionary<string, FileSnapshot>(StringComparer.OrdinalIgnoreCase);
             foreach (var file in Files.Values.Where(file => file.LibraryId == libraryId))
             {
-                index[file.Path] = new FileSnapshot(file.Id, file.SizeBytes, file.LastWriteUtc, file.Status, file.ProbeStatus);
+                index[file.Path] = new FileSnapshot(file.Id, file.SizeBytes, file.LastWriteUtc, file.Status, file.ProbeStatus,
+                    file.ProbeStatus == ProbeStatus.Probed && file.AudioStreamCount > 0 && file.AudioCodec is null);
             }
 
             return Task.FromResult(index);
