@@ -1,29 +1,36 @@
 # Third-party notices and dependency inventory
 
-Status: Milestone 0. No application code or packages exist yet. This file is updated with each dependency.
+Status: Milestone 1. Updated with each dependency.
 
 ## Inventory
 
 | Name | Version | Licence | Use | Runtime / build / dev | Redistributed by Reelhouse | Notes |
 |---|---|---|---|---|---|---|
-| .NET 10 SDK and runtime | 10.0.x (pin at implementation) | MIT (see Microsoft's licence) | Platform | Build and runtime | Via installer only (planned) | Check the licence text at implementation time |
-| ASP.NET Core Identity | Matches .NET 10 | MIT | Local accounts | Runtime | Part of the framework | Milestone 2 |
-| EF Core and Microsoft.Data.Sqlite | Matches .NET 10 | MIT | Persistence | Runtime | Yes (NuGet) | Milestone 1 |
-| SQLite | Bundled with Microsoft.Data.Sqlite | Public domain | Database engine | Runtime | Yes (native library via NuGet) | Milestone 1 |
-| Manrope | Google Fonts release (pin at implementation) | SIL OFL 1.1 | Brand font for UI and logo | Runtime (web font) | Yes, bundled locally | Milestone 1. OFL notice must accompany the font files. Source: https://github.com/googlefonts/manrope |
-| FFmpeg / FFprobe | Not bundled | LGPL 2.1+ or GPL, depending on the user's build | Media probing and, later, transcoding | Runtime, user-installed | **No** | See `docs/FFMPEG_SETUP.md` |
-| TMDB API | Not used yet | Free for non-commercial use with attribution (see `docs/decisions/0005-optional-metadata-tmdb.md`) | Optional metadata | Runtime, user key | No (data is fetched by the user's server) | Milestone 4. TMDB logo and non-endorsement notice required. |
+| .NET 10 SDK and runtime | 10.0.x (pin latest patch at implementation) | MIT (Microsoft) | Platform | Build and runtime | Via installer only (not bundled) | Check licence text at release time |
+| Microsoft.EntityFrameworkCore.Sqlite | 10.0.0 | MIT | Persistence (EF Core) | Runtime | Yes (NuGet) | Milestone 1 |
+| Microsoft.Data.Sqlite | 10.0.0 | MIT | SQLite driver | Runtime (test: development) | Yes (NuGet) | Milestone 1 |
+| SQLite (native library, via Microsoft.Data.Sqlite) | bundled by package | Public domain | Database engine | Runtime | Yes (native binary in NuGet package) | Milestone 1 |
+| Microsoft.Extensions.Options | 10.0.0 | MIT | Options validation | Runtime | Yes (NuGet) | Milestone 1 |
+| Microsoft.Extensions.Logging.Abstractions | 10.0.0 | MIT | Logging | Runtime | Yes (NuGet) | Milestone 1 |
+| Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | 10.0.0 | MIT | Database health check | Runtime | Yes (NuGet) | Milestone 1 |
+| Microsoft.AspNetCore.Mvc.Testing | 10.0.0 | MIT | Integration tests | Development only | No | Milestone 1 |
+| Microsoft.NET.Test.Sdk | 17.14.1 | MIT | Test runner | Development only | No | Milestone 1 |
+| xunit | 2.9.3 | Apache-2.0 | Test framework | Development only | No | Milestone 1 |
+| xunit.runner.visualstudio | 2.8.2 | MIT | Test adapter | Development only | No | Milestone 1 |
+| Manrope (font) | Google Fonts release, file `Manrope[wght].ttf`, copyright 2018 The Manrope Project Authors | SIL OFL 1.1 | UI and logo wordmark font | Runtime (web font) | Yes, bundled in `src/Reelhouse.Web/wwwroot/fonts/` | Milestone 1. Licence text in `wwwroot/fonts/OFL.txt`. Source: https://github.com/google/fonts (ofl/manrope) |
+| FFmpeg / FFprobe | Not bundled | LGPL 2.1+ or GPL, depending on the user's build | Media probing (M3) and transcoding (M7) | Runtime, user-installed | **No** | See `docs/FFMPEG_SETUP.md` |
+| TMDB API | Not used yet | Free for non-commercial use with attribution | Optional metadata (M4) | Runtime, user key | No | TMDB logo and non-endorsement notice required before M4 |
 
 ## Notices
 
-### Manrope
-Manrope is licensed under the SIL Open Font License, Version 1.1. The full OFL text must be included with any distributed copy of the font files. Copyright holder and licence text are in the font's `OFL.txt` (added with the font in Milestone 1).
+### Manrope (SIL Open Font License 1.1)
+Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope). The font is licensed under the SIL Open Font License, Version 1.1. The full licence text is in `src/Reelhouse.Web/wwwroot/fonts/OFL.txt` and must accompany any distributed copy of the font.
 
 ### FFmpeg
-Reelhouse does not redistribute FFmpeg. If that changes, this section must be expanded with the exact build, its `configure` line, the source offer, and the LGPL or GPL notices required by https://ffmpeg.org/legal.html.
+Reelhouse does not redistribute FFmpeg. If that changes, expand this section with the exact build, its `configure` line, and the notices required by https://ffmpeg.org/legal.html.
 
 ### TMDB
-Not implemented. When implemented, display this notice in About or Credits: "This product uses the TMDB API but is not endorsed or certified by TMDB."
+Not implemented. When implemented, show in About or Credits: "This product uses the TMDB API but is not endorsed or certified by TMDB."
 
 ## Process
-Before adding a dependency, record it in the table above (name, version, licence identifier, source, runtime or build or dev, redistribution, and why it is needed), as required by `docs/LICENSING_POLICY.md`.
+Before adding a dependency, record it here (name, version, licence identifier, source, runtime, build or dev, redistribution, and why it is needed), as required by `docs/LICENSING_POLICY.md`.

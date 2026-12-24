@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+out/
+TestResults/
+
+# IDE
+.vs/
+.idea/
+*.user
+*.suo
+
+# Local runtime data (never commit a real database or local settings)
+*.db
+*.db-wal
+*.db-shm
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json

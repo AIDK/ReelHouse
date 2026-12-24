@@ -1,0 +1,28 @@
+namespace Reelhouse.Application.Configuration;
+
+/// <summary>
+/// Server options bound from the <c>Reelhouse</c> configuration section.
+/// Validated at startup by <see cref="ReelhouseOptionsValidator"/>.
+/// </summary>
+public sealed class ReelhouseOptions
+{
+    public const string SectionName = "Reelhouse";
+
+    /// <summary>IP address Kestrel listens on. Loopback by default.</summary>
+    public string BindAddress { get; set; } = "127.0.0.1";
+
+    /// <summary>TCP port. Dedicated default that avoids common development ports.</summary>
+    public int Port { get; set; } = 7420;
+
+    /// <summary>
+    /// Folder for the database and other application data. Must never be a media root.
+    /// Empty means <c>%LOCALAPPDATA%\Reelhouse</c>.
+    /// </summary>
+    public string? DataFolder { get; set; }
+
+    /// <summary>Returns the effective data folder.</summary>
+    public string ResolveDataFolder() =>
+        string.IsNullOrWhiteSpace(DataFolder)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Reelhouse")
+            : DataFolder;
+}

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\Reelhouse.Application\Reelhouse.Application.csproj" />
+    <ProjectReference Include="..\Reelhouse.Infrastructure\Reelhouse.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
