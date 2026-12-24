@@ -76,7 +76,7 @@ app.UseAntiforgery();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 // Sign-out is a GET link. SameSite=Strict stops cross-site requests from carrying the cookie.
-app.MapGet("/admin/artwork/match/{matchId:guid}/{kind}", async (Guid matchId, string kind, ArtworkService artwork, CancellationToken cancellationToken) =>
+app.MapGet("/artwork/match/{matchId:guid}/{kind}", async (Guid matchId, string kind, ArtworkService artwork, CancellationToken cancellationToken) =>
 {
     if (!Enum.TryParse<ArtworkKind>(kind, ignoreCase: true, out var parsed))
     {
@@ -85,7 +85,7 @@ app.MapGet("/admin/artwork/match/{matchId:guid}/{kind}", async (Guid matchId, st
 
     var bytes = await artwork.GetMatchArtAsync(matchId, parsed, cancellationToken);
     return bytes is null ? Results.NotFound() : Results.Bytes(bytes, "image/jpeg");
-}).RequireAuthorization(AuthorizationPolicies.Administrator);
+}).RequireAuthorization();
 
 app.MapGet("/admin/artwork/candidate", async (string? path, ArtworkService artwork, CancellationToken cancellationToken) =>
 {

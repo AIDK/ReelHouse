@@ -1,9 +1,63 @@
 @page "/"
+@using Reelhouse.Application.Catalog
+@using Microsoft.AspNetCore.Components.Authorization
+@using Reelhouse.Application.Security
+@inject CatalogService Catalog
 
 <PageTitle>Reelhouse</PageTitle>
 
 <section class="panel" aria-labelledby="home-title">
     <h1 id="home-title">Welcome to Reelhouse</h1>
-    <p>Your media will appear here once a library is added.</p>
-    <p><a href="/admin/libraries">Manage libraries</a></p>
+
+    @if (_dashboard is null)
+    {
+        <p role="status">Loading your library...</p>
+    }
+    else
+    {
+        @if (_dashboard.RecentlyAdded.Count == 0)
+        {
+            <p>Your movies will appear here once they are matched. <a href="/admin/libraries">Manage libraries</a></p>
+        }
+        else
+        {
+            <h2>Recently added</h2>
+            <ul class="poster-grid">
+                @foreach (var title in _dashboard.RecentlyAdded)
+                {
+                    <li>
+                        <PosterCard Item="title" Href="@($"/movies/{title.MatchId}")" />
+                    </li>
+                }
+            </ul>
+            <p><a href="/movies">All movies</a></p>
+        }
+
+        <AuthorizeView Roles="@Roles.Administrator">
+            @if (_dashboard.UnmatchedFiles > 0)
+            {
+                <p class="muted">@_dashboard.UnmatchedFiles files need a match. <a href="/admin/libraries">Open libraries</a> to match them.</p>
+            }
+        </AuthorizeView>
+
+        <p><a href="/admin/libraries">Manage libraries</a></p>
+    }
 </section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private Dashboard? _dashboard;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var isAdmin = false;
+        if (AuthState is not null)
+        {
+            isAdmin = (await AuthState).User.IsInRole(Roles.Administrator);
+        }
+
+        _dashboard = await Catalog.GetDashboardAsync(isAdmin, CancellationToken.None);
+    }
+}

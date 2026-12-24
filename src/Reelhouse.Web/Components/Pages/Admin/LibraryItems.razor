@@ -58,7 +58,7 @@
                             <td>
                                 @if (item.HasPoster)
                                 {
-                                    <img class="poster" src="/admin/artwork/match/@(item.Match!.Id)/poster" alt="" width="45" height="68" loading="lazy" />
+                                    <img class="poster" src="/artwork/match/@(item.Match!.Id)/poster" alt="" width="45" height="68" loading="lazy" />
                                 }
                                 <code>@Path.GetFileName(item.File.Path)</code>
                             </td>
