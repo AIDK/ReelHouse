@@ -53,16 +53,20 @@
 
 @code {
     [SupplyParameterFromQuery]
-    public int? Page { get; set; }
+    public string? Page { get; set; }
 
     [SupplyParameterFromQuery(Name = "q")]
     public string? Search { get; set; }
 
     [SupplyParameterFromQuery]
-    public int? Year { get; set; }
+    public string? Year { get; set; }
 
     [SupplyParameterFromQuery]
     public string? Sort { get; set; }
+
+    // Query values arrive as text so a hand-typed address such as ?year=abc falls back to the default instead of failing.
+    private static int? ParseNumber(string? value) =>
+        int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : null;
 
     private BrowseQuery _query = new();
     private IReadOnlyList<int> _years = Array.Empty<int>();
@@ -71,8 +75,8 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        _query = BrowseQuery.Parse(Search, Year, Sort);
+        _query = BrowseQuery.Parse(Search, ParseNumber(Year), Sort);
         _years = await Catalog.ListMovieYearsAsync(CancellationToken.None);
-        _page = await Catalog.ListMoviesAsync(Page ?? 1, _query, CancellationToken.None);
+        _page = await Catalog.ListMoviesAsync(ParseNumber(Page) ?? 1, _query, CancellationToken.None);
     }
 }

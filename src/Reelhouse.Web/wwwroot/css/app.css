@@ -914,3 +914,28 @@ img.backdrop {
     width: 100%;
   }
 }
+
+/* Phones: the header wraps so the menu sits under the logo, and on the Movies and Shows grids it
+   takes up its own space instead of floating over the page. */
+@media (max-width: 640px) {
+  .site-header,
+  body:has(.browse) .site-header {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  body:has(.browse-grid) .site-header {
+    position: relative;
+  }
+
+  .browse-grid {
+    padding-top: 1.5rem;
+  }
+
+  .site-nav {
+    flex-basis: 100%;
+    margin-left: 0;
+    gap: 0.4rem 1rem;
+    font-size: 0.95rem;
+  }
+}
