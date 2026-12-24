@@ -239,6 +239,39 @@ namespace Reelhouse.Infrastructure.Migrations
                     b.ToTable("MediaLibraries", (string)null);
                 });
 
+            modelBuilder.Entity("Reelhouse.Domain.Metadata.MetadataOverride", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Episode")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("MediaFileId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Season")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Year")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MediaFileId")
+                        .IsUnique();
+
+                    b.ToTable("MetadataOverrides", (string)null);
+                });
+
             modelBuilder.Entity("Reelhouse.Domain.Scanning.MediaFile", b =>
                 {
                     b.Property<Guid>("Id")
