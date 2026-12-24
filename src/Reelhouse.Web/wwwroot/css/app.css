@@ -197,9 +197,18 @@ code {
 }
 
 /* The current section is marked by NavLink's "active" class. */
+.site-nav a {
+  color: var(--rh-muted);
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  color: var(--rh-light);
+}
+
 .site-nav a.active {
   color: var(--rh-light);
-  border-bottom: 2px solid var(--rh-teal);
+  border-bottom: 2px solid var(--rh-light);
   padding-bottom: 2px;
 }
 
@@ -394,7 +403,7 @@ td img.poster {
   padding: 0;
   margin: 1rem 0 2rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 1.75rem 1.25rem;
 }
 
@@ -463,7 +472,7 @@ td img.poster {
 }
 
 .poster-row > li {
-  flex: 0 0 150px;
+  flex: 0 0 160px;
   min-width: 0;
   scroll-snap-align: start;
 }
