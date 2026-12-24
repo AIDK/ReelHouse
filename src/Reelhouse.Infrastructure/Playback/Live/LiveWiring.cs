@@ -5,9 +5,9 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Reelhouse.Application.Metadata;
 using Reelhouse.Application.Playback;
-using Reelhouse.Application.Playback.Conversion;
 using Reelhouse.Application.Playback.Live;
 using Reelhouse.Application.Scanning;
 using Reelhouse.Domain.Settings;
@@ -163,7 +163,7 @@ public sealed class LiveSourceLookup(IServiceScopeFactory scopes, IStreamInspect
     public const string NoFfmpegMessage = "FFmpeg is not set up. An administrator can set the FFmpeg folder on the Settings page.";
     public const string UnknownLengthMessage = "This file's length is not known yet. An administrator can run a library scan, then try again.";
 
-    public async Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, CancellationToken cancellationToken)
+    public async Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, bool copyVideo, CancellationToken cancellationToken)
     {
         string path;
         double? duration;
@@ -191,23 +191,28 @@ public sealed class LiveSourceLookup(IServiceScopeFactory scopes, IStreamInspect
             return (null, NoFfmpegMessage);
         }
 
-        if (duration is not > 0)
+        // A converted picture needs the length to build the playlist; a copied one does not.
+        if (!copyVideo && duration is not > 0)
         {
             return (null, UnknownLengthMessage);
         }
 
         var layout = await inspector.InspectAsync(bin, path, cancellationToken);
         var ordinal = AudioTrackSelector.Choose(layout?.AudioTracks ?? []);
-        return (new LiveSource(fileId, path, duration.Value, layout?.VideoWidth, ordinal, bin, mode), null);
+        return (new LiveSource(fileId, path, duration ?? 0, layout?.VideoWidth, ordinal, bin, mode, copyVideo), null);
     }
 }
 
 /// <summary>Ends idle live sessions, stops jobs that run far ahead, and clears temporary files at start and stop.</summary>
-public sealed class LiveMaintenanceService(LiveStreamService live, ILiveStorage storage) : BackgroundService
+public sealed class LiveMaintenanceService(
+    LiveStreamService live,
+    ILiveStorage storage,
+    IOptions<Reelhouse.Application.Configuration.ReelhouseOptions> options) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         storage.WipeAll();
+        RemoveOldAudioCache();
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
         try
         {
@@ -219,6 +224,23 @@ public sealed class LiveMaintenanceService(LiveStreamService live, ILiveStorage 
         catch (OperationCanceledException)
         {
             // The app is stopping.
+        }
+    }
+
+    // Earlier versions kept converted audio copies here. They are no longer used, so free the disk space.
+    private void RemoveOldAudioCache()
+    {
+        try
+        {
+            var folder = Path.Combine(options.Value.ResolveDataFolder(), "audio-cache");
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best effort; tried again at the next start.
         }
     }
 

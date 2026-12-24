@@ -1,16 +1,9 @@
 using System.Text.Json;
 
-namespace Reelhouse.Application.Playback.Conversion;
+namespace Reelhouse.Application.Playback.Live;
 
 /// <summary>One audio stream of a file, counted among the audio streams only (0 is the first audio stream).</summary>
 public sealed record AudioTrack(int Ordinal, string? Language, bool IsDefault);
-
-/// <summary>Lists the audio streams of a file. Implemented in Infrastructure with ffprobe.</summary>
-public interface IAudioTrackLister
-{
-    /// <summary>The audio streams, or null when the file could not be read.</summary>
-    Task<IReadOnlyList<AudioTrack>?> ListAsync(string binDirectory, string fullPath, CancellationToken cancellationToken);
-}
 
 /// <summary>Chooses which audio stream to convert. Pure; no I/O.</summary>
 public static class AudioTrackSelector

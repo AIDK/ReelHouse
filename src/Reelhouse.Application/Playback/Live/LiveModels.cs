@@ -16,7 +16,8 @@ public sealed record LiveSource(
     int? VideoWidth,
     int AudioOrdinal,
     string FfmpegBinDirectory,
-    VideoEncoderMode EncoderMode);
+    VideoEncoderMode EncoderMode,
+    bool CopyVideo = false);
 
 public sealed record LiveStartResult(Guid? SessionId, string? Error)
 {
@@ -28,7 +29,8 @@ public sealed record LiveStartResult(Guid? SessionId, string? Error)
 /// <summary>Resolves a file id to a live source, or a plain reason it cannot be streamed.</summary>
 public interface ILiveSourceLookup
 {
-    Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, CancellationToken cancellationToken);
+    /// <param name="copyVideo">True when the picture plays as it is and only the sound needs converting.</param>
+    Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, bool copyVideo, CancellationToken cancellationToken);
 }
 
 /// <summary>A running ffmpeg process that writes segments. Implemented in Infrastructure.</summary>
@@ -56,6 +58,9 @@ public interface ILiveStorage
     string Prepare(Guid sessionId);
 
     bool SegmentExists(Guid sessionId, int index);
+
+    /// <summary>The playlist ffmpeg writes as it goes (used when the video is copied), or null when there is none yet.</summary>
+    string? ReadPlaylist(Guid sessionId);
 
     string SegmentPath(Guid sessionId, int index);
 

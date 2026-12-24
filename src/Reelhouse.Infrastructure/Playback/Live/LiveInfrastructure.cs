@@ -165,6 +165,22 @@ public sealed class LiveStorage(IOptions<ReelhouseOptions> options) : ILiveStora
         return Path.Combine(FolderFor(sessionId), LivePlan.SegmentName(index));
     }
 
+    public string? ReadPlaylist(Guid sessionId)
+    {
+        var path = Path.Combine(FolderFor(sessionId), LivePlan.PlaylistFileName);
+        try
+        {
+            // ffmpeg may be rewriting the file; read it without blocking it.
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null; // not written yet, or being replaced
+        }
+    }
+
     public void DeleteSegmentsBelow(Guid sessionId, int index)
     {
         var folder = FolderFor(sessionId);

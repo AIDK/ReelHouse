@@ -2,14 +2,11 @@
 @attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
 @using Reelhouse.Application.Scanning
 @using Reelhouse.Infrastructure.Metadata
-@using Reelhouse.Application.Playback.Conversion
 @using Reelhouse.Application.Playback.Live
 @using Reelhouse.Infrastructure.Playback
 @using Reelhouse.Infrastructure.Playback.Live
 @using Reelhouse.Infrastructure.Scanning
-@inject AudioCacheSettings AudioCache
 @inject LiveSettings LiveSettingsStore
-@inject IConversionCache ConversionCache
 @inject FfmpegSettings Ffmpeg
 @inject FfmpegBuildInspector Inspector
 @inject TmdbKeyStore TmdbKeys
@@ -73,7 +70,7 @@
     }
 
     <h2>Live video streaming</h2>
-    <p class="muted">When a browser cannot play a movie's video (for example 10-bit HEVC in Firefox-based browsers), Reelhouse converts it while you watch, using FFmpeg, and sends it to the browser in short pieces. Temporary pieces are deleted when you leave the page. The graphics card (NVIDIA NVENC) is used when it works; otherwise the CPU.</p>
+    <p class="muted">When a browser cannot play a video or its sound (for example 10-bit HEVC in Firefox-based browsers, or Dolby audio in Chrome), Reelhouse converts it while you watch, using FFmpeg, and sends it to the browser in short pieces. If only the sound needs converting, the picture is copied unchanged. Temporary pieces are deleted when you leave the page. The graphics card (NVIDIA NVENC) is used when it works; otherwise the CPU.</p>
 
     @if (_videoMessage is not null)
     {
@@ -89,36 +86,11 @@
         </select>
     </div>
     <button type="button" class="primary" @onclick="SaveEncoderAsync">Save video encoder</button>
-
-    <h2>Audio conversion cache</h2>
-    <p class="muted">When a browser cannot play a file's sound (for example Dolby Digital Plus in Chrome), Reelhouse makes a copy with AAC sound in its own data folder, using FFmpeg. The video is copied unchanged and your original files are never touched. Least recently watched copies are removed when the limit is reached.</p>
-
-    @if (_cacheMessage is not null)
-    {
-        <p role="status">@_cacheMessage</p>
-    }
-    @if (_cacheError is not null)
-    {
-        <p class="error" role="alert">@_cacheError</p>
-    }
-
-    <p>In use: @_cacheUsed</p>
-
-    <div class="field">
-        <label for="cache-gb">Maximum size in GB</label>
-        <input id="cache-gb" type="number" min="@AudioCacheSettings.MinGb" max="@AudioCacheSettings.MaxGb" @bind="_cacheGb" />
-    </div>
-    <button type="button" class="primary" @onclick="SaveCacheAsync">Save limit</button>
-    <button type="button" class="danger" @onclick="ClearCache">Clear converted copies</button>
 </section>
 
 @code {
     private VideoEncoderMode _encoder = VideoEncoderMode.Auto;
     private string? _videoMessage;
-    private int _cacheGb = AudioCacheSettings.DefaultGb;
-    private string _cacheUsed = "0 MB";
-    private string? _cacheMessage;
-    private string? _cacheError;
 
     private string? _current;
     private FfmpegBuildInfo? _build;
@@ -140,46 +112,13 @@
         }
 
         _tmdbKeySet = await TmdbKeys.HasKeyAsync(CancellationToken.None);
-        _cacheGb = await AudioCache.GetMaxGbAsync(CancellationToken.None);
         _encoder = await LiveSettingsStore.GetEncoderAsync(CancellationToken.None);
-        RefreshCacheUsage();
-    }
-
-    private void RefreshCacheUsage()
-    {
-        var bytes = ConversionCache.List().Sum(e => e.SizeBytes);
-        _cacheUsed = bytes >= 1024L * 1024 * 1024
-            ? $"{bytes / (1024.0 * 1024 * 1024):0.0} GB"
-            : $"{bytes / (1024.0 * 1024):0} MB";
     }
 
     private async Task SaveEncoderAsync()
     {
         await LiveSettingsStore.SaveEncoderAsync(_encoder, CancellationToken.None);
         _videoMessage = "Video encoder saved.";
-    }
-
-    private async Task SaveCacheAsync()
-    {
-        _cacheMessage = null;
-        _cacheError = null;
-        try
-        {
-            await AudioCache.SaveMaxGbAsync(_cacheGb, CancellationToken.None);
-            _cacheMessage = "Cache limit saved.";
-        }
-        catch (ArgumentException ex)
-        {
-            _cacheError = ex.Message;
-        }
-    }
-
-    private void ClearCache()
-    {
-        ConversionCache.Clear();
-        RefreshCacheUsage();
-        _cacheError = null;
-        _cacheMessage = "Converted copies cleared.";
     }
 
     private async Task SaveAsync()

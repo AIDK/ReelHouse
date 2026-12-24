@@ -103,6 +103,84 @@ public static partial class LivePlan
         return arguments;
     }
 
+    public const string PlaylistFileName = "job-0.m3u8";
+
+    /// <summary>
+    /// ffmpeg arguments for a file whose picture plays as it is: the video is copied (no re-encoding) and only the
+    /// chosen audio track becomes stereo AAC. Segments are cut at the source's own key frames, so ffmpeg writes the
+    /// playlist as it goes (an event playlist) and the player can seek only within what has been made so far.
+    /// </summary>
+    public static IReadOnlyList<string> BuildRemuxArguments(string inputPath, string outputFolder, LiveSource source) =>
+    [
+        "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+        "-i", inputPath,
+        "-map", "0:v:0", "-map", string.Create(CultureInfo.InvariantCulture, $"0:a:{Math.Max(source.AudioOrdinal, 0)}"),
+        "-c:v", "copy",
+        "-c:a", "aac", "-b:a", "192k", "-ac", "2",
+        "-sn", "-dn", "-map_metadata", "-1",
+        "-f", "hls",
+        "-hls_time", SegmentSeconds.ToString(CultureInfo.InvariantCulture),
+        "-hls_segment_type", "mpegts",
+        "-hls_list_size", "0",
+        "-hls_playlist_type", "event",
+        "-hls_flags", "temp_file",
+        "-start_number", "0",
+        "-hls_segment_filename", Path.Combine(outputFolder.Replace("%", "%%", StringComparison.Ordinal), "seg-%05d.ts"),
+        Path.Combine(outputFolder, PlaylistFileName),
+    ];
+
+    /// <summary>
+    /// Cleans the playlist ffmpeg is still writing: keeps the header and only the complete entries whose segment
+    /// file exists, so a half-written line or a segment still being written is never offered to the player.
+    /// Returns null when no segment is ready yet.
+    /// </summary>
+    public static string? SanitizeEventPlaylist(string text, Func<int, bool> segmentExists)
+    {
+        var lines = text.Replace("\r", string.Empty, StringComparison.Ordinal).Split('\n');
+        var output = new StringBuilder();
+        var i = 0;
+
+        for (; i < lines.Length && !lines[i].StartsWith("#EXTINF", StringComparison.Ordinal); i++)
+        {
+            if (lines[i].Length > 0 && lines[i].StartsWith('#') && !lines[i].StartsWith("#EXT-X-ENDLIST", StringComparison.Ordinal))
+            {
+                output.Append(lines[i]).Append('\n');
+            }
+        }
+
+        var kept = 0;
+        var complete = true;
+        for (; i + 1 < lines.Length; i += 2)
+        {
+            if (lines[i].Length == 0 || lines[i].StartsWith("#EXT-X-ENDLIST", StringComparison.Ordinal))
+            {
+                break;
+            }
+
+            if (!lines[i].StartsWith("#EXTINF", StringComparison.Ordinal) || !TryParseSegmentName(lines[i + 1], out var index) || !segmentExists(index))
+            {
+                complete = false;
+                break;
+            }
+
+            output.Append(lines[i]).Append('\n').Append(lines[i + 1]).Append('\n');
+            kept++;
+        }
+
+        if (kept == 0)
+        {
+            return null;
+        }
+
+        // The end marker is kept only when every entry was kept.
+        if (complete && lines.Any(l => l.StartsWith("#EXT-X-ENDLIST", StringComparison.Ordinal)))
+        {
+            output.Append("#EXT-X-ENDLIST\n");
+        }
+
+        return output.ToString();
+    }
+
     /// <summary>The last segment, counting up from <paramref name="start"/>, that exists without a gap, or start - 1.</summary>
     public static int ProducedThrough(int start, int count, Func<int, bool> exists)
     {
