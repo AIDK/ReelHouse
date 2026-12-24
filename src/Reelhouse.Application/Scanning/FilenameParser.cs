@@ -93,15 +93,24 @@ public static class FilenameParser
         var title = file.Title;
         var year = file.Year;
 
+        // A folder with a year ("Movie (2010)") is the curated name for the film, so it wins over the file name.
         if (folders.Length > 0)
         {
             var folder = ReadNameParts(folders[^1]);
-            if (title.Length == 0)
+            if (folder.Year is not null && folder.Title.Length > 0)
             {
                 title = folder.Title;
+                year = folder.Year;
             }
-
-            year ??= folder.Year;
+            else if (title.Length == 0)
+            {
+                title = folder.Title;
+                year ??= folder.Year;
+            }
+            else
+            {
+                year ??= folder.Year;
+            }
         }
 
         if (title.Length == 0)
