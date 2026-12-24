@@ -952,7 +952,7 @@ img.backdrop {
 .player {
   display: block;
   width: 100%;
-  max-height: 78vh;
+  max-height: 66vh;
   margin-top: 1rem;
   background: #000;
   border-radius: 8px;
