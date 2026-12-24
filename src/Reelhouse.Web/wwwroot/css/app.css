@@ -249,6 +249,18 @@ button.danger:hover {
   background: #8E2735;
 }
 
+/* Buttons that sit side by side, anywhere on a page, keep a gap between them. */
+button + button,
+a + button,
+button + a {
+  margin-left: 0.6rem;
+}
+
+.actions > button,
+.actions > a {
+  margin-left: 0;
+}
+
 .error {
   color: #FFB4B4;
   background: #3A1620;
