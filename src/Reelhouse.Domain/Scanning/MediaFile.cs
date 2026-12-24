@@ -51,6 +51,9 @@ public sealed class MediaFile
 
     public int AudioStreamCount { get; private set; }
 
+    /// <summary>Codec of the first audio stream, for example aac or ac3. Null until the file has been probed with this field.</summary>
+    public string? AudioCodec { get; private set; }
+
     public int SubtitleStreamCount { get; private set; }
 
     public DateTime FirstSeenUtc { get; private set; }
@@ -81,7 +84,9 @@ public sealed class MediaFile
 
     /// <summary>True when the file has not been probed, or its size or write time changed since the last probe.</summary>
     public bool NeedsProbe(long sizeBytes, DateTime lastWriteUtc) =>
-        ProbeStatus == ProbeStatus.NotProbed || HasChanged(sizeBytes, lastWriteUtc);
+        ProbeStatus == ProbeStatus.NotProbed
+        || HasChanged(sizeBytes, lastWriteUtc)
+        || (ProbeStatus == ProbeStatus.Probed && AudioStreamCount > 0 && AudioCodec is null);
 
     /// <summary>Records that the file was seen in a scan. A change in size or write time resets the probe.</summary>
     public void Observe(long sizeBytes, DateTime lastWriteUtc, DateTime nowUtc)
@@ -111,6 +116,7 @@ public sealed class MediaFile
         DurationSeconds = result.DurationSeconds;
         VideoCodec = result.VideoCodec;
         AudioStreamCount = result.AudioStreamCount;
+        AudioCodec = result.AudioCodec;
         SubtitleStreamCount = result.SubtitleStreamCount;
         ProbeStatus = ProbeStatus.Probed;
         ProbeError = null;

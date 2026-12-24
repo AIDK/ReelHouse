@@ -61,6 +61,29 @@ public sealed class ScanStateTests
     }
 
     [Fact]
+    public void ApplyProbe_StoresTheAudioCodec_AndAProbedFileWithoutOneIsProbedAgainOnce()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "b.mkv");
+        var file = MediaFile.Discover(Guid.NewGuid(), Guid.NewGuid(), path, 1, Now, Now);
+        file.ApplyProbe(new ProbeResult("matroska", 1, "h264", 1, 0), Now);
+        Assert.True(file.NeedsProbe(1, Now));
+
+        file.ApplyProbe(new ProbeResult("matroska", 1, "h264", 1, 0, "aac"), Now);
+
+        Assert.Equal("aac", file.AudioCodec);
+        Assert.False(file.NeedsProbe(1, Now));
+    }
+
+    [Fact]
+    public void AFileWithNoAudioStreamsIsNotProbedAgainForTheCodec()
+    {
+        var file = MediaFile.Discover(Guid.NewGuid(), Guid.NewGuid(), Path.Combine(Path.GetTempPath(), "c.mkv"), 1, Now, Now);
+        file.ApplyProbe(new ProbeResult("matroska", 1, "h264", 0, 0), Now);
+
+        Assert.False(file.NeedsProbe(1, Now));
+    }
+
+    [Fact]
     public void ChangedSizeResetsProbe()
     {
         var file = MediaFile.Discover(Guid.NewGuid(), Guid.NewGuid(), Path.Combine(Path.GetTempPath(), "a.mkv"), 1, Now, Now);

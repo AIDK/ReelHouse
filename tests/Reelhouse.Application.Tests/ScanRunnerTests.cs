@@ -11,7 +11,7 @@ public sealed class ScanRunnerTests
 
     private static string FileAt(string name) => Path.Combine(Root, name);
 
-    private static readonly ProbeResult Facts = new("matroska", 60, "h264", 1, 0);
+    private static readonly ProbeResult Facts = new("matroska", 60, "h264", 1, 0, "aac");
 
     [Fact]
     public async Task FirstScanAddsAndProbesEveryFile()

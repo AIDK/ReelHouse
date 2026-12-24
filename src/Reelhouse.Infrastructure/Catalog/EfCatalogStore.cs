@@ -20,7 +20,8 @@ public sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
         bool HasPoster,
         bool HasBackdrop,
         DateTime ConfirmedUtc,
-        string? Overview);
+        string? Overview,
+        Guid MediaFileId);
 
     private IQueryable<MovieRow> ProjectRows(IQueryable<MetadataMatch> matches, IQueryable<MediaFile> files) =>
         matches
@@ -33,7 +34,8 @@ public sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
                 db.ArtworkRecords.Any(a => a.MetadataMatchId == x.Match.Id && a.Kind == ArtworkKind.Poster),
                 db.ArtworkRecords.Any(a => a.MetadataMatchId == x.Match.Id && a.Kind == ArtworkKind.Backdrop),
                 x.Match.ConfirmedUtc,
-                x.Match.Overview));
+                x.Match.Overview,
+                x.Match.MediaFileId));
 
     private IQueryable<MetadataMatch> Movies() =>
         db.MetadataMatches.Where(m => m.Kind == MediaKind.Movie);
@@ -77,7 +79,8 @@ public sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
                 db.ArtworkRecords.Any(a => a.MetadataMatchId == x.Match.Id && a.Kind == ArtworkKind.Poster),
                 db.ArtworkRecords.Any(a => a.MetadataMatchId == x.Match.Id && a.Kind == ArtworkKind.Backdrop),
                 x.Match.ConfirmedUtc,
-                x.Match.Overview))
+                x.Match.Overview,
+                x.Match.MediaFileId))
             .ToListAsync(cancellationToken);
 
         return (rows.Select(ToTitle).ToList(), total);
@@ -105,7 +108,8 @@ public sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
                 db.ArtworkRecords.Any(a => a.MetadataMatchId == x.Match.Id && a.Kind == ArtworkKind.Poster),
                 db.ArtworkRecords.Any(a => a.MetadataMatchId == x.Match.Id && a.Kind == ArtworkKind.Backdrop),
                 x.Match.ConfirmedUtc,
-                x.Match.Overview))
+                x.Match.Overview,
+                x.Match.MediaFileId))
             .ToListAsync(cancellationToken);
 
         return rows.Select(ToTitle).ToList();
@@ -124,7 +128,8 @@ public sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
                 db.ArtworkRecords.Any(a => a.MetadataMatchId == x.Match.Id && a.Kind == ArtworkKind.Poster),
                 db.ArtworkRecords.Any(a => a.MetadataMatchId == x.Match.Id && a.Kind == ArtworkKind.Backdrop),
                 x.Match.ConfirmedUtc,
-                x.Match.Overview))
+                x.Match.Overview,
+                x.Match.MediaFileId))
             .ToListAsync(cancellationToken);
 
         return rows.Count == 0 ? null : ToTitle(rows[0]);
@@ -134,5 +139,5 @@ public sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
         PresentFiles().CountAsync(f => !db.MetadataMatches.Any(m => m.MediaFileId == f.Id), cancellationToken);
 
     private static CatalogTitle ToTitle(MovieRow row) =>
-        new(row.MatchId, row.LibraryId, row.Title, row.Year, row.HasPoster, row.HasBackdrop, row.ConfirmedUtc, row.Overview);
+        new(row.MatchId, row.LibraryId, row.Title, row.Year, row.HasPoster, row.HasBackdrop, row.ConfirmedUtc, row.Overview, row.MediaFileId);
 }

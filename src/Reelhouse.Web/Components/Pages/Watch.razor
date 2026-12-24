@@ -1,0 +1,60 @@
+@page "/watch/{FileId:guid}"
+@using Microsoft.AspNetCore.Http
+@using Reelhouse.Application.Playback
+@attribute [ExcludeFromInteractiveRouting]
+@inject PlaybackService Playback
+
+<PageTitle>@(_info is null ? "Not found" : _info.Title) - Reelhouse</PageTitle>
+
+@if (_missing)
+{
+    <section class="panel" aria-labelledby="watch-missing">
+        <h1 id="watch-missing">Video not found</h1>
+        <p>This video is not available. It may have been moved or removed from the library.</p>
+        <p><a href="/">Back to home</a></p>
+    </section>
+}
+else if (_info is not null)
+{
+    <section class="watch" aria-labelledby="watch-title">
+        <p class="watch-back"><a href="@_info.BackHref">Back</a></p>
+        <h1 id="watch-title">@_info.Title</h1>
+        @if (_info.Subtitle is not null)
+        {
+            <p class="muted">@_info.Subtitle</p>
+        }
+
+        <video class="player" controls autoplay preload="metadata" playsinline src="/stream/@_info.FileId">
+            Your browser can't play this video.
+        </video>
+
+        @if (_info.Warning is not null)
+        {
+            <p class="player-note" role="note">@_info.Warning</p>
+        }
+    </section>
+}
+
+@code {
+    [Parameter]
+    public Guid FileId { get; set; }
+
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    private PlaybackInfo? _info;
+    private bool _missing;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _info = await Playback.GetInfoAsync(FileId, CancellationToken.None);
+        if (_info is null)
+        {
+            _missing = true;
+            if (HttpContext is not null)
+            {
+                HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+            }
+        }
+    }
+}

@@ -22,6 +22,16 @@ public sealed class ProbeAndExclusionTests
     }
 
     [Fact]
+    public void ProbeOutputKeepsTheFirstAudioCodec()
+    {
+        const string json = """
+            {"streams":[{"codec_type":"video","codec_name":"h264"},{"codec_type":"audio","codec_name":"ac3"},{"codec_type":"audio","codec_name":"aac"}],"format":{"format_name":"matroska,webm"}}
+            """;
+
+        Assert.Equal("ac3", ProbeOutputParser.Parse(json).AudioCodec);
+    }
+
+    [Fact]
     public void ProbeOutputWithoutStreamsStillParses()
     {
         var result = ProbeOutputParser.Parse("{}");

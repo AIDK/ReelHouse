@@ -9,7 +9,8 @@ public sealed record CatalogTitle(
     bool HasPoster,
     bool HasBackdrop,
     DateTime ConfirmedUtc,
-    string? Overview = null);
+    string? Overview = null,
+    Guid MediaFileId = default);
 
 public sealed record CatalogPage(IReadOnlyList<CatalogTitle> Items, int Page, int PageSize, int TotalCount)
 {

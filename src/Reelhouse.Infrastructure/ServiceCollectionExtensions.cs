@@ -82,6 +82,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ArtworkService>();
         services.AddScoped<ICatalogStore, Catalog.EfCatalogStore>();
         services.AddScoped<CatalogService>();
+        services.AddScoped<Application.Playback.PlaybackService>();
         services.AddScoped<ShowCatalogService>();
 
         services.AddHealthChecks()

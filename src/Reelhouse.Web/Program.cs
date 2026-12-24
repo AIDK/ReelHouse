@@ -100,6 +100,27 @@ app.MapGet("/admin/artwork/candidate", async (string? path, ArtworkService artwo
     }
 }).RequireAuthorization(AuthorizationPolicies.Administrator);
 
+// Direct Play. The browser supplies only a file id; the path comes from the library and is re-checked
+// against the library folder. Range requests make seeking work without loading the file into memory.
+app.MapGet("/stream/{fileId:guid}", async (Guid fileId, HttpContext http, Reelhouse.Application.Playback.PlaybackService playback, CancellationToken cancellationToken) =>
+{
+    var source = await playback.ResolveSourceAsync(fileId, cancellationToken);
+    if (source is null)
+    {
+        return Results.NotFound();
+    }
+
+    var info = new FileInfo(source.FullPath);
+    if (!info.Exists || info.Attributes.HasFlag(FileAttributes.ReparsePoint))
+    {
+        return Results.NotFound();
+    }
+
+    http.Response.Headers.CacheControl = "private, max-age=0, must-revalidate";
+    http.Response.Headers.XContentTypeOptions = "nosniff";
+    return Results.File(source.FullPath, source.ContentType, enableRangeProcessing: true);
+}).RequireAuthorization();
+
 app.MapGet("/account/logout", async (SignInManager<IdentityUser> signIn) =>
 {
     await signIn.SignOutAsync();

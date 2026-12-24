@@ -939,3 +939,57 @@ img.backdrop {
     font-size: 0.95rem;
   }
 }
+
+/* Direct Play: the watch page, Play buttons and episode links. */
+.watch h1 {
+  margin-bottom: 0.25rem;
+}
+
+.watch-back {
+  margin: 0 0 0.75rem;
+}
+
+.player {
+  display: block;
+  width: 100%;
+  max-height: 78vh;
+  margin-top: 1rem;
+  background: #000;
+  border-radius: 8px;
+}
+
+.player-note {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rh-amber);
+  border-radius: 6px;
+  color: var(--rh-light);
+}
+
+.play-button {
+  display: inline-block;
+  padding: 0.6rem 1.6rem;
+  font-weight: 700;
+  color: var(--rh-midnight);
+  background: var(--rh-teal);
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.play-button:hover,
+.play-button:focus-visible {
+  filter: brightness(1.1);
+}
+
+.episodes li {
+  align-items: center;
+}
+
+.episode-title {
+  flex: 1 1 auto;
+}
+
+.episode-play {
+  margin-left: 1rem;
+  font-weight: 700;
+}

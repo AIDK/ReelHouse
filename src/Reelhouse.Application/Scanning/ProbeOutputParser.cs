@@ -30,6 +30,7 @@ public static class ProbeOutputParser
         }
 
         string? videoCodec = null;
+        string? audioCodec = null;
         var audio = 0;
         var subtitles = 0;
 
@@ -45,6 +46,7 @@ public static class ProbeOutputParser
                         break;
                     case "audio":
                         audio++;
+                        audioCodec ??= stream.TryGetProperty("codec_name", out var audioName) ? audioName.GetString() : null;
                         break;
                     case "subtitle":
                         subtitles++;
@@ -53,6 +55,6 @@ public static class ProbeOutputParser
             }
         }
 
-        return new ProbeResult(container, duration, videoCodec, audio, subtitles);
+        return new ProbeResult(container, duration, videoCodec, audio, subtitles, audioCodec);
     }
 }

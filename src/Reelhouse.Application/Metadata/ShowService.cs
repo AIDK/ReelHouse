@@ -18,7 +18,7 @@ public sealed record ShowGroup(
     bool HasBackdrop = false);
 
 /// <summary>One episode file of a show, with the numbers and title read from its name or the user's correction. No file path.</summary>
-public sealed record EpisodeEntry(int? Season, int? Episode, int? EpisodeEnd, string? Title);
+public sealed record EpisodeEntry(int? Season, int? Episode, int? EpisodeEnd, string? Title, Guid FileId = default);
 
 /// <summary>
 /// Per-show matching for TV libraries. Episode files are grouped by the normalised show title read from the
@@ -78,7 +78,7 @@ public sealed class ShowService(
             .OrderBy(e => e.Season ?? int.MaxValue)
             .ThenBy(e => e.Episode ?? int.MaxValue)
             .ThenBy(e => e.EpisodeTitle, StringComparer.OrdinalIgnoreCase)
-            .Select(e => new EpisodeEntry(e.Season, e.Episode, e.EpisodeEnd, e.EpisodeTitle))
+            .Select(e => new EpisodeEntry(e.Season, e.Episode, e.EpisodeEnd, e.EpisodeTitle, e.FileId))
             .ToList();
     }
 
@@ -89,7 +89,8 @@ public sealed class ShowService(
         int? Season,
         int? Episode,
         int? EpisodeEnd,
-        string? EpisodeTitle);
+        string? EpisodeTitle,
+        Guid FileId);
 
     private async Task<List<Entry>> ReadEntriesAsync(MediaLibrary library, CancellationToken cancellationToken)
     {
@@ -121,7 +122,8 @@ public sealed class ShowService(
                 correction?.Season ?? parsed.Season,
                 correction?.Episode ?? parsed.Episode,
                 parsed.EpisodeEnd,
-                parsed.EpisodeTitle));
+                parsed.EpisodeTitle,
+                file.Id));
         }
 
         return entries;
