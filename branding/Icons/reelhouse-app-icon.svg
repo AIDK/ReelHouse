@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Reelhouse app icon">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#172A40"/><stop offset="1" stop-color="#081321"/></linearGradient>
+ <linearGradient id="rh" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00D1C1"/><stop offset=".55" stop-color="#087EA8"/><stop offset="1" stop-color="#FFA726"/></linearGradient>
+</defs>
+<rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bg)"/>
+<path d="M68 54 H126 L190 96 Q199 102 199 113 V143 Q199 154 190 160 L126 202 H92 V164 L155 128 L92 92 H68 Z" fill="url(#rh)" stroke="url(#rh)" stroke-linejoin="round"/>
+<path d="M105 106 L153 128 L105 150 Z" fill="#F4F6F8"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 150" role="img" aria-label="Reelhouse monochrome logo">
+<g fill="#F4F6F8">
+<path d="M48 18 H91 L137 47 Q145 52 145 61 V75 Q145 84 137 89 L91 116 H67 V88 L112 62 L67 36 H48 Z" fill="none" stroke="#F4F6F8" stroke-width="12" stroke-linejoin="round"/>
+<path d="M76 45 L111 62 L76 80 Z"/>
+</g>
+<text x="178" y="91" fill="#F4F6F8" font-family="Manrope, 'Segoe UI', Arial, sans-serif" font-size="76" font-weight="750" letter-spacing="-2">Reelhouse</text>
+</svg>
