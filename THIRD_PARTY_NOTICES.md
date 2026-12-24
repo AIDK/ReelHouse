@@ -20,7 +20,7 @@ Status: Milestone 1. Updated with each dependency.
 | xunit | 2.9.3 | Apache-2.0 | Test framework | Development only | No | Milestone 1 |
 | xunit.runner.visualstudio | 2.8.2 | MIT | Test adapter | Development only | No | Milestone 1 |
 | Manrope (font) | Google Fonts release, file `Manrope[wght].ttf`, copyright 2018 The Manrope Project Authors | SIL OFL 1.1 | UI and logo wordmark font | Runtime (web font) | Yes, bundled in `src/Reelhouse.Web/wwwroot/fonts/` | Milestone 1. Licence text in `wwwroot/fonts/OFL.txt`. Source: https://github.com/google/fonts (ofl/manrope) |
-| FFmpeg / FFprobe | Not bundled | LGPL 2.1+ or GPL, depending on the user's build | Media probing (M3) and transcoding (M7) | Runtime, user-installed | **No** | See `docs/FFMPEG_SETUP.md` |
+| FFmpeg / FFprobe | Not bundled | LGPL 2.1+ or GPL, depending on the user's build | Media probing (M3, ffprobe) and transcoding (M7, planned) | Runtime, user-installed | **No** | See `docs/FFMPEG_SETUP.md` |
 | TMDB API | Not used yet | Free for non-commercial use with attribution | Optional metadata (M4) | Runtime, user key | No | TMDB logo and non-endorsement notice required before M4 |
 
 ## Notices
@@ -29,7 +29,7 @@ Status: Milestone 1. Updated with each dependency.
 Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope). The font is licensed under the SIL Open Font License, Version 1.1. The full licence text is in `src/Reelhouse.Web/wwwroot/fonts/OFL.txt` and must accompany any distributed copy of the font.
 
 ### FFmpeg
-Reelhouse does not redistribute FFmpeg. If that changes, expand this section with the exact build, its `configure` line, and the notices required by https://ffmpeg.org/legal.html.
+Reelhouse does not redistribute FFmpeg. The user installs it and points Reelhouse at the folder. Settings shows whether that build is GPL and refuses nonfree builds. If Reelhouse ever ships FFmpeg, expand this section with the exact build, its `configure` line, and the notices required by https://ffmpeg.org/legal.html. GPL builds carry GPL obligations for anyone who redistributes them.
 
 ### TMDB
 Not implemented. When implemented, show in About or Credits: "This product uses the TMDB API but is not endorsed or certified by TMDB."
