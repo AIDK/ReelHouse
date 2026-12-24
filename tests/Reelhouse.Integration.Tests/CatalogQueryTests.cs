@@ -94,7 +94,7 @@ public sealed class CatalogQueryTests : IAsyncLifetime
 
         var byWord = await service.ListMoviesAsync(1, new BrowseQuery("HARBOR"), CancellationToken.None);
         var percent = await service.ListMoviesAsync(1, new BrowseQuery("%"), CancellationToken.None);
-        var underscore = await service.ListMoviesAsync(1, new BrowseQuery("e_g"), CancellationToken.None);
+        var underscore = await service.ListMoviesAsync(1, new BrowseQuery("Har_or"), CancellationToken.None);
         var literal = await service.ListMoviesAsync(1, new BrowseQuery("100% Pure_"), CancellationToken.None);
         var quote = await service.ListMoviesAsync(1, new BrowseQuery("'; DROP TABLE MetadataMatches;--"), CancellationToken.None);
 
