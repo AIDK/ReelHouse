@@ -1,12 +1,20 @@
 @page "/admin/libraries"
 @attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
+@using Reelhouse.Application.Scanning
 @inject LibraryService LibraryService
+@inject ScanService ScanService
 
 <PageTitle>Libraries - Reelhouse</PageTitle>
 
 <section class="panel" aria-labelledby="libraries-title">
     <h1 id="libraries-title">Libraries</h1>
     <p class="muted">A library is a folder Reelhouse may read. Removing a library deletes only its entry here. Your files are never changed.</p>
+    <p><a href="/admin/scans">Scans</a> &middot; <a href="/admin/settings">FFmpeg settings</a></p>
+
+    @if (_scanMessage is not null)
+    {
+        <p role="status">@_scanMessage</p>
+    }
 
     @if (_libraries is null)
     {
@@ -36,6 +44,7 @@
                         <td>@KindLabel(library.Kind)</td>
                         <td><code>@library.RootPath</code></td>
                         <td class="actions">
+                            <button type="button" @onclick="() => StartScanAsync(library.Id)">Scan</button>
                             @if (_pendingRemoval == library.Id)
                             {
                                 <button type="button" class="danger" @onclick="() => RemoveAsync(library.Id)">Confirm remove</button>
@@ -87,6 +96,7 @@
     private readonly List<string> _errors = new();
     private readonly LibraryForm _form = new();
     private Guid? _pendingRemoval;
+    private string? _scanMessage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -119,6 +129,17 @@
         _pendingRemoval = null;
         await LibraryService.RemoveAsync(id, CancellationToken.None);
         await LoadAsync();
+    }
+
+    private async Task StartScanAsync(Guid libraryId)
+    {
+        var result = await ScanService.StartAsync(libraryId, CancellationToken.None);
+        _scanMessage = result.Kind switch
+        {
+            ScanStartKind.Started => "Scan started. Progress is on the Scans page.",
+            ScanStartKind.AlreadyScanning => "A scan is already running. Wait for it to finish or cancel it on the Scans page.",
+            _ => "That library could not be found.",
+        };
     }
 
     private static string KindLabel(LibraryKind kind) => kind switch

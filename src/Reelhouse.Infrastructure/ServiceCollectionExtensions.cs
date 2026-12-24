@@ -4,9 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Reelhouse.Application.Configuration;
 using Reelhouse.Application.Libraries;
+using Reelhouse.Application.Scanning;
 using Reelhouse.Application.Security;
 using Reelhouse.Infrastructure.Libraries;
 using Reelhouse.Infrastructure.Persistence;
+using Reelhouse.Infrastructure.Scanning;
 using Reelhouse.Infrastructure.Security;
 
 namespace Reelhouse.Infrastructure;
@@ -38,6 +40,19 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LibraryService>();
         services.AddScoped<IAdministratorSetup, AdministratorSetup>();
         services.AddScoped<IAdministratorRecovery, AdministratorRecovery>();
+
+        services.AddSingleton<ScanQueue>();
+        services.AddSingleton<IScanQueue>(provider => provider.GetRequiredService<ScanQueue>());
+        services.AddSingleton<IScanFileSystem, FileSystemScanner>();
+        services.AddSingleton<IMediaProber, FfprobeMediaProber>();
+        services.AddScoped<IScanStore, EfScanStore>();
+        services.AddScoped<IScanTargets, EfScanTargets>();
+        services.AddScoped<FfmpegSettings>();
+        services.AddScoped<IFfmpegSettings>(provider => provider.GetRequiredService<FfmpegSettings>());
+        services.AddScoped<ScanRunner>();
+        services.AddScoped<ScanService>();
+        services.AddScoped<ScanJobReader>();
+        services.AddHostedService<ScanBackgroundService>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<ReelhouseDbContext>("database");

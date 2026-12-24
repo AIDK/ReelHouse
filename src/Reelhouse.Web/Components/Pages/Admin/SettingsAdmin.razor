@@ -1,0 +1,69 @@
+@page "/admin/settings"
+@attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
+@using Reelhouse.Infrastructure.Scanning
+@inject FfmpegSettings Ffmpeg
+
+<PageTitle>Settings - Reelhouse</PageTitle>
+
+<section class="panel" aria-labelledby="settings-title">
+    <h1 id="settings-title">Settings</h1>
+
+    <h2>FFmpeg</h2>
+    <p class="muted">Reelhouse uses ffprobe from FFmpeg to read video details. FFmpeg is not bundled. Install it yourself and enter the folder that contains ffprobe and ffmpeg. Some FFmpeg builds are GPL licensed; see docs/FFMPEG_SETUP.md.</p>
+
+    @if (_message is not null)
+    {
+        <p role="status">@_message</p>
+    }
+    @if (_error is not null)
+    {
+        <p class="error" role="alert">@_error</p>
+    }
+
+    <p>Current folder: <code>@(_current ?? "not set")</code></p>
+
+    <EditForm Model="_form" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <div class="field">
+            <label for="ffmpeg-bin">Folder with ffprobe and ffmpeg (full path, such as C:\FFmpeg\bin)</label>
+            <InputText id="ffmpeg-bin" @bind-Value="_form.Path" autocomplete="off" />
+            <ValidationMessage For="() => _form.Path" />
+        </div>
+        <button type="submit" class="primary">Save FFmpeg folder</button>
+    </EditForm>
+</section>
+
+@code {
+    private string? _current;
+    private string? _message;
+    private string? _error;
+    private readonly FfmpegForm _form = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _current = await Ffmpeg.GetBinDirectoryAsync(CancellationToken.None);
+    }
+
+    private async Task SaveAsync()
+    {
+        _message = null;
+        _error = null;
+
+        try
+        {
+            await Ffmpeg.SaveBinDirectoryAsync(_form.Path, CancellationToken.None);
+            _current = await Ffmpeg.GetBinDirectoryAsync(CancellationToken.None);
+            _message = "FFmpeg folder saved.";
+        }
+        catch (ArgumentException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    public sealed class FfmpegForm
+    {
+        [Required]
+        public string Path { get; set; } = string.Empty;
+    }
+}

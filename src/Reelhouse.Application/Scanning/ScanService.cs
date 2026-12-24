@@ -18,7 +18,7 @@ public sealed class ScanService
     private readonly IScanTargets _targets;
     private readonly IScanQueue _queue;
     private readonly TimeProvider _time;
-    private readonly SemaphoreSlim _gate = new(1, 1);
+    private static readonly SemaphoreSlim Gate = new(1, 1);
 
     public ScanService(IScanStore store, IScanTargets targets, IScanQueue queue, TimeProvider time)
     {
@@ -36,7 +36,7 @@ public sealed class ScanService
             return new ScanStartResult(ScanStartKind.LibraryNotFound, null);
         }
 
-        await _gate.WaitAsync(cancellationToken);
+        await Gate.WaitAsync(cancellationToken);
         try
         {
             var unfinished = await _store.FindUnfinishedJobsAsync(cancellationToken);
@@ -52,7 +52,7 @@ public sealed class ScanService
         }
         finally
         {
-            _gate.Release();
+            Gate.Release();
         }
     }
 
