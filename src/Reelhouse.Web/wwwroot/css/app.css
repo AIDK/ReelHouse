@@ -123,6 +123,19 @@ p {
   color: var(--rh-light);
 }
 
+/* Long paths and build strings wrap inside their card instead of running past it. */
+code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.panel p,
+.panel li {
+  overflow-wrap: anywhere;
+}
+
 /* Muted text is #9FB0C3 on #0F172A (about 7.9:1). */
 .muted {
   color: var(--rh-muted);
