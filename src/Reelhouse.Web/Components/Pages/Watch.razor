@@ -3,10 +3,8 @@
 @using Microsoft.AspNetCore.Http
 @using Microsoft.JSInterop
 @using Reelhouse.Application.Playback
-@using Reelhouse.Application.Playback.Conversion
 @using Reelhouse.Application.Playback.Live
 @inject PlaybackService Playback
-@inject AudioConversionService Conversions
 @inject LiveStreamService Live
 @inject IJSRuntime Js
 
@@ -34,15 +32,6 @@ else if (_info is not null)
         {
             <p class="player-note" role="status">Checking what this browser can play...</p>
         }
-        else if (_mode == WatchMode.Converting)
-        {
-            <div class="player-convert" role="status" aria-live="polite">
-                <p><strong>Preparing sound for this browser.</strong> This file's sound is in a format your browser cannot play, so a copy with AAC sound is being made. The video is not re-encoded and your original file is not changed.</p>
-                <progress max="100" value="@_state.Percent" aria-label="Conversion progress"></progress>
-                <p class="muted">@(_state.Status == ConversionStatus.Queued ? "Waiting for another conversion to finish..." : $"{_state.Percent}%")</p>
-                <p><button type="button" class="link" @onclick="PlayOriginal">Play the original anyway (no sound)</button></p>
-            </div>
-        }
         else
         {
             <video @ref="_video" class="player" controls autoplay preload="metadata" playsinline src="@(_mode == WatchMode.Live ? null : VideoSrc)" @key="VideoKey">
@@ -51,11 +40,7 @@ else if (_info is not null)
 
             @if (_mode == WatchMode.Live)
             {
-                <p class="player-note" role="note">Streaming live, converted for this browser. <button type="button" class="link" @onclick="PlayOriginal">Play the original anyway</button></p>
-            }
-            else if (_mode == WatchMode.Converted)
-            {
-                <p class="player-note" role="note">Playing a copy with AAC sound made for this browser. <button type="button" class="link" @onclick="PlayOriginal">Play the original anyway</button></p>
+                <p class="player-note" role="note">Streaming live, converted for this browser (it starts at once; nothing is saved). <button type="button" class="link" @onclick="PlayOriginal">Play the original anyway</button></p>
             }
             else if (_failure is not null)
             {
@@ -74,7 +59,7 @@ else if (_info is not null)
 }
 
 @code {
-    private enum WatchMode { Checking, Original, Converting, Converted, Live }
+    private enum WatchMode { Checking, Original, Live }
 
     [Parameter]
     public Guid FileId { get; set; }
@@ -85,17 +70,18 @@ else if (_info is not null)
     private PlaybackInfo? _info;
     private bool _missing;
     private WatchMode _mode = WatchMode.Checking;
-    private ConversionState _state = ConversionState.None;
     private string? _failure;
     private bool _needsScan;
     private ElementReference _video;
     private DotNetObjectReference<Watch>? _self;
-    private CancellationTokenSource? _poll;
     private bool _guardAttached;
     private Guid? _liveSession;
     private bool _liveAttached;
 
-    private string VideoSrc => _mode == WatchMode.Converted ? $"/stream/{FileId}/converted" : $"/stream/{FileId}";
+    private string VideoSrc => $"/stream/{FileId}";
+
+    // When the picture plays as it is (H.264), only the sound is converted and the video is copied.
+    private bool CopyVideo => string.Equals(_info?.VideoCodec, "h264", StringComparison.OrdinalIgnoreCase);
 
     private string VideoKey => _mode == WatchMode.Live ? $"live-{_liveSession}" : VideoSrc;
 
@@ -138,13 +124,13 @@ else if (_info is not null)
             // if only the sound is not, make an AAC copy; otherwise play the original.
             if (VideoNeedsCheck && !await Js.InvokeAsync<bool>("reelhouseWatch.videoSupported", _info.Container, _info.VideoCodec))
             {
-                await StartLiveAsync();
+                await StartLiveAsync(copyVideo: false);
                 return;
             }
 
             if (AudioNeedsCheck && !await Js.InvokeAsync<bool>("reelhouseWatch.audioSupported", _info.AudioCodec))
             {
-                await StartConversionAsync();
+                await StartLiveAsync(CopyVideo);
                 return;
             }
 
@@ -181,7 +167,7 @@ else if (_info is not null)
             return;
         }
 
-        await InvokeAsync(StartConversionAsync);
+        await InvokeAsync(() => StartLiveAsync(CopyVideo));
     }
 
     /// <summary>Called by the page script when a supposedly playable file produced no picture.</summary>
@@ -193,7 +179,7 @@ else if (_info is not null)
             return;
         }
 
-        await InvokeAsync(StartLiveAsync);
+        await InvokeAsync(() => StartLiveAsync(copyVideo: false));
     }
 
     /// <summary>Called by the page script when live streaming fails for good.</summary>
@@ -215,10 +201,10 @@ else if (_info is not null)
         });
     }
 
-    private async Task StartLiveAsync()
+    private async Task StartLiveAsync(bool copyVideo)
     {
         _failure = null;
-        var result = await Live.StartAsync(FileId, CancellationToken.None);
+        var result = await Live.StartAsync(FileId, copyVideo, CancellationToken.None);
         if (result.SessionId is { } session)
         {
             _liveSession = session;
@@ -235,79 +221,6 @@ else if (_info is not null)
         await InvokeAsync(StateHasChanged);
     }
 
-    private async Task StartConversionAsync()
-    {
-        _failure = null;
-        _state = await Conversions.RequestAsync(FileId, CancellationToken.None);
-        await ApplyStateAsync();
-    }
-
-    private async Task ApplyStateAsync()
-    {
-        switch (_state.Status)
-        {
-            case ConversionStatus.Ready:
-                StopPolling();
-                _mode = WatchMode.Converted;
-                break;
-            case ConversionStatus.Queued:
-            case ConversionStatus.Converting:
-                _mode = WatchMode.Converting;
-                StartPolling();
-                break;
-            default:
-                // Failed, none or not found: fall back to the original with a plain reason.
-                StopPolling();
-                _failure = _state.Message ?? "The sound could not be converted, so the original is playing.";
-                _mode = WatchMode.Original;
-                _guardAttached = true;
-                break;
-        }
-
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private void StartPolling()
-    {
-        if (_poll is not null)
-        {
-            return;
-        }
-
-        _poll = new CancellationTokenSource();
-        _ = PollAsync(_poll.Token);
-    }
-
-    private async Task PollAsync(CancellationToken cancellationToken)
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        try
-        {
-            while (await timer.WaitForNextTickAsync(cancellationToken))
-            {
-                _state = await Conversions.GetStateAsync(FileId, CancellationToken.None);
-                if (!_state.IsActive)
-                {
-                    _poll = null;
-                    await ApplyStateAsync();
-                    return;
-                }
-
-                await InvokeAsync(StateHasChanged);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // The page was left or the user chose the original.
-        }
-    }
-
-    private void StopPolling()
-    {
-        _poll?.Cancel();
-        _poll = null;
-    }
-
     private void EndLive()
     {
         if (_liveSession is { } session)
@@ -319,7 +232,6 @@ else if (_info is not null)
 
     private async Task PlayOriginal()
     {
-        StopPolling();
         if (_mode == WatchMode.Live)
         {
             await Js.InvokeVoidAsync("reelhouseWatch.stopLive", _video);
@@ -333,7 +245,6 @@ else if (_info is not null)
 
     public async ValueTask DisposeAsync()
     {
-        StopPolling();
         EndLive();
         _self?.Dispose();
         await ValueTask.CompletedTask;

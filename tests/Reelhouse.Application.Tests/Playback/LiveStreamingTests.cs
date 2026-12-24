@@ -127,6 +127,65 @@ public sealed class LivePlanTests
     }
 }
 
+public sealed class LiveRemuxPlanTests
+{
+    private static readonly LiveSource Source = new(Guid.NewGuid(), "media/ep.mkv", 0, 1920, 1, "bin", VideoEncoderMode.Auto, CopyVideo: true);
+
+    [Fact]
+    public void RemuxArguments_CopyVideo_ConvertTheChosenTrack_AndWriteAnEventPlaylist()
+    {
+        var args = LivePlan.BuildRemuxArguments("in.mkv", "out", Source).ToList();
+
+        Assert.Equal("copy", args[args.IndexOf("-c:v") + 1]);
+        Assert.Contains("0:a:1", args);
+        Assert.Equal("event", args[args.IndexOf("-hls_playlist_type") + 1]);
+        Assert.Equal("in.mkv", args[args.IndexOf("-i") + 1]);
+        Assert.EndsWith(LivePlan.PlaylistFileName, args[^1]);
+        Assert.DoesNotContain("-vf", args);
+        Assert.DoesNotContain("-force_key_frames", args);
+    }
+
+    [Fact]
+    public void SanitizedPlaylist_DropsHalfWrittenAndUnfinishedEntries()
+    {
+        const string text = "#EXTM3U\n#EXT-X-TARGETDURATION:8\n#EXTINF:6.0,\nseg-00000.ts\n#EXTINF:7.5,\nseg-00001.ts\n#EXTINF:6.0,\nseg-0";
+
+        var playlist = LivePlan.SanitizeEventPlaylist(text, i => i <= 1);
+
+        Assert.Contains("seg-00000.ts", playlist);
+        Assert.Contains("seg-00001.ts", playlist);
+        Assert.DoesNotContain("seg-0\n", playlist);
+        Assert.DoesNotContain("ENDLIST", playlist);
+        Assert.Contains("#EXT-X-TARGETDURATION:8", playlist);
+    }
+
+    [Fact]
+    public void SanitizedPlaylist_KeepsTheEndMarkerOnlyWhenEverythingIsReady()
+    {
+        const string text = "#EXTM3U\n#EXTINF:6.0,\nseg-00000.ts\n#EXTINF:3.0,\nseg-00001.ts\n#EXT-X-ENDLIST\n";
+
+        Assert.EndsWith("#EXT-X-ENDLIST\n", LivePlan.SanitizeEventPlaylist(text, _ => true));
+        Assert.DoesNotContain("ENDLIST", LivePlan.SanitizeEventPlaylist(text, i => i == 0));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("#EXTM3U\n#EXT-X-TARGETDURATION:6\n")]
+    [InlineData("#EXTM3U\n#EXTINF:6.0,\nseg-00000.ts\n")]
+    public void SanitizedPlaylist_IsNullUntilASegmentIsReady(string text)
+    {
+        Assert.Null(LivePlan.SanitizeEventPlaylist(text, _ => false));
+    }
+
+    [Fact]
+    public void SanitizedPlaylist_RefusesEntriesThatAreNotSegmentNames()
+    {
+        const string text = "#EXTM3U\n#EXTINF:6.0,\n../evil.ts\n";
+
+        Assert.Null(LivePlan.SanitizeEventPlaylist(text, _ => true));
+    }
+}
+
 public sealed class StreamLayoutParserTests
 {
     [Fact]
@@ -178,8 +237,8 @@ public sealed class LiveStreamServiceTests
 {
     private sealed class FakeLookup(LiveSource? source, string? error = null) : ILiveSourceLookup
     {
-        public Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, CancellationToken cancellationToken) =>
-            Task.FromResult((source, error));
+        public Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, bool copyVideo, CancellationToken cancellationToken) =>
+            Task.FromResult((source is null ? null : source with { CopyVideo = copyVideo }, error));
     }
 
     private sealed class FakeJob(int startSegment) : ILiveJob
@@ -237,6 +296,10 @@ public sealed class LiveStreamServiceTests
 
         public bool SegmentExists(Guid sessionId, int index) => Segments.Contains((sessionId, index));
 
+        public string? Playlist { get; set; }
+
+        public string? ReadPlaylist(Guid sessionId) => Playlist;
+
         public string SegmentPath(Guid sessionId, int index) => $"live/{sessionId:N}/{LivePlan.SegmentName(index)}";
 
         public void DeleteSegmentsBelow(Guid sessionId, int index) => Segments.RemoveWhere(s => s.Item1 == sessionId && s.Item2 < index);
@@ -278,7 +341,7 @@ public sealed class LiveStreamServiceTests
     {
         var (service, starter, storage, _) = Make(Source());
 
-        var result = await service.StartAsync(Guid.NewGuid(), CancellationToken.None);
+        var result = await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None);
 
         Assert.NotNull(result.SessionId);
         Assert.Single(starter.Started);
@@ -292,7 +355,7 @@ public sealed class LiveStreamServiceTests
     {
         var (service, starter, _, _) = Make(null, "FFmpeg is not set up.");
 
-        var result = await service.StartAsync(Guid.NewGuid(), CancellationToken.None);
+        var result = await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None);
 
         Assert.Null(result.SessionId);
         Assert.Equal("FFmpeg is not set up.", result.Error);
@@ -305,7 +368,7 @@ public sealed class LiveStreamServiceTests
         var (service, starter, storage, _) = Make(Source());
         starter.CannotStart = true;
 
-        var result = await service.StartAsync(Guid.NewGuid(), CancellationToken.None);
+        var result = await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None);
 
         Assert.Null(result.SessionId);
         Assert.Empty(storage.Prepared);
@@ -317,11 +380,11 @@ public sealed class LiveStreamServiceTests
     {
         var (service, starter, storage, time) = Make(Source());
 
-        var first = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var first = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
         time.Now = time.Now.AddMinutes(1);
-        var second = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var second = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
         time.Now = time.Now.AddMinutes(1);
-        var third = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var third = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
 
         Assert.Equal(2, service.SessionCount);
         Assert.Null(service.GetPlaylist(first));
@@ -335,7 +398,7 @@ public sealed class LiveStreamServiceTests
     public async Task UnknownSessionsAndOutOfRangeSegments_AreRefused()
     {
         var (service, _, _, _) = Make(Source());
-        var id = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var id = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
 
         Assert.Null(service.GetPlaylist(Guid.NewGuid()));
         Assert.Null(await service.GetSegmentPathAsync(Guid.NewGuid(), 0, CancellationToken.None));
@@ -347,7 +410,7 @@ public sealed class LiveStreamServiceTests
     public async Task AnExistingSegment_IsServedWithoutRestartingFfmpeg()
     {
         var (service, starter, storage, _) = Make(Source());
-        var id = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var id = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
         storage.Segments.Add((id, 3));
 
         var path = await service.GetSegmentPathAsync(id, 3, CancellationToken.None);
@@ -360,7 +423,7 @@ public sealed class LiveStreamServiceTests
     public async Task ASegmentJustAheadOfTheRunningJob_IsWaitedFor_NotRestarted()
     {
         var (service, starter, storage, _) = Make(Source());
-        var id = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var id = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
         storage.Segments.Add((id, 0));
 
         var request = service.GetSegmentPathAsync(id, 2, CancellationToken.None);
@@ -376,7 +439,7 @@ public sealed class LiveStreamServiceTests
     public async Task ASeekFarAhead_RestartsFfmpegThere()
     {
         var (service, starter, storage, _) = Make(Source());
-        var id = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var id = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
 
         var request = service.GetSegmentPathAsync(id, 50, CancellationToken.None);
         await Task.Delay(50);
@@ -393,7 +456,7 @@ public sealed class LiveStreamServiceTests
     public async Task ASeekBackwards_RestartsFfmpegAtTheEarlierSegment()
     {
         var (service, starter, storage, _) = Make(Source());
-        var id = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var id = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
         var jump = service.GetSegmentPathAsync(id, 40, CancellationToken.None);
         await Task.Delay(30);
         storage.Segments.Add((id, 40));
@@ -411,7 +474,7 @@ public sealed class LiveStreamServiceTests
     public async Task WhenTheGraphicsCardFails_AutoMode_FallsBackToTheCpuAndRemembersIt()
     {
         var (service, starter, storage, _) = Make(Source(VideoEncoderMode.Auto));
-        var id = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var id = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
         Assert.True(starter.UsedGpu(0));
         starter.Started[0].Job.HasExited = true;
         starter.Started[0].Job.Failed = true;
@@ -425,7 +488,7 @@ public sealed class LiveStreamServiceTests
         Assert.False(starter.UsedGpu(1));
 
         // A new session now goes straight to the CPU.
-        await service.StartAsync(Guid.NewGuid(), CancellationToken.None);
+        await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None);
         Assert.False(starter.UsedGpu(2));
     }
 
@@ -433,7 +496,7 @@ public sealed class LiveStreamServiceTests
     public async Task WhenFfmpegFailsAndNothingElseCanBeTried_TheSegmentIsRefused_WithoutARestartLoop()
     {
         var (service, starter, _, _) = Make(Source(VideoEncoderMode.Cpu));
-        var id = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var id = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
         starter.Started[0].Job.HasExited = true;
         starter.Started[0].Job.Failed = true;
 
@@ -447,7 +510,7 @@ public sealed class LiveStreamServiceTests
     public async Task Stop_EndsTheJob_AndDeletesTheFolder()
     {
         var (service, starter, storage, _) = Make(Source());
-        var id = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var id = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
 
         service.Stop(id);
 
@@ -460,7 +523,7 @@ public sealed class LiveStreamServiceTests
     public async Task Maintain_EndsIdleSessions()
     {
         var (service, starter, storage, time) = Make(Source());
-        var id = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var id = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
 
         time.Now = time.Now.AddMinutes(29);
         service.Maintain();
@@ -478,7 +541,7 @@ public sealed class LiveStreamServiceTests
     public async Task Maintain_StopsAJobThatRunsFarAhead_AndTrimsOldSegments()
     {
         var (service, starter, storage, _) = Make(Source());
-        var id = (await service.StartAsync(Guid.NewGuid(), CancellationToken.None)).SessionId!.Value;
+        var id = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None)).SessionId!.Value;
         for (var i = 0; i <= 90; i++)
         {
             storage.Segments.Add((id, i));
@@ -507,12 +570,92 @@ public sealed class LiveStreamServiceTests
     public async Task Shutdown_StopsEverything_AndWipesTheFolder()
     {
         var (service, starter, storage, _) = Make(Source());
-        await service.StartAsync(Guid.NewGuid(), CancellationToken.None);
+        await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None);
 
         service.Shutdown();
 
         Assert.Equal(1, starter.Started[0].Job.Stops);
         Assert.True(storage.Wiped);
         Assert.Equal(0, service.SessionCount);
+    }
+
+    private static async Task<Guid> StartCopyAsync(LiveStreamService service) =>
+        (await service.StartAsync(Guid.NewGuid(), true, CancellationToken.None)).SessionId!.Value;
+
+    [Fact]
+    public async Task CopyMode_StartsFfmpegWithCopiedVideo_AndNoGpu()
+    {
+        var (service, starter, _, _) = Make(Source());
+        await StartCopyAsync(service);
+
+        var args = starter.Started[0].Arguments.ToList();
+        Assert.Equal("copy", args[args.IndexOf("-c:v") + 1]);
+        Assert.Equal("aac", args[args.IndexOf("-c:a") + 1]);
+        Assert.Contains("event", args);
+        Assert.DoesNotContain("-hwaccel", args);
+        Assert.DoesNotContain("-ss", args);
+    }
+
+    [Fact]
+    public async Task CopyMode_PlaylistWaitsForTheFirstSegment_ThenListsOnlyFinishedOnes()
+    {
+        var (service, _, storage, _) = Make(Source());
+        var id = await StartCopyAsync(service);
+        storage.Playlist = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:7\n#EXT-X-PLAYLIST-TYPE:EVENT\n#EXTINF:6.0,\nseg-00000.ts\n#EXTINF:6.0,\nseg-00001.ts\n";
+
+        var request = service.GetPlaylistAsync(id, CancellationToken.None);
+        await Task.Delay(50);
+        Assert.False(request.IsCompleted);
+        storage.Segments.Add((id, 0));
+        var playlist = await request;
+
+        Assert.Contains("seg-00000.ts", playlist);
+        Assert.DoesNotContain("seg-00001.ts", playlist);
+        Assert.Contains("#EXT-X-TARGETDURATION:7", playlist);
+        Assert.DoesNotContain("#EXT-X-ENDLIST", playlist);
+    }
+
+    [Fact]
+    public async Task CopyMode_WhenFfmpegEndsWithoutAnySegment_ThePlaylistIsRefused()
+    {
+        var (service, starter, _, _) = Make(Source());
+        var id = await StartCopyAsync(service);
+        starter.Started[0].Job.HasExited = true;
+        starter.Started[0].Job.Failed = true;
+
+        Assert.Null(await service.GetPlaylistAsync(id, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CopyMode_SegmentsAreNeverRestarted_AndOldOnesAreKept()
+    {
+        var (service, starter, storage, _) = Make(Source());
+        var id = await StartCopyAsync(service);
+        for (var i = 0; i <= 90; i++)
+        {
+            storage.Segments.Add((id, i));
+        }
+
+        await service.GetSegmentPathAsync(id, 80, CancellationToken.None);
+        service.Maintain();
+        starter.Started[0].Job.HasExited = true;
+
+        Assert.True(storage.Segments.Contains((id, 0)));
+        Assert.Equal(0, starter.Started[0].Job.Stops);
+        Assert.Null(await service.GetSegmentPathAsync(id, 500, CancellationToken.None));
+        Assert.Single(starter.Started);
+    }
+
+    [Theory]
+    [InlineData("eac3", 1, true)]
+    [InlineData("ac3", 2, true)]
+    [InlineData("dts", 1, true)]
+    [InlineData("aac", 1, false)]
+    [InlineData("opus", 1, false)]
+    [InlineData(null, 1, false)]
+    [InlineData("eac3", 0, false)]
+    public void AudioNeedsCheck_OnlyForCodecsBrowsersMayNotDecode(string? codec, int streams, bool expected)
+    {
+        Assert.Equal(expected, PlaybackHint.AudioNeedsCheck(codec, streams));
     }
 }

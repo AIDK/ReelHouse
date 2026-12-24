@@ -90,7 +90,7 @@ window.reelhouseWatch = (function () {
     function startLive(video, url, dotnetRef) {
         stopLive(video);
         if (window.Hls && window.Hls.isSupported()) {
-            const hls = new window.Hls({ maxBufferLength: 30, backBufferLength: 30, enableWorker: true });
+            const hls = new window.Hls({ maxBufferLength: 30, backBufferLength: 30, enableWorker: true, startPosition: 0 });
             // If the page removes the player (navigation, closed circuit), stop fetching segments.
             const watcher = setInterval(function () {
                 if (!video.isConnected) {

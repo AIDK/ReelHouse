@@ -67,9 +67,10 @@ public sealed class LiveStreamService(
         }
     }
 
-    public async Task<LiveStartResult> StartAsync(Guid fileId, CancellationToken cancellationToken)
+    /// <param name="copyVideo">True when the picture plays as it is, so only the sound is converted.</param>
+    public async Task<LiveStartResult> StartAsync(Guid fileId, bool copyVideo, CancellationToken cancellationToken)
     {
-        var (source, error) = await lookup.ResolveAsync(fileId, cancellationToken);
+        var (source, error) = await lookup.ResolveAsync(fileId, copyVideo, cancellationToken);
         if (source is null)
         {
             return LiveStartResult.Failed(error ?? NotAvailableMessage);
@@ -109,7 +110,62 @@ public sealed class LiveStreamService(
         return LiveStartResult.Started(session.Id);
     }
 
-    /// <summary>The playlist for a session, or null when it is unknown or has ended.</summary>
+    /// <summary>
+    /// The playlist for a session, or null when it is unknown or ended. When the video is copied, ffmpeg writes the
+    /// playlist as it goes, so this waits briefly for the first segment.
+    /// </summary>
+    public async Task<string?> GetPlaylistAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        bool copy;
+        lock (_gate)
+        {
+            if (!_sessions.TryGetValue(sessionId, out var session))
+            {
+                return null;
+            }
+
+            copy = session.Source.CopyVideo;
+        }
+
+        if (!copy)
+        {
+            return GetPlaylist(sessionId);
+        }
+
+        var deadline = time.GetUtcNow() + SegmentWait;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            bool finished;
+            lock (_gate)
+            {
+                if (!_sessions.TryGetValue(sessionId, out var session))
+                {
+                    return null;
+                }
+
+                session.LastAccessUtc = Now();
+                finished = session.Job is null || session.Job.Process.HasExited;
+            }
+
+            var text = storage.ReadPlaylist(sessionId);
+            var playlist = text is null ? null : LivePlan.SanitizeEventPlaylist(text, i => storage.SegmentExists(sessionId, i));
+            if (playlist is not null)
+            {
+                return playlist;
+            }
+
+            if (finished || time.GetUtcNow() > deadline)
+            {
+                return null;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+        }
+    }
+
+    /// <summary>The playlist of a session that converts the picture (a full list, so the player can seek anywhere).</summary>
     public string? GetPlaylist(Guid sessionId)
     {
         lock (_gate)
@@ -135,7 +191,8 @@ public sealed class LiveStreamService(
                 return null;
             }
 
-            count = LivePlan.SegmentCount(session.Source.DurationSeconds);
+            // When the video is copied the number of segments is not known up front.
+            count = session.Source.CopyVideo ? int.MaxValue : LivePlan.SegmentCount(session.Source.DurationSeconds);
             if (index < 0 || index >= count)
             {
                 return null;
@@ -162,17 +219,29 @@ public sealed class LiveStreamService(
                     return null;
                 }
 
-                switch (CheckJob(session, index, count))
+                if (session.Source.CopyVideo)
                 {
-                    case Reach.Broken:
-                        return null;
-                    case Reach.Restart:
-                        if (!StartJob(session, index))
-                        {
+                    // Segments come in order and ffmpeg is never restarted: wait while it runs, refuse once it has ended.
+                    var running = session.Job is { } copyJob && !copyJob.Process.HasExited;
+                    if (!running)
+                    {
+                        return storage.SegmentExists(sessionId, index) ? storage.SegmentPath(sessionId, index) : null;
+                    }
+                }
+                else
+                {
+                    switch (CheckJob(session, index, count))
+                    {
+                        case Reach.Broken:
                             return null;
-                        }
+                        case Reach.Restart:
+                            if (!StartJob(session, index))
+                            {
+                                return null;
+                            }
 
-                        break;
+                            break;
+                    }
                 }
             }
 
@@ -213,6 +282,11 @@ public sealed class LiveStreamService(
                     _sessions.Remove(session.Id);
                     expired.Add(session);
                     continue;
+                }
+
+                if (session.Source.CopyVideo)
+                {
+                    continue; // a copy job runs to the end and keeps every segment so the player can seek back
                 }
 
                 var job = session.Job;
@@ -301,9 +375,12 @@ public sealed class LiveStreamService(
         session.Job = null;
 
         var mode = session.Source.EncoderMode;
-        var useGpu = mode == VideoEncoderMode.Gpu || (mode == VideoEncoderMode.Auto && !_gpuBroken);
+        var useGpu = !session.Source.CopyVideo
+            && (mode == VideoEncoderMode.Gpu || (mode == VideoEncoderMode.Auto && !_gpuBroken));
         var folder = storage.Prepare(session.Id);
-        var arguments = LivePlan.BuildArguments(session.Source.FullPath, folder, startSegment, session.Source, useGpu);
+        var arguments = session.Source.CopyVideo
+            ? LivePlan.BuildRemuxArguments(session.Source.FullPath, folder, session.Source)
+            : LivePlan.BuildArguments(session.Source.FullPath, folder, startSegment, session.Source, useGpu);
         var process = starter.Start(session.Source.FfmpegBinDirectory, arguments);
         if (process is null)
         {
