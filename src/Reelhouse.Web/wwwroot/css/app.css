@@ -231,6 +231,24 @@ code {
   font-weight: 600;
 }
 
+.field.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.field.check input[type="checkbox"] {
+  min-height: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  accent-color: var(--rh-teal);
+}
+
+.field.check label {
+  font-weight: 500;
+}
+
 input {
   font: inherit;
   color: var(--rh-light);
