@@ -7,7 +7,12 @@ public enum MetadataKind
 }
 
 /// <summary>One possible match from a provider. ProviderId is the provider's own identifier.</summary>
-public sealed record MetadataCandidate(string ProviderId, string Title, int? Year);
+public sealed record MetadataCandidate(
+    string ProviderId,
+    string Title,
+    int? Year,
+    string? OriginalTitle = null,
+    string? Overview = null);
 
 /// <summary>Searches an optional online metadata provider. Implemented in Infrastructure.</summary>
 public interface IMetadataProvider

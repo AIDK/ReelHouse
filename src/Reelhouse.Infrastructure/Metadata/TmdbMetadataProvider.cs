@@ -133,7 +133,30 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
             return null;
         }
 
-        return new MetadataCandidate(providerId, title, ReadYear(root, dateField));
+        return new MetadataCandidate(
+            providerId,
+            title,
+            ReadYear(root, dateField),
+            ReadText(root, kind == MetadataKind.Movie ? "original_title" : "original_name"),
+            ReadText(root, "overview", MaxOverviewLength));
+    }
+
+    private const int MaxOverviewLength = 300;
+
+    private static string? ReadText(JsonElement item, string field, int maxLength = int.MaxValue)
+    {
+        if (!item.TryGetProperty(field, out var value) || value.ValueKind != JsonValueKind.String)
+        {
+            return null;
+        }
+
+        var text = value.GetString()?.Trim();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        return text.Length <= maxLength ? text : text[..maxLength].TrimEnd() + "...";
     }
 
     private static int? ReadYear(JsonElement item, string dateField) =>
@@ -166,6 +189,7 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
 
         var titleField = kind == MetadataKind.Movie ? "title" : "name";
         var dateField = kind == MetadataKind.Movie ? "release_date" : "first_air_date";
+        var originalField = kind == MetadataKind.Movie ? "original_title" : "original_name";
 
         foreach (var item in items.EnumerateArray())
         {
@@ -186,7 +210,12 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
                 continue;
             }
 
-            results.Add(new MetadataCandidate(id.GetInt64().ToString(CultureInfo.InvariantCulture), title, ReadYear(item, dateField)));
+            results.Add(new MetadataCandidate(
+                id.GetInt64().ToString(CultureInfo.InvariantCulture),
+                title,
+                ReadYear(item, dateField),
+                ReadText(item, originalField),
+                ReadText(item, "overview", MaxOverviewLength)));
         }
 
         return results;

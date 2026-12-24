@@ -110,10 +110,25 @@
                                             else
                                             {
                                                 <ul class="candidates">
-                                                    @foreach (var candidate in _candidates)
+                                                    @foreach (var ranked in _candidates)
                                                     {
+                                                        var candidate = ranked.Candidate;
                                                         <li>
-                                                            <span>@candidate.Title@(candidate.Year is int year ? $" ({year})" : "")</span>
+                                                            <div>
+                                                                <strong>@candidate.Title</strong>@(candidate.Year is int year ? $" ({year})" : "")
+                                                                @if (ranked.IsBestMatch)
+                                                                {
+                                                                    <span class="badge matched">Best match</span>
+                                                                }
+                                                                @if (candidate.OriginalTitle is not null && candidate.OriginalTitle != candidate.Title)
+                                                                {
+                                                                    <div class="muted">Original title: @candidate.OriginalTitle</div>
+                                                                }
+                                                                @if (candidate.Overview is not null)
+                                                                {
+                                                                    <p class="muted">@candidate.Overview</p>
+                                                                }
+                                                            </div>
                                                             <button type="button" class="primary" @onclick="() => ConfirmAsync(item, candidate)">Use this</button>
                                                         </li>
                                                     }
@@ -185,7 +200,7 @@
     private Panel _panel;
     private string _searchTitle = string.Empty;
     private string _searchYear = string.Empty;
-    private IReadOnlyList<MetadataCandidate>? _candidates;
+    private IReadOnlyList<RankedCandidate>? _candidates;
 
     private string _corrTitle = string.Empty;
     private string _corrYear = string.Empty;
@@ -215,8 +230,8 @@
         _error = null;
         _activeFileId = item.File.Id;
         _panel = Panel.Match;
-        _searchTitle = item.Title;
-        _searchYear = item.Year?.ToString() ?? string.Empty;
+        _searchTitle = item.ParsedTitle;
+        _searchYear = item.ParsedYear?.ToString() ?? string.Empty;
         _candidates = null;
     }
 
@@ -251,7 +266,7 @@
 
         try
         {
-            _candidates = (await MatchService.SearchAsync(_library!, _searchTitle, year, CancellationToken.None)).ToList();
+            _candidates = await MatchService.SearchAsync(_library!, _searchTitle, year, CancellationToken.None);
         }
         catch (MetadataProviderException ex)
         {

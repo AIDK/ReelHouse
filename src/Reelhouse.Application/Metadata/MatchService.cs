@@ -11,7 +11,9 @@ public sealed record LibraryItem(
     string Title,
     int? Year,
     MetadataMatch? Match,
-    bool Corrected);
+    bool Corrected,
+    string ParsedTitle,
+    int? ParsedYear);
 
 /// <summary>
 /// Match, correction and refresh rules for media files. Nothing is matched automatically: a match is
@@ -47,19 +49,32 @@ public sealed class MatchService(
 
             var title = correction?.Title ?? match?.Title ?? parsed.Title;
             var year = correction?.Year ?? match?.Year ?? parsed.Year;
-            rows.Add(new LibraryItem(file, title, year, match, correction is not null));
+            rows.Add(new LibraryItem(file, title, year, match, correction is not null, parsed.Title, parsed.Year));
         }
 
         return rows;
     }
 
-    /// <summary>Searches the provider. Throws MetadataProviderException with a message that is safe to show.</summary>
-    public Task<IReadOnlyList<MetadataCandidate>> SearchAsync(
+    /// <summary>
+    /// Searches the provider and ranks the answers against the title and year given. If a year was given and
+    /// nothing matched, it searches again without the year. Throws MetadataProviderException with a message
+    /// that is safe to show.
+    /// </summary>
+    public async Task<IReadOnlyList<RankedCandidate>> SearchAsync(
         MediaLibrary library,
         string title,
         int? year,
-        CancellationToken cancellationToken) =>
-        provider.SearchAsync(ToMetadataKind(library.Kind), title, year, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        var kind = ToMetadataKind(library.Kind);
+        var candidates = await provider.SearchAsync(kind, title, year, cancellationToken);
+        if (candidates.Count == 0 && year is not null)
+        {
+            candidates = await provider.SearchAsync(kind, title, null, cancellationToken);
+        }
+
+        return CandidateRanker.Rank(candidates, title, year);
+    }
 
     /// <summary>Stores the candidate the user picked as this file's match, replacing any earlier match.</summary>
     public async Task ConfirmAsync(MediaFile file, MediaLibrary library, MetadataCandidate candidate, CancellationToken cancellationToken)
