@@ -61,8 +61,8 @@ textarea:focus-visible,
 /* The page container and the page heading take focus on navigation only; they are not controls. */
 #main:focus,
 #main:focus-visible,
-h1:focus,
-h1:focus-visible {
+h1[tabindex]:focus,
+h1[tabindex]:focus-visible {
   outline: none;
 }
 
