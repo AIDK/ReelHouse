@@ -1,0 +1,92 @@
+@page "/shows/{MatchId:guid}"
+@using Reelhouse.Application.Catalog
+@using Microsoft.AspNetCore.Components.Authorization
+@using Reelhouse.Application.Security
+@inject ShowCatalogService Catalog
+
+<PageTitle>Show - Reelhouse</PageTitle>
+
+<section class="panel" aria-labelledby="show-title">
+    @if (_notFound)
+    {
+        <h1 id="show-title">Show not found</h1>
+        <p>This show is not in your library any more. <a href="/shows">Back to shows</a></p>
+    }
+    else if (_details is null)
+    {
+        <p role="status">Loading show...</p>
+    }
+    else
+    {
+        var show = _details.Show;
+        @if (show.HasBackdrop)
+        {
+            <img class="backdrop" src="/artwork/match/@(show.MatchId)/backdrop" alt="" loading="lazy" />
+        }
+
+        <h1 id="show-title">@show.Title@(show.Year is int year ? $" ({year})" : "")</h1>
+        <p><a href="/shows">Back to shows</a></p>
+
+        <div class="details">
+            @if (show.HasPoster)
+            {
+                <img class="poster" src="/artwork/match/@(show.MatchId)/poster" alt="Poster for @show.Title" width="200" height="300" />
+            }
+            @if (!string.IsNullOrWhiteSpace(show.Overview))
+            {
+                <p>@show.Overview</p>
+            }
+            <p class="muted">@(show.EpisodeCount == 1 ? "1 episode" : $"{show.EpisodeCount} episodes") in @(show.SeasonCount == 1 ? "1 season" : $"{show.SeasonCount} seasons"). Matched on @show.ConfirmedUtc.ToString("d MMMM yyyy") (UTC).</p>
+            <AuthorizeView Roles="@Roles.Administrator">
+                <p><a href="/admin/libraries/@show.LibraryId/shows">Manage this show's match</a></p>
+            </AuthorizeView>
+        </div>
+
+        @foreach (var season in _details.Seasons)
+        {
+            <section class="season" aria-labelledby="season-@(season.Number?.ToString() ?? "other")">
+                <h2 id="season-@(season.Number?.ToString() ?? "other")" class="section-title">@SeasonLabel(season.Number)</h2>
+                <ol class="episodes">
+                    @foreach (var episode in season.Episodes)
+                    {
+                        <li>
+                            <span class="episode-number">@EpisodeNumber(episode)</span>
+                            <span>@(string.IsNullOrWhiteSpace(episode.Title) ? "Episode" + (episode.Episode is int n ? " " + n : string.Empty) : episode.Title)</span>
+                        </li>
+                    }
+                </ol>
+            </section>
+        }
+    }
+</section>
+
+@code {
+    [Parameter]
+    public Guid MatchId { get; set; }
+
+    private ShowDetails? _details;
+    private bool _notFound;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _details = await Catalog.FindShowAsync(MatchId, CancellationToken.None);
+        _notFound = _details is null;
+    }
+
+    private static string SeasonLabel(int? number) => number switch
+    {
+        null => "Other episodes",
+        0 => "Specials",
+        _ => $"Season {number}",
+    };
+
+    private static string EpisodeNumber(Reelhouse.Application.Metadata.EpisodeEntry episode)
+    {
+        if (episode.Episode is not int number)
+        {
+            return "-";
+        }
+
+        return episode.EpisodeEnd is int end && end > number ? $"{number}-{end}" : number.ToString();
+    }
+}

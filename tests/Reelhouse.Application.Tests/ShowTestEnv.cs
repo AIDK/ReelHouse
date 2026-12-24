@@ -1,0 +1,174 @@
+using Reelhouse.Application.Artwork;
+using Reelhouse.Application.Catalog;
+using Reelhouse.Application.Metadata;
+using Reelhouse.Application.Tests.Artwork;
+using Reelhouse.Domain.Libraries;
+using Reelhouse.Domain.Metadata;
+using Reelhouse.Domain.Scanning;
+
+namespace Reelhouse.Application.Tests.Metadata;
+
+internal sealed class FakeClock(DateTime utc) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => new(utc, TimeSpan.Zero);
+}
+
+internal sealed class StubProvider : IMetadataProvider
+{
+    public IReadOnlyList<MetadataCandidate> Candidates { get; set; } = [];
+
+    public MetadataCandidate? Details { get; set; }
+
+    public int DetailsCalls { get; private set; }
+
+    public bool LastDetailsBypassedCache { get; private set; }
+
+    public MetadataKind? LastDetailsKind { get; private set; }
+
+    public MetadataKind? LastSearchKind { get; private set; }
+
+    public Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataKind kind, string title, int? year, CancellationToken cancellationToken)
+    {
+        LastSearchKind = kind;
+        return Task.FromResult(Candidates);
+    }
+
+    public Task<MetadataCandidate?> GetDetailsAsync(MetadataKind kind, string providerId, bool bypassCache, CancellationToken cancellationToken)
+    {
+        DetailsCalls++;
+        LastDetailsKind = kind;
+        LastDetailsBypassedCache = bypassCache;
+        return Task.FromResult(Details);
+    }
+}
+
+internal sealed class ShowEnv
+{
+    private readonly List<MediaFile> _files = [];
+
+    public StubProvider Provider { get; } = new();
+
+    public List<ShowMatch> ShowRows { get; } = [];
+
+    public List<MetadataOverride> CorrectionRows { get; } = [];
+
+    public List<ArtworkRecord> ArtRows => _art.Rows;
+
+    public ShowService Service { get; }
+
+    public ShowCatalogService Catalog { get; }
+
+    public List<MediaLibrary> LibraryRows { get; } = [];
+
+    public static readonly string Root = Path.Combine(Path.GetTempPath(), "reelhouse-tests", "shows");
+
+    public static readonly DateTime Now = new(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
+
+    private readonly FakeArtStore _art = new();
+
+    public ShowEnv()
+    {
+        var clock = new FakeClock(Now);
+        var artwork = new ArtworkService(new FakeImages(), new FakeThumbs(), new FakeFolder(), _art, clock);
+        var items = new FakeItems(_files);
+        var corrections = new FakeCorrections(CorrectionRows);
+        var matching = new MatchService(Provider, new EmptyMatches(), corrections, items, artwork, clock);
+        Service = new ShowService(Provider, matching, new FakeShows(ShowRows), corrections, items, artwork, clock);
+        Catalog = new ShowCatalogService(new FakeLibraries(LibraryRows), Service);
+    }
+
+    public MediaLibrary AddLibrary(string name = "Shows", LibraryKind kind = LibraryKind.TvShows)
+    {
+        var library = MediaLibrary.Create(Guid.NewGuid(), name, kind, Root, Now);
+        LibraryRows.Add(library);
+        return library;
+    }
+
+    public MediaFile AddFile(MediaLibrary library, params string[] parts)
+    {
+        var path = Path.Combine(new[] { library.RootPath }.Concat(parts).ToArray());
+        var file = MediaFile.Discover(Guid.NewGuid(), library.Id, path, 100, Now, Now);
+        _files.Add(file);
+        return file;
+    }
+}
+
+internal sealed class FakeItems(List<MediaFile> files) : IMediaItemStore
+{
+    public Task<IReadOnlyList<MediaFile>> ListAsync(Guid libraryId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<MediaFile>>(files.Where(f => f.LibraryId == libraryId && f.Status == FileStatus.Present).ToList());
+
+    public Task<MediaFile?> FindAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
+        Task.FromResult(files.FirstOrDefault(f => f.Id == mediaFileId));
+}
+
+internal sealed class EmptyMatches : IMetadataMatchStore
+{
+    public Task<MetadataMatch?> FindAsync(Guid mediaFileId, CancellationToken cancellationToken) => Task.FromResult<MetadataMatch?>(null);
+
+    public Task<IReadOnlyList<MetadataMatch>> ListAsync(Guid libraryId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<MetadataMatch>>([]);
+
+    public Task SaveAsync(MetadataMatch match, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task<bool> RemoveAsync(Guid mediaFileId, CancellationToken cancellationToken) => Task.FromResult(false);
+}
+
+internal sealed class FakeCorrections(List<MetadataOverride> rows) : IMetadataOverrideStore
+{
+    public Task<MetadataOverride?> FindAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
+        Task.FromResult(rows.FirstOrDefault(o => o.MediaFileId == mediaFileId));
+
+    public Task<IReadOnlyList<MetadataOverride>> ListAsync(Guid libraryId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<MetadataOverride>>(rows.ToList());
+
+    public Task SaveAsync(MetadataOverride metadataOverride, CancellationToken cancellationToken)
+    {
+        if (!rows.Contains(metadataOverride))
+        {
+            rows.Add(metadataOverride);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> RemoveAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
+        Task.FromResult(rows.RemoveAll(o => o.MediaFileId == mediaFileId) > 0);
+}
+
+internal sealed class FakeShows(List<ShowMatch> rows) : IShowMatchStore
+{
+    public Task<IReadOnlyList<ShowMatch>> ListAsync(Guid libraryId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ShowMatch>>(rows.Where(m => m.LibraryId == libraryId).ToList());
+
+    public Task<ShowMatch?> FindAsync(Guid libraryId, string showKey, CancellationToken cancellationToken) =>
+        Task.FromResult(rows.FirstOrDefault(m => m.LibraryId == libraryId && m.ShowKey == showKey));
+
+    public Task SaveAsync(ShowMatch match, CancellationToken cancellationToken)
+    {
+        if (!rows.Contains(match))
+        {
+            rows.Add(match);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> RemoveAsync(Guid showMatchId, CancellationToken cancellationToken) =>
+        Task.FromResult(rows.RemoveAll(m => m.Id == showMatchId) > 0);
+}
+
+internal sealed class FakeLibraries(List<MediaLibrary> rows) : Reelhouse.Application.Libraries.ILibraryRepository
+{
+    public Task<IReadOnlyList<MediaLibrary>> ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<MediaLibrary>>(rows.ToList());
+
+    public Task AddAsync(MediaLibrary library, CancellationToken cancellationToken)
+    {
+        rows.Add(library);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> RemoveAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(rows.RemoveAll(l => l.Id == id) > 0);
+}

@@ -1,0 +1,58 @@
+@page "/shows"
+@using Reelhouse.Application.Catalog
+@inject ShowCatalogService Catalog
+
+<PageTitle>Shows - Reelhouse</PageTitle>
+
+<section class="browse browse-grid" aria-labelledby="shows-title">
+    <h1 id="shows-title" class="browse-title">Shows</h1>
+
+    @if (_page is null)
+    {
+        <p role="status">Loading shows...</p>
+    }
+    else if (_page.TotalCount == 0)
+    {
+        <p>No matched shows yet. Match shows on a TV library's Shows page.</p>
+    }
+    else
+    {
+        <p class="muted">@_page.TotalCount shows. Page @_page.Page of @_page.PageCount.</p>
+
+        <ul class="poster-grid">
+            @foreach (var show in _page.Items)
+            {
+                <li>
+                    <ShowCard Item="show" Href="@($"/shows/{show.MatchId}")" />
+                </li>
+            }
+        </ul>
+
+        <nav class="pager" aria-label="Pages">
+            @if (_page.Page > 1)
+            {
+                <a href="/shows?page=@(_page.Page - 1)">Previous</a>
+            }
+            else
+            {
+                <span></span>
+            }
+            @if (_page.Page < _page.PageCount)
+            {
+                <a href="/shows?page=@(_page.Page + 1)">Next</a>
+            }
+        </nav>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery]
+    public int? Page { get; set; }
+
+    private ShowPage? _page;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _page = await Catalog.ListShowsAsync(Page ?? 1, CancellationToken.None);
+    }
+}

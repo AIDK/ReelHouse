@@ -70,7 +70,7 @@ public sealed class CatalogQueryTests : IAsyncLifetime
     [Fact]
     public async Task FindMovie_ReturnsTheTitle_OrNull()
     {
-        var id = AddMatchedMovie("Quiet Stone", 2015, MediaKind.Movie, Now, poster: false, backdrop: false);
+        var id = AddMatchedMovie("Quiet Stone", 2015, MediaKind.Movie, Now, poster: false, backdrop: false, overview: "A short story.");
         await _db.SaveChangesAsync();
         var store = new EfCatalogStore(_db);
 
@@ -78,16 +78,17 @@ public sealed class CatalogQueryTests : IAsyncLifetime
 
         Assert.NotNull(found);
         Assert.Equal("Quiet Stone", found!.Title);
+        Assert.Equal("A short story.", found.Overview);
         Assert.Equal(_library, found.LibraryId);
         Assert.Null(await store.FindMovieAsync(Guid.NewGuid(), CancellationToken.None));
     }
 
     /// <summary>Adds a file and its confirmed match. Returns the match id.</summary>
-    private Guid AddMatchedMovie(string title, int year, MediaKind kind, DateTime confirmed, bool poster, bool backdrop, bool present = true)
+    private Guid AddMatchedMovie(string title, int year, MediaKind kind, DateTime confirmed, bool poster, bool backdrop, bool present = true, string? overview = null)
     {
         var file = AddFile($"{title} ({year}).mkv", present);
         var matchId = Guid.NewGuid();
-        _db.MetadataMatches.Add(MetadataMatch.Create(matchId, file.Id, "tmdb", "100", kind, title, year, confirmed));
+        _db.MetadataMatches.Add(MetadataMatch.Create(matchId, file.Id, "tmdb", "100", kind, title, year, confirmed, overview));
         if (poster)
         {
             _db.ArtworkRecords.Add(ArtworkRecord.Create(Guid.NewGuid(), matchId, ArtworkKind.Poster, Guid.NewGuid().ToString("N") + ".jpg", new string('a', 64), Now));

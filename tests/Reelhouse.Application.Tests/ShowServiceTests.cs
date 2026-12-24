@@ -16,7 +16,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task ListShows_GroupsEpisodeFilesByShow_InTitleOrder()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
         env.AddFile(library, "Harbor Show", "Season 1", "Harbor Show - S01E01 - Pilot.mkv");
         env.AddFile(library, "Harbor Show", "Season 1", "Harbor Show - S01E02 - Tide.mkv");
@@ -36,7 +36,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task ListShows_IgnoresMissingFiles()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
         env.AddFile(library, "Harbor Show - S01E01.mkv");
         env.AddFile(library, "Harbor Show - S01E02.mkv").MarkMissing();
@@ -49,7 +49,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task ListShows_SpellingsOfTheSameTitleShareOneGroup()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
         env.AddFile(library, "Harbor Show - S01E01.mkv");
         env.AddFile(library, "harbor.show.S01E02.mkv");
@@ -62,7 +62,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task ListShows_ACorrectionMovesAFileToAnotherShow()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
         env.AddFile(library, "Harbor Show - S01E01.mkv");
         var odd = env.AddFile(library, "Strange Name - S01E02.mkv");
@@ -75,9 +75,41 @@ public sealed class ShowServiceTests
     }
 
     [Fact]
+    public async Task ListEpisodes_ReturnsOneShowsFiles_InSeasonAndEpisodeOrder()
+    {
+        var env = new ShowEnv();
+        var library = env.AddLibrary();
+        env.AddFile(library, "Harbor Show - S02E01 - Return.mkv");
+        env.AddFile(library, "Harbor Show - S01E02 - Tide.mkv");
+        env.AddFile(library, "Harbor Show - S01E01 - Pilot.mkv");
+        env.AddFile(library, "Copper Field - S01E01.mkv");
+        var key = ShowMatch.NormalizeKey("Harbor Show");
+
+        var episodes = await env.Service.ListEpisodesAsync(library, key, CancellationToken.None);
+
+        Assert.Equal(new (int?, int?)[] { (1, 1), (1, 2), (2, 1) }, episodes.Select(e => (e.Season, e.Episode)).ToArray());
+        Assert.Equal("Pilot", episodes[0].Title, ignoreCase: true);
+    }
+
+    [Fact]
+    public async Task ListShows_FlagsAShowThatHasABackdrop()
+    {
+        var env = new ShowEnv();
+        var library = env.AddLibrary();
+        env.AddFile(library, "Harbor Show - S01E01.mkv");
+        var key = (await env.Service.ListShowsAsync(library, CancellationToken.None)).Single().ShowKey;
+
+        await env.Service.ConfirmAsync(library, key, new MetadataCandidate("1", "Title", 2001, BackdropPath: "/backdrop1.jpg"), CancellationToken.None);
+
+        var show = Assert.Single(await env.Service.ListShowsAsync(library, CancellationToken.None));
+        Assert.True(show.HasBackdrop);
+        Assert.False(show.HasPoster);
+    }
+
+    [Fact]
     public async Task Confirm_StoresOneMatchForTheWholeShow_WithItsOverview()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
         env.AddFile(library, "Harbor Show - S01E01.mkv");
         env.AddFile(library, "Harbor Show - S01E02.mkv");
@@ -96,7 +128,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task Confirm_TwiceReplacesTheMatch()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
         env.AddFile(library, "Harbor Show - S01E01.mkv");
         var key = (await env.Service.ListShowsAsync(library, CancellationToken.None)).Single().ShowKey;
@@ -112,7 +144,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task Confirm_InAMovieLibrary_IsRefused()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var movies = MediaLibrary.Create(Guid.NewGuid(), "Movies", LibraryKind.Movies, Root, Now);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -122,7 +154,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task Confirm_FetchesArtworkForTheShowMatch()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
         env.AddFile(library, "Harbor Show - S01E01.mkv");
         var key = (await env.Service.ListShowsAsync(library, CancellationToken.None)).Single().ShowKey;
@@ -137,7 +169,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task Refresh_BypassesTheCache_AndUpdatesTheOverview()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
         env.AddFile(library, "Harbor Show - S01E01.mkv");
         var key = (await env.Service.ListShowsAsync(library, CancellationToken.None)).Single().ShowKey;
@@ -157,7 +189,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task Refresh_WithoutAMatch_ReturnsFalse_AndNeverCallsTheProvider()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
 
         var result = await env.Service.RefreshAsync(library, "harbor show", CancellationToken.None);
@@ -169,7 +201,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task Refresh_WhenTheProviderDropsTheShow_KeepsTheMatch()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
         env.AddFile(library, "Harbor Show - S01E01.mkv");
         var key = (await env.Service.ListShowsAsync(library, CancellationToken.None)).Single().ShowKey;
@@ -184,7 +216,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task Unmatch_RemovesTheMatchAndItsArtwork()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
         env.AddFile(library, "Harbor Show - S01E01.mkv");
         var key = (await env.Service.ListShowsAsync(library, CancellationToken.None)).Single().ShowKey;
@@ -200,7 +232,7 @@ public sealed class ShowServiceTests
     [Fact]
     public async Task Search_UsesTheTvKind_AndRanksTheAnswers()
     {
-        var env = new Env();
+        var env = new ShowEnv();
         var library = env.AddLibrary();
         env.Provider.Candidates = [new MetadataCandidate("77", "Harbor Show", 2018), new MetadataCandidate("78", "Other", 2000)];
 
@@ -209,142 +241,5 @@ public sealed class ShowServiceTests
         Assert.Equal(MetadataKind.TvShow, env.Provider.LastSearchKind);
         Assert.Equal("77", ranked[0].Candidate.ProviderId);
         Assert.True(ranked[0].IsBestMatch);
-    }
-
-    private sealed class FakeClock(DateTime utc) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(utc, TimeSpan.Zero);
-    }
-
-    private sealed class StubProvider : IMetadataProvider
-    {
-        public IReadOnlyList<MetadataCandidate> Candidates { get; set; } = [];
-
-        public MetadataCandidate? Details { get; set; }
-
-        public int DetailsCalls { get; private set; }
-
-        public bool LastDetailsBypassedCache { get; private set; }
-
-        public MetadataKind? LastDetailsKind { get; private set; }
-
-        public MetadataKind? LastSearchKind { get; private set; }
-
-        public Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataKind kind, string title, int? year, CancellationToken cancellationToken)
-        {
-            LastSearchKind = kind;
-            return Task.FromResult(Candidates);
-        }
-
-        public Task<MetadataCandidate?> GetDetailsAsync(MetadataKind kind, string providerId, bool bypassCache, CancellationToken cancellationToken)
-        {
-            DetailsCalls++;
-            LastDetailsKind = kind;
-            LastDetailsBypassedCache = bypassCache;
-            return Task.FromResult(Details);
-        }
-    }
-
-    private sealed class Env
-    {
-        private readonly List<MediaFile> _files = [];
-
-        public StubProvider Provider { get; } = new();
-
-        public List<ShowMatch> ShowRows { get; } = [];
-
-        public List<MetadataOverride> CorrectionRows { get; } = [];
-
-        public List<ArtworkRecord> ArtRows => _art.Rows;
-
-        public ShowService Service { get; }
-
-        private readonly FakeArtStore _art = new();
-
-        public Env()
-        {
-            var clock = new FakeClock(Now);
-            var artwork = new ArtworkService(new FakeImages(), new FakeThumbs(), new FakeFolder(), _art, clock);
-            var items = new FakeItems(_files);
-            var corrections = new FakeCorrections(CorrectionRows);
-            var matching = new MatchService(Provider, new EmptyMatches(), corrections, items, artwork, clock);
-            Service = new ShowService(Provider, matching, new FakeShows(ShowRows), corrections, items, artwork, clock);
-        }
-
-        public MediaLibrary AddLibrary() =>
-            MediaLibrary.Create(Guid.NewGuid(), "Shows", LibraryKind.TvShows, Root, Now);
-
-        public MediaFile AddFile(MediaLibrary library, params string[] parts)
-        {
-            var path = Path.Combine(new[] { library.RootPath }.Concat(parts).ToArray());
-            var file = MediaFile.Discover(Guid.NewGuid(), library.Id, path, 100, Now, Now);
-            _files.Add(file);
-            return file;
-        }
-    }
-
-    private sealed class FakeItems(List<MediaFile> files) : IMediaItemStore
-    {
-        public Task<IReadOnlyList<MediaFile>> ListAsync(Guid libraryId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<MediaFile>>(files.Where(f => f.LibraryId == libraryId && f.Status == FileStatus.Present).ToList());
-
-        public Task<MediaFile?> FindAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
-            Task.FromResult(files.FirstOrDefault(f => f.Id == mediaFileId));
-    }
-
-    private sealed class EmptyMatches : IMetadataMatchStore
-    {
-        public Task<MetadataMatch?> FindAsync(Guid mediaFileId, CancellationToken cancellationToken) => Task.FromResult<MetadataMatch?>(null);
-
-        public Task<IReadOnlyList<MetadataMatch>> ListAsync(Guid libraryId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<MetadataMatch>>([]);
-
-        public Task SaveAsync(MetadataMatch match, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public Task<bool> RemoveAsync(Guid mediaFileId, CancellationToken cancellationToken) => Task.FromResult(false);
-    }
-
-    private sealed class FakeCorrections(List<MetadataOverride> rows) : IMetadataOverrideStore
-    {
-        public Task<MetadataOverride?> FindAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
-            Task.FromResult(rows.FirstOrDefault(o => o.MediaFileId == mediaFileId));
-
-        public Task<IReadOnlyList<MetadataOverride>> ListAsync(Guid libraryId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<MetadataOverride>>(rows.ToList());
-
-        public Task SaveAsync(MetadataOverride metadataOverride, CancellationToken cancellationToken)
-        {
-            if (!rows.Contains(metadataOverride))
-            {
-                rows.Add(metadataOverride);
-            }
-
-            return Task.CompletedTask;
-        }
-
-        public Task<bool> RemoveAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
-            Task.FromResult(rows.RemoveAll(o => o.MediaFileId == mediaFileId) > 0);
-    }
-
-    private sealed class FakeShows(List<ShowMatch> rows) : IShowMatchStore
-    {
-        public Task<IReadOnlyList<ShowMatch>> ListAsync(Guid libraryId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<ShowMatch>>(rows.Where(m => m.LibraryId == libraryId).ToList());
-
-        public Task<ShowMatch?> FindAsync(Guid libraryId, string showKey, CancellationToken cancellationToken) =>
-            Task.FromResult(rows.FirstOrDefault(m => m.LibraryId == libraryId && m.ShowKey == showKey));
-
-        public Task SaveAsync(ShowMatch match, CancellationToken cancellationToken)
-        {
-            if (!rows.Contains(match))
-            {
-                rows.Add(match);
-            }
-
-            return Task.CompletedTask;
-        }
-
-        public Task<bool> RemoveAsync(Guid showMatchId, CancellationToken cancellationToken) =>
-            Task.FromResult(rows.RemoveAll(m => m.Id == showMatchId) > 0);
     }
 }

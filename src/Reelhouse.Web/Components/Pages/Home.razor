@@ -3,59 +3,92 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using Reelhouse.Application.Security
 @inject CatalogService Catalog
+@inject ShowCatalogService ShowCatalog
 
 <PageTitle>Reelhouse</PageTitle>
 
 <div class="browse">
-@if (_dashboard is null)
+@if (_dashboard is null || _recentShows is null)
 {
     <section class="panel" aria-labelledby="home-title">
         <h1 id="home-title">Welcome to Reelhouse</h1>
         <p role="status">Loading your library...</p>
     </section>
 }
-else if (_dashboard.RecentlyAdded.Count == 0)
+else if (_dashboard.RecentlyAdded.Count == 0 && _recentShows.Count == 0)
 {
     <section class="panel" aria-labelledby="home-title">
         <h1 id="home-title">Welcome to Reelhouse</h1>
-        <p>Your movies will appear here once they are matched. <a href="/admin/libraries">Manage libraries</a></p>
+        <p>Your movies and shows will appear here once they are matched. <a href="/admin/libraries">Manage libraries</a></p>
     </section>
 }
 else
 {
-    var featured = _dashboard.RecentlyAdded.FirstOrDefault(t => t.HasBackdrop) ?? _dashboard.RecentlyAdded[0];
-    var rest = _dashboard.RecentlyAdded.Where(t => t.MatchId != featured.MatchId).ToList();
+    var hasMovies = _dashboard.RecentlyAdded.Count > 0;
+    var featured = hasMovies ? (_dashboard.RecentlyAdded.FirstOrDefault(t => t.HasBackdrop) ?? _dashboard.RecentlyAdded[0]) : null;
+    var rest = featured is null
+        ? new List<CatalogTitle>()
+        : _dashboard.RecentlyAdded.Where(t => t.MatchId != featured.MatchId).ToList();
 
-    <section class="hero" aria-labelledby="home-title">
-        @if (featured.HasBackdrop)
-        {
-            <img src="/artwork/match/@(featured.MatchId)/backdrop" alt="" />
-        }
-        <div class="hero-copy">
-            <div>
-                <p class="hero-kicker">Recently added</p>
-                <h1 id="home-title">@featured.Title@(featured.Year is int year ? $" ({year})" : "")</h1>
-                <p><a class="btn-link" href="/movies/@featured.MatchId">View details</a></p>
-            </div>
-        </div>
-    </section>
-
-    <div class="browse-rows">
-    <div class="row-head">
-        <h2 class="section-title">Recently added</h2>
-        <a class="section-link" href="/movies">All movies</a>
-    </div>
-    @if (rest.Count > 0)
+    @if (featured is not null)
     {
-        <ul class="poster-row" aria-label="Recently added titles">
-            @foreach (var title in rest)
+        <section class="hero" aria-labelledby="home-title">
+            @if (featured.HasBackdrop)
+            {
+                <img src="/artwork/match/@(featured.MatchId)/backdrop" alt="" />
+            }
+            <div class="hero-copy">
+                <div>
+                    <p class="hero-kicker">Recently added</p>
+                    <h1 id="home-title">@featured.Title@(featured.Year is int year ? $" ({year})" : "")</h1>
+                    <p><a class="btn-link" href="/movies/@featured.MatchId">View details</a></p>
+                </div>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="browse-grid browse-intro" aria-labelledby="home-title">
+            <h1 id="home-title" class="browse-title">Welcome to Reelhouse</h1>
+        </section>
+    }
+
+    <div class="browse-rows@(featured is null ? " browse-rows-flat" : string.Empty)">
+    @if (hasMovies)
+    {
+        <div class="row-head">
+            <h2 class="section-title">Recently added</h2>
+            <a class="section-link" href="/movies">All movies</a>
+        </div>
+        @if (rest.Count > 0)
+        {
+            <ul class="poster-row" aria-label="Recently added movies">
+                @foreach (var title in rest)
+                {
+                    <li>
+                        <PosterCard Item="title" Href="@($"/movies/{title.MatchId}")" />
+                    </li>
+                }
+            </ul>
+        }
+    }
+
+    @if (_recentShows.Count > 0)
+    {
+        <div class="row-head">
+            <h2 class="section-title">Shows</h2>
+            <a class="section-link" href="/shows">All shows</a>
+        </div>
+        <ul class="poster-row" aria-label="Recently matched shows">
+            @foreach (var show in _recentShows)
             {
                 <li>
-                    <PosterCard Item="title" Href="@($"/movies/{title.MatchId}")" />
+                    <ShowCard Item="show" Href="@($"/shows/{show.MatchId}")" />
                 </li>
             }
         </ul>
     }
+
     <AuthorizeView Roles="@Roles.Administrator">
         @if (_dashboard.UnmatchedFiles > 0)
         {
@@ -75,6 +108,7 @@ else
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private Dashboard? _dashboard;
+    private IReadOnlyList<ShowTitle>? _recentShows;
 
     protected override async Task OnInitializedAsync()
     {
@@ -85,5 +119,6 @@ else
         }
 
         _dashboard = await Catalog.GetDashboardAsync(isAdmin, CancellationToken.None);
+        _recentShows = await ShowCatalog.RecentShowsAsync(ShowCatalogService.RecentCount, CancellationToken.None);
     }
 }

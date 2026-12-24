@@ -81,6 +81,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ArtworkService>();
         services.AddScoped<ICatalogStore, Catalog.EfCatalogStore>();
         services.AddScoped<CatalogService>();
+        services.AddScoped<ShowCatalogService>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<ReelhouseDbContext>("database");
