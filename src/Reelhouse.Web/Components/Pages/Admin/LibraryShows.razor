@@ -44,7 +44,7 @@
         else
         {
             <div class="table-wrap">
-            <table class="data items">
+            <table class="data items shows">
                 <caption class="visually-hidden">Shows found in this library</caption>
                 <thead>
                     <tr>
@@ -61,11 +61,17 @@
                     {
                         <tr>
                             <td>
-                                @if (show.HasPoster)
-                                {
-                                    <img class="poster" src="/artwork/match/@(show.Match!.Id)/poster" alt="" width="45" height="68" loading="lazy" />
-                                }
-                                @(show.Match?.Title ?? show.Title)
+                                <div class="thumb-cell">
+                                    @if (show.HasPoster)
+                                    {
+                                        <img class="poster thumb thumb-sm" src="/artwork/match/@(show.Match!.Id)/poster" alt="" width="45" height="68" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="thumb thumb-sm" aria-hidden="true"></span>
+                                    }
+                                    <span>@(show.Match?.Title ?? show.Title)</span>
+                                </div>
                             </td>
                             <td>@((show.Match?.Year ?? show.Year)?.ToString() ?? "-")</td>
                             <td>@show.EpisodeCount</td>
@@ -123,7 +129,11 @@
                                                         <li>
                                                             @if (candidate.PosterPath is not null)
                                                             {
-                                                                <img class="poster" src="/admin/artwork/candidate?path=@Uri.EscapeDataString(candidate.PosterPath)" alt="" width="60" height="90" loading="lazy" />
+                                                                <img class="poster thumb thumb-md" src="/admin/artwork/candidate?path=@Uri.EscapeDataString(candidate.PosterPath)" alt="" width="60" height="90" loading="lazy" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <span class="thumb thumb-md" aria-hidden="true"></span>
                                                             }
                                                             <div>
                                                                 <strong>@candidate.Title</strong>@(candidate.Year is int year ? $" ({year})" : "")

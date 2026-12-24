@@ -348,22 +348,74 @@ table.data code {
 table.data td.actions {
   display: table-cell;
   white-space: nowrap;
+  text-align: right;
 }
 
-table.data td.actions > button {
-  margin: 0 0.5rem 0.25rem 0;
+/* Actions form one tidy group at the right edge, with the same gap between every control. */
+table.data td.actions > button,
+table.data td.actions > a {
+  margin: 0 0 0 0.5rem;
+  vertical-align: middle;
 }
 
 table.data td.actions > a {
-  margin-right: 0.75rem;
+  margin-left: 0.9rem;
+}
+
+/* The show and file cells keep a thumbnail and its name side by side, centred on the same line. */
+.thumb-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.thumb-cell > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.thumb {
+  flex: 0 0 auto;
+  border-radius: 6px;
+  background: var(--rh-deep-navy);
+}
+
+.thumb-sm {
+  width: 45px;
+  height: 68px;
+}
+
+.thumb-md {
+  width: 60px;
+  height: 90px;
+}
+
+table.data.shows th:nth-child(2),
+table.data.shows td:nth-child(2) {
+  width: 5.5rem;
+}
+
+table.data.shows th:nth-child(3),
+table.data.shows td:nth-child(3),
+table.data.shows th:nth-child(4),
+table.data.shows td:nth-child(4) {
+  width: 6.5rem;
+}
+
+table.data.shows th:nth-child(5),
+table.data.shows td:nth-child(5) {
+  width: 9rem;
 }
 
 /* Status badges and the match and correction panels on the items page. */
 .badge {
   display: inline-block;
+  white-space: nowrap;
+  line-height: 1.4;
   font-size: 0.8rem;
   font-weight: 700;
-  padding: 0.15rem 0.5rem;
+  padding: 0.15rem 0.6rem;
   margin-right: 0.35rem;
   border-radius: 999px;
   border: 1px solid var(--rh-line);
@@ -391,8 +443,7 @@ img.poster {
 }
 
 td img.poster {
-  float: left;
-  margin-right: 0.75rem;
+  margin: 0;
 }
 
 /* Poster grids and title pages: Movies, dashboard and details. */
@@ -711,12 +762,26 @@ img.backdrop {
 }
 
 .candidates li {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem;
-  padding: 0.4rem 0;
+  padding: 0.6rem 0;
+  text-align: left;
   border-bottom: 1px solid var(--rh-line-soft);
+}
+
+.candidates li > button {
+  min-width: 7rem;
+  white-space: nowrap;
+}
+
+.candidates li p {
+  margin: 0.25rem 0 0;
+}
+
+.candidates li img.poster {
+  margin: 0;
 }
 
 .actions {
