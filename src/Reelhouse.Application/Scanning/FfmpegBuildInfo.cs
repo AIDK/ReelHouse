@@ -20,7 +20,8 @@ public sealed record FfmpegBuildInfo(string Version, bool IsGpl, bool IsNonfree)
             return null;
         }
 
-        var version = first.Length > VersionPrefix.Length ? first[VersionPrefix.Length..].Trim() : "unknown";
+        var rest = first.Length > VersionPrefix.Length ? first[VersionPrefix.Length..].Trim() : string.Empty;
+        var version = rest.Length > 0 ? rest.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0] : "unknown";
         var configuration = lines
             .Select(line => line.Trim())
             .FirstOrDefault(line => line.StartsWith("configuration:", StringComparison.OrdinalIgnoreCase))
