@@ -1,28 +1,40 @@
 # Reelhouse
 
-A self-hosted personal media library for movies and TV shows.
+A self-hosted personal media library for movies and TV shows, for your home network.
 
 ## Status
-Project setup / Milestone 0. No production features should be assumed to exist yet.
+Milestone 1 (foundation): a branded, empty shell with a database, health endpoint and tests. No media features exist yet.
 
-## Principles
-- Local-first and LAN-first.
-- Direct Play before transcoding.
-- Free/open-source-first.
-- Optional metadata providers.
-- Modular monolith, not microservices.
-- Performance, security and maintainability.
+## Requirements
+- Windows 11 (the target host).
+- .NET 10 SDK. `global.json` pins the 10.0 feature band and rolls forward to the latest patch.
+- Optional: FFmpeg and FFprobe, user-installed, needed from Milestone 3. See `docs/FFMPEG_SETUP.md`.
+
+## Build and test
+From the repository root:
+
+    dotnet build Reelhouse.sln --no-incremental
+    dotnet test Reelhouse.sln --no-build
+
+Tests use temporary folders and never touch real media or your real data.
+
+## Run
+    dotnet run --project src/Reelhouse.Web
+
+Then open http://127.0.0.1:7420 in a browser on the same PC.
+
+- The server listens only on `127.0.0.1` port `7420` by default. Port 7420 is a dedicated default so it does not clash with common development ports (80, 443, 5000, 5001, 8080). Change it in `src/Reelhouse.Web/appsettings.json`, or override with `Reelhouse__Port`.
+- Health check: http://127.0.0.1:7420/health returns `Healthy` when the database is reachable.
+- Data (database `reelhouse.db`) is stored in `%LOCALAPPDATA%\Reelhouse` unless `Reelhouse:DataFolder` is set. The data folder must never be a media folder.
+
+## Local network access
+Reelhouse is LAN-first, but the default is loopback only. To open it to other devices on your home network, set `Reelhouse:BindAddress` to your PC's LAN IP address, and add that address or machine name to `AllowedHosts`. Logins over plain HTTP are visible to other devices on the same network. See `docs/decisions/0003-local-accounts-lan-http.md`. Do not forward ports or expose Reelhouse to the internet.
+
+## Configuration
+See `docs/CONFIGURATION.md`.
 
 ## Documentation
-- `docs/PROJECT_BRIEF.md`
-- `docs/ARCHITECTURE.md`
-- `docs/TECH_STACK.md`
-- `docs/DEVELOPMENT_ROADMAP.md`
-- `docs/CODING_STANDARDS.md`
-- `docs/LICENSING_POLICY.md`
-
-## Branding
-See `branding/` for the Reelhouse identity assets and guidelines.
-
-## Getting started
-Read `MASTER_PROMPT.md` and all documentation before asking Claude Code to begin. Start with Milestone 0 and do not skip ahead.
+- `MASTER_PROMPT.md` and `docs/`: project brief, architecture, roadmap, and standards.
+- `docs/decisions/`: architecture decision records.
+- `THIRD_PARTY_NOTICES.md`: dependencies and licences.
+- `branding/`: logo, icon, palette, and guidelines.
