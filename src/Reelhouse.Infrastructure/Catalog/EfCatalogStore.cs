@@ -10,7 +10,7 @@ namespace Reelhouse.Infrastructure.Catalog;
 /// Movie titles: confirmed matches whose file is still present. Each query filters and orders on the entity
 /// columns first, and only then projects, so EF can translate it to SQLite.
 /// </summary>
-internal sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
+public sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
 {
     private sealed record MovieRow(
         Guid MatchId,
