@@ -23,6 +23,8 @@ public sealed class ReelhouseDbContext(DbContextOptions<ReelhouseDbContext> opti
 
     public DbSet<MetadataMatch> MetadataMatches => Set<MetadataMatch>();
 
+    public DbSet<ArtworkRecord> ArtworkRecords => Set<ArtworkRecord>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

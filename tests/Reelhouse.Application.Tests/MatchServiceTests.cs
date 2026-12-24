@@ -1,4 +1,6 @@
+using Reelhouse.Application.Artwork;
 using Reelhouse.Application.Libraries;
+using Reelhouse.Application.Tests.Artwork;
 using Reelhouse.Application.Metadata;
 using Reelhouse.Domain.Libraries;
 using Reelhouse.Domain.Metadata;
@@ -87,7 +89,7 @@ public sealed class MatchServiceTests
 
         var refreshed = await env.Service.RefreshAsync(file, library, CancellationToken.None);
 
-        Assert.True(refreshed);
+        Assert.True(refreshed.Changed);
         Assert.True(env.Provider.LastDetailsBypassedCache);
         Assert.Equal("New Title", (await env.Matches.FindAsync(file.Id, CancellationToken.None))!.Title);
     }
@@ -99,7 +101,7 @@ public sealed class MatchServiceTests
         var library = env.AddLibrary();
         var file = env.AddFile(library, "Harbor Lights (2019).mkv");
 
-        Assert.False(await env.Service.RefreshAsync(file, library, CancellationToken.None));
+        Assert.False((await env.Service.RefreshAsync(file, library, CancellationToken.None)).Changed);
         Assert.Equal(0, env.Provider.DetailsCalls);
     }
 
@@ -192,7 +194,9 @@ public sealed class MatchServiceTests
         {
             Matches = new FakeMatches(MatchRows, _files);
             Corrections = new FakeCorrections(CorrectionRows, _files);
-            Service = new MatchService(Provider, Matches, Corrections, new FakeItems(_files), new FakeClock(Now));
+            var clock = new FakeClock(Now);
+            var artwork = new ArtworkService(new FakeImages(), new FakeThumbs(), new FakeFolder(), new FakeArtStore(), clock);
+            Service = new MatchService(Provider, Matches, Corrections, new FakeItems(_files), artwork, clock);
         }
 
         public MediaLibrary AddLibrary() =>

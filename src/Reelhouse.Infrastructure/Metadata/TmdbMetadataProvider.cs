@@ -138,7 +138,9 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
             title,
             ReadYear(root, dateField),
             ReadText(root, kind == MetadataKind.Movie ? "original_title" : "original_name"),
-            ReadText(root, "overview", MaxOverviewLength));
+            ReadText(root, "overview", MaxOverviewLength),
+            ReadText(root, "poster_path"),
+            ReadText(root, "backdrop_path"));
     }
 
     private const int MaxOverviewLength = 300;
@@ -215,7 +217,9 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
                 title,
                 ReadYear(item, dateField),
                 ReadText(item, originalField),
-                ReadText(item, "overview", MaxOverviewLength)));
+                ReadText(item, "overview", MaxOverviewLength),
+                ReadText(item, "poster_path"),
+                ReadText(item, "backdrop_path")));
         }
 
         return results;

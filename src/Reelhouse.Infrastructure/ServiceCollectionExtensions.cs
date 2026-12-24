@@ -3,10 +3,12 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Reelhouse.Application.Configuration;
+using Reelhouse.Application.Artwork;
 using Reelhouse.Application.Libraries;
 using Reelhouse.Application.Metadata;
 using Reelhouse.Application.Scanning;
 using Reelhouse.Application.Security;
+using Reelhouse.Infrastructure.Artwork;
 using Reelhouse.Infrastructure.Libraries;
 using Reelhouse.Infrastructure.Metadata;
 using Reelhouse.Infrastructure.Persistence;
@@ -68,6 +70,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IMetadataMatchStore, EfMetadataMatchStore>();
         services.AddScoped<IMediaItemStore, EfMediaItemStore>();
         services.AddScoped<MatchService>();
+        services.AddScoped<IArtworkStore, EfArtworkStore>();
+        services.AddSingleton<IArtworkFolder, ArtworkFolder>();
+        services.AddSingleton<IThumbnailMaker, SystemDrawingThumbnailMaker>();
+        services.AddHttpClient<IImageSource, TmdbImageSource>(client => client.BaseAddress = new Uri("https://image.tmdb.org/"))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+        services.AddScoped<ArtworkService>();
 
         services.AddHealthChecks()
             .AddDbContextCheck<ReelhouseDbContext>("database");
