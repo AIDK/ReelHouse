@@ -604,6 +604,52 @@ body:has(.browse) .site-header {
   margin: 0 0 0.9rem;
 }
 
+.row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Quiet section links: muted, no default teal underline. */
+.section-link {
+  color: var(--rh-muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.section-link:hover {
+  color: var(--rh-light);
+  text-decoration: underline;
+}
+
+.footer-link {
+  margin: 2rem 0 0;
+  font-size: 0.85rem;
+}
+
+.footer-link a {
+  color: var(--rh-muted);
+  text-decoration: none;
+}
+
+.footer-link a:hover {
+  color: var(--rh-light);
+  text-decoration: underline;
+}
+
+.pager a {
+  color: var(--rh-light);
+  text-decoration: none;
+  border: 1px solid var(--rh-line);
+  border-radius: 4px;
+  padding: 0.4rem 0.9rem;
+}
+
+.pager a:hover {
+  border-color: var(--rh-light);
+}
+
 img.backdrop {
   width: 100%;
   height: auto;
