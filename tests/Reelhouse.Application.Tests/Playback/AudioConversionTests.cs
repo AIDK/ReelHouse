@@ -51,6 +51,13 @@ public sealed class ConversionRulesTests
     }
 
     [Fact]
+    public void Estimate_AddsTheAudioTrackToTheSourceSize()
+    {
+        Assert.Equal(1000, ConversionRules.EstimateBytes(1000, null));
+        Assert.True(ConversionRules.EstimateBytes(1000, 3600) > 1000 + 3600 * 48_000);
+    }
+
+    [Fact]
     public void Hevc_IsTaggedHvc1_SoBrowsersAcceptIt()
     {
         var args = ConversionRules.BuildArguments("in.mkv", "out.partial", "HEVC");

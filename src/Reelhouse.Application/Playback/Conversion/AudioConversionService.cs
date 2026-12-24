@@ -122,8 +122,8 @@ public sealed class AudioConversionService(
             return;
         }
 
-        // The copy is about as big as the source because the video is copied unchanged.
-        var needed = source.SizeBytes;
+        // The video is copied unchanged, so the copy is about the source size plus the new audio track.
+        var needed = ConversionRules.EstimateBytes(source.SizeBytes, source.DurationSeconds);
         if (needed > source.MaxCacheBytes)
         {
             Fail(fileId, TooBigMessage);

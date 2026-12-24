@@ -13,6 +13,10 @@ public static partial class ConversionRules
 
     public static readonly TimeSpan MaxRunTime = TimeSpan.FromHours(2);
 
+    /// <summary>A safe size estimate for the copy: the source plus 384 kbit/s of audio with some headroom.</summary>
+    public static long EstimateBytes(long sourceBytes, double? durationSeconds) =>
+        sourceBytes + (long)(Math.Max(durationSeconds ?? 0, 0) * 384_000 / 8 * 1.1);
+
     /// <summary>Cache key for a file as it is now. A changed file (size or write time) gets a new key.</summary>
     public static string KeyFor(Guid fileId, long sizeBytes, DateTime lastWriteUtc) =>
         string.Create(CultureInfo.InvariantCulture, $"{fileId:N}-{sizeBytes}-{lastWriteUtc.Ticks}");
