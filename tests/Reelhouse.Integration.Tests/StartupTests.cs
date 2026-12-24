@@ -40,10 +40,11 @@ public sealed class StartupTests : IDisposable
     }
 
     [Fact]
-    public async Task UnknownRoute_Returns404WithoutStackTrace()
+    public async Task UnknownRoute_ForSignedInUser_Returns404WithoutStackTrace()
     {
         await using var factory = new ReelhouseWebFactory(_dataFolder);
-        using var client = factory.CreateClient();
+        await AuthTestHelpers.CreateAdminAsync(factory);
+        using var client = await AuthTestHelpers.SignInAsync(factory, AuthTestHelpers.AdminUser, AuthTestHelpers.AdminPassword);
 
         var response = await client.GetAsync("/no-such-page");
         var html = await response.Content.ReadAsStringAsync();
@@ -52,6 +53,19 @@ public sealed class StartupTests : IDisposable
         Assert.Contains("Page not found", html);
         Assert.DoesNotContain("Exception", html);
         Assert.DoesNotContain(_dataFolder, html);
+    }
+
+    [Fact]
+    public async Task UnknownRoute_ForAnonymousUser_DoesNotRevealPages()
+    {
+        await using var factory = new ReelhouseWebFactory(_dataFolder);
+        using var client = factory.CreateClient(new() { AllowAutoRedirect = false });
+
+        var response = await client.GetAsync("/no-such-page");
+
+        // Default deny: an anonymous request is sent to sign-in rather than told what exists.
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/login", response.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
     }
 
     [Fact]
