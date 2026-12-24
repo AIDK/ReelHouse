@@ -1,0 +1,288 @@
+@page "/admin/libraries/{LibraryId:guid}/shows"
+@attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
+@using Reelhouse.Application.Metadata
+@using Reelhouse.Domain.Libraries
+@inject LibraryService LibraryService
+@inject ShowService ShowService
+
+<PageTitle>Shows - Reelhouse</PageTitle>
+
+<section class="panel" aria-labelledby="shows-title">
+    @if (_library is null)
+    {
+        <p role="status">@(_notFound ? "That library was not found." : "Loading shows...")</p>
+    }
+    else if (_library.Kind != LibraryKind.TvShows)
+    {
+        <h1 id="shows-title">@_library.Name</h1>
+        <p>Shows are matched in TV libraries. This is a movie library, so use <a href="/admin/libraries/@_library.Id/items">Items</a> instead.</p>
+    }
+    else
+    {
+        <h1 id="shows-title">@_library.Name</h1>
+        <p class="muted">Match each show once, and every episode of it is covered. Nothing is matched until you choose a result. Your files are never changed. To fix a show's name or an episode's numbers, use a correction on the <a href="/admin/libraries/@_library.Id/items">Items</a> page.</p>
+        <p><a href="/admin/libraries">Back to libraries</a></p>
+
+        @if (_message is not null)
+        {
+            <p role="status">@_message</p>
+        }
+
+        @if (_error is not null)
+        {
+            <p class="error" role="alert">@_error</p>
+        }
+
+        @if (_shows is null)
+        {
+            <p role="status">Loading shows...</p>
+        }
+        else if (_shows.Count == 0)
+        {
+            <p>No episode files have been found yet. Run a scan from the Libraries page.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+            <table class="data items">
+                <caption class="visually-hidden">Shows found in this library</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Show</th>
+                        <th scope="col">Year</th>
+                        <th scope="col">Episodes</th>
+                        <th scope="col">Seasons</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var show in _shows)
+                    {
+                        <tr>
+                            <td>
+                                @if (show.HasPoster)
+                                {
+                                    <img class="poster" src="/artwork/match/@(show.Match!.Id)/poster" alt="" width="45" height="68" loading="lazy" />
+                                }
+                                @(show.Match?.Title ?? show.Title)
+                            </td>
+                            <td>@((show.Match?.Year ?? show.Year)?.ToString() ?? "-")</td>
+                            <td>@show.EpisodeCount</td>
+                            <td>@(show.SeasonCount == 0 ? "-" : show.SeasonCount.ToString())</td>
+                            <td>
+                                @if (show.Match is null)
+                                {
+                                    <span class="badge needs">Needs match</span>
+                                }
+                                else
+                                {
+                                    <span class="badge matched">Matched</span>
+                                }
+                            </td>
+                            <td class="actions">
+                                <button type="button" @onclick="() => OpenMatch(show)">Match</button>
+                                @if (show.Match is not null)
+                                {
+                                    <button type="button" @onclick="() => RefreshAsync(show)">Refresh</button>
+                                    <button type="button" @onclick="() => UnmatchAsync(show)">Unmatch</button>
+                                }
+                            </td>
+                        </tr>
+
+                        @if (_activeKey == show.ShowKey)
+                        {
+                            <tr>
+                                <td colspan="6">
+                                    <div class="panel-inline">
+                                        <div class="field">
+                                            <label for="show-title">Search title</label>
+                                            <input id="show-title" @bind="_searchTitle" />
+                                        </div>
+                                        <div class="field">
+                                            <label for="show-year">Year (optional)</label>
+                                            <input id="show-year" @bind="_searchYear" inputmode="numeric" />
+                                        </div>
+                                        <div class="actions">
+                                            <button type="button" class="primary" @onclick="SearchAsync">Search TMDB</button>
+                                            <button type="button" @onclick="ClosePanel">Close</button>
+                                        </div>
+
+                                        @if (_candidates is not null)
+                                        {
+                                            @if (_candidates.Count == 0)
+                                            {
+                                                <p>No results. Try another title or year.</p>
+                                            }
+                                            else
+                                            {
+                                                <ul class="candidates">
+                                                    @foreach (var ranked in _candidates)
+                                                    {
+                                                        var candidate = ranked.Candidate;
+                                                        <li>
+                                                            @if (candidate.PosterPath is not null)
+                                                            {
+                                                                <img class="poster" src="/admin/artwork/candidate?path=@Uri.EscapeDataString(candidate.PosterPath)" alt="" width="60" height="90" loading="lazy" />
+                                                            }
+                                                            <div>
+                                                                <strong>@candidate.Title</strong>@(candidate.Year is int year ? $" ({year})" : "")
+                                                                @if (ranked.IsBestMatch)
+                                                                {
+                                                                    <span class="badge matched">Best match</span>
+                                                                }
+                                                                @if (candidate.OriginalTitle is not null && candidate.OriginalTitle != candidate.Title)
+                                                                {
+                                                                    <div class="muted">Original title: @candidate.OriginalTitle</div>
+                                                                }
+                                                                @if (candidate.Overview is not null)
+                                                                {
+                                                                    <p class="muted">@candidate.Overview</p>
+                                                                }
+                                                            </div>
+                                                            <button type="button" class="primary" @onclick="() => ConfirmAsync(show, candidate)">Use this</button>
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            }
+                                            <button type="button" @onclick="() => _candidates = null">Not this</button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+            </div>
+        }
+    }
+</section>
+
+@code {
+    [Parameter]
+    public Guid LibraryId { get; set; }
+
+    private MediaLibrary? _library;
+    private bool _notFound;
+    private IReadOnlyList<ShowGroup>? _shows;
+    private string? _message;
+    private string? _error;
+
+    private string? _activeKey;
+    private string _searchTitle = string.Empty;
+    private string _searchYear = string.Empty;
+    private IReadOnlyList<RankedCandidate>? _candidates;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _library = (await LibraryService.ListAsync(CancellationToken.None)).FirstOrDefault(l => l.Id == LibraryId);
+        if (_library is null)
+        {
+            _notFound = true;
+            return;
+        }
+
+        if (_library.Kind == LibraryKind.TvShows)
+        {
+            await ReloadAsync();
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        _shows = await ShowService.ListShowsAsync(_library!, CancellationToken.None);
+    }
+
+    private void OpenMatch(ShowGroup show)
+    {
+        _message = null;
+        _error = null;
+        _activeKey = show.ShowKey;
+        _searchTitle = show.Title;
+        _searchYear = show.Year?.ToString() ?? string.Empty;
+        _candidates = null;
+    }
+
+    private void ClosePanel()
+    {
+        _activeKey = null;
+        _candidates = null;
+    }
+
+    private async Task SearchAsync()
+    {
+        _error = null;
+        _message = null;
+        if (!TryParseYear(_searchYear, out var year, out var yearError))
+        {
+            _error = yearError;
+            return;
+        }
+
+        try
+        {
+            _candidates = await ShowService.SearchAsync(_library!, _searchTitle, year, CancellationToken.None);
+        }
+        catch (MetadataProviderException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task ConfirmAsync(ShowGroup show, MetadataCandidate candidate)
+    {
+        _error = null;
+        var result = await ShowService.ConfirmAsync(_library!, show.ShowKey, candidate, CancellationToken.None);
+        _message = $"Matched to {candidate.Title}." + (result.ArtworkWarning is null ? string.Empty : " " + result.ArtworkWarning);
+        ClosePanel();
+        await ReloadAsync();
+    }
+
+    private async Task RefreshAsync(ShowGroup show)
+    {
+        _error = null;
+        _message = null;
+        try
+        {
+            var result = await ShowService.RefreshAsync(_library!, show.ShowKey, CancellationToken.None);
+            _message = result.Changed
+                ? "Details refreshed." + (result.ArtworkWarning is null ? string.Empty : " " + result.ArtworkWarning)
+                : "This show has no match to refresh.";
+        }
+        catch (MetadataProviderException ex)
+        {
+            _error = ex.Message;
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task UnmatchAsync(ShowGroup show)
+    {
+        _error = null;
+        await ShowService.UnmatchAsync(_library!, show.ShowKey, CancellationToken.None);
+        _message = "Match removed. The show needs a match again.";
+        ClosePanel();
+        await ReloadAsync();
+    }
+
+    private static bool TryParseYear(string text, out int? year, out string? error)
+    {
+        year = null;
+        error = null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return true;
+        }
+
+        if (int.TryParse(text.Trim(), out var value) && value >= 1888 && value <= 2100)
+        {
+            year = value;
+            return true;
+        }
+
+        error = "Year must be between 1888 and 2100.";
+        return false;
+    }
+}

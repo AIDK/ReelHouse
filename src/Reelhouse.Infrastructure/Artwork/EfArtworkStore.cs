@@ -5,7 +5,7 @@ using Reelhouse.Infrastructure.Persistence;
 
 namespace Reelhouse.Infrastructure.Artwork;
 
-internal sealed class EfArtworkStore(ReelhouseDbContext db) : IArtworkStore
+public sealed class EfArtworkStore(ReelhouseDbContext db) : IArtworkStore
 {
     public async Task<IReadOnlyList<ArtworkRecord>> ListForMatchAsync(Guid metadataMatchId, CancellationToken cancellationToken) =>
         await db.ArtworkRecords.Where(a => a.MetadataMatchId == metadataMatchId).ToListAsync(cancellationToken);
@@ -13,7 +13,8 @@ internal sealed class EfArtworkStore(ReelhouseDbContext db) : IArtworkStore
     public async Task<IReadOnlyList<ArtworkRecord>> ListForLibraryAsync(Guid libraryId, CancellationToken cancellationToken) =>
         await db.ArtworkRecords
             .Where(a => db.MetadataMatches.Any(m => m.Id == a.MetadataMatchId
-                && db.MediaFiles.Any(f => f.Id == m.MediaFileId && f.LibraryId == libraryId)))
+                && db.MediaFiles.Any(f => f.Id == m.MediaFileId && f.LibraryId == libraryId))
+                || db.ShowMatches.Any(s => s.Id == a.MetadataMatchId && s.LibraryId == libraryId))
             .ToListAsync(cancellationToken);
 
     public async Task SaveAsync(ArtworkRecord record, CancellationToken cancellationToken)

@@ -101,10 +101,11 @@ public sealed class MatchService(
             ToMediaKind(library.Kind),
             candidate.Title,
             candidate.Year,
-            now);
+            now,
+            candidate.Overview);
         if (existing is not null)
         {
-            existing.Confirm(candidate.ProviderId, ToMediaKind(library.Kind), candidate.Title, candidate.Year, now);
+            existing.Confirm(candidate.ProviderId, ToMediaKind(library.Kind), candidate.Title, candidate.Year, now, candidate.Overview);
         }
 
         await matches.SaveAsync(match, cancellationToken);
@@ -132,7 +133,7 @@ public sealed class MatchService(
             cancellationToken)
             ?? throw new MetadataProviderException("The provider no longer has this title. The match was kept.");
 
-        match.Refresh(details.Title, details.Year, time.GetUtcNow().UtcDateTime);
+        match.Refresh(details.Title, details.Year, time.GetUtcNow().UtcDateTime, details.Overview);
         await matches.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, details.PosterPath, details.BackdropPath, cancellationToken);
         return new MatchChangeResult(true, warning);

@@ -15,6 +15,7 @@ public sealed class MetadataMatch
     public const int MaxTitleLength = 300;
     public const int MaxProviderLength = 32;
     public const int MaxProviderIdLength = 64;
+    public const int MaxOverviewLength = 1000;
 
     private MetadataMatch()
     {
@@ -28,6 +29,7 @@ public sealed class MetadataMatch
         MediaKind kind,
         string title,
         int? year,
+        string? overview,
         DateTime nowUtc)
     {
         Id = id;
@@ -37,6 +39,7 @@ public sealed class MetadataMatch
         Kind = kind;
         Title = title;
         Year = year;
+        Overview = overview;
         ConfirmedUtc = nowUtc;
         RefreshedUtc = nowUtc;
     }
@@ -55,6 +58,9 @@ public sealed class MetadataMatch
 
     public int? Year { get; private set; }
 
+    /// <summary>A short description from the provider, shown on the details page. Null when there is none.</summary>
+    public string? Overview { get; private set; }
+
     public DateTime ConfirmedUtc { get; private set; }
 
     public DateTime RefreshedUtc { get; private set; }
@@ -67,7 +73,8 @@ public sealed class MetadataMatch
         MediaKind kind,
         string title,
         int? year,
-        DateTime nowUtc)
+        DateTime nowUtc,
+        string? overview = null)
     {
         if (id == Guid.Empty || mediaFileId == Guid.Empty)
         {
@@ -80,11 +87,11 @@ public sealed class MetadataMatch
         ValidateYear(year);
         ValidateUtc(nowUtc);
 
-        return new MetadataMatch(id, mediaFileId, provider.Trim(), providerId.Trim(), kind, title.Trim(), year, nowUtc);
+        return new MetadataMatch(id, mediaFileId, provider.Trim(), providerId.Trim(), kind, title.Trim(), year, ShowMatch.CleanOverview(overview), nowUtc);
     }
 
     /// <summary>Points the match at a different provider title. Used when the user confirms a new candidate.</summary>
-    public void Confirm(string providerId, MediaKind kind, string title, int? year, DateTime nowUtc)
+    public void Confirm(string providerId, MediaKind kind, string title, int? year, DateTime nowUtc, string? overview = null)
     {
         ValidateText(providerId, MaxProviderIdLength, nameof(providerId));
         ValidateText(title, MaxTitleLength, nameof(title));
@@ -95,12 +102,13 @@ public sealed class MetadataMatch
         Kind = kind;
         Title = title.Trim();
         Year = year;
+        Overview = ShowMatch.CleanOverview(overview);
         ConfirmedUtc = nowUtc;
         RefreshedUtc = nowUtc;
     }
 
     /// <summary>Replaces the title and year with the provider's latest values.</summary>
-    public void Refresh(string title, int? year, DateTime nowUtc)
+    public void Refresh(string title, int? year, DateTime nowUtc, string? overview = null)
     {
         ValidateText(title, MaxTitleLength, nameof(title));
         ValidateYear(year);
@@ -108,6 +116,7 @@ public sealed class MetadataMatch
 
         Title = title.Trim();
         Year = year;
+        Overview = ShowMatch.CleanOverview(overview);
         RefreshedUtc = nowUtc;
     }
 

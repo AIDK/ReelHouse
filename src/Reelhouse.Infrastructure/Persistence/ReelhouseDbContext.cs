@@ -25,6 +25,8 @@ public sealed class ReelhouseDbContext(DbContextOptions<ReelhouseDbContext> opti
 
     public DbSet<ArtworkRecord> ArtworkRecords => Set<ArtworkRecord>();
 
+    public DbSet<ShowMatch> ShowMatches => Set<ShowMatch>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

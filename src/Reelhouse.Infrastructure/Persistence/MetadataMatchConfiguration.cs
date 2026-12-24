@@ -19,6 +19,7 @@ internal sealed class MetadataMatchConfiguration : IEntityTypeConfiguration<Meta
         builder.Property(m => m.ProviderId).HasMaxLength(MetadataMatch.MaxProviderIdLength).IsRequired();
         builder.Property(m => m.Kind).IsRequired();
         builder.Property(m => m.Title).HasMaxLength(MetadataMatch.MaxTitleLength).IsRequired();
+        builder.Property(m => m.Overview).HasMaxLength(MetadataMatch.MaxOverviewLength);
         builder.Property(m => m.ConfirmedUtc).IsRequired();
         builder.Property(m => m.RefreshedUtc).IsRequired();
     }
