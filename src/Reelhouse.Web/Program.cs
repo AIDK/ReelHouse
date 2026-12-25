@@ -120,7 +120,7 @@ app.Use(async (context, next) =>
     context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
     if (sendContentSecurityPolicy)
     {
-        context.Response.Headers["Content-Security-Policy"] = ContentSecurityPolicy;
+        context.Response.Headers["Content-Security-Policy"] = PolicyFor(context.Request.Host.Value);
     }
 
     await next();
@@ -261,4 +261,23 @@ public partial class Program
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
         "media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; object-src 'none'; " +
         "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+    /// <summary>
+    /// Safari and every iPhone browser (they all use its engine) do not count 'self' as covering a WebSocket, so the
+    /// live page connection (Blazor) is blocked and the page stays white. Naming this server's own address for ws: and
+    /// wss: fixes that without opening connections to any other host. The Host value is used only when it is a plain
+    /// host name or address with an optional port.
+    /// </summary>
+    internal static string PolicyFor(string? host)
+    {
+        if (string.IsNullOrWhiteSpace(host) || !SafeHost().IsMatch(host))
+        {
+            return ContentSecurityPolicy;
+        }
+
+        return ContentSecurityPolicy.Replace("connect-src 'self';", $"connect-src 'self' ws://{host} wss://{host};", StringComparison.Ordinal);
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9._-]+)(:[0-9]{1,5})?$")]
+    private static partial System.Text.RegularExpressions.Regex SafeHost();
 }
