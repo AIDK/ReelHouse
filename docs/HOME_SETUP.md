@@ -17,7 +17,20 @@ In PowerShell, from the repository root (no administrator rights needed):
 
 This creates a scheduled task for your own account. It runs hidden, waits 20 seconds after sign-in, and restarts Reelhouse up to three times if it stops. Start it right away with `Start-ScheduledTask -TaskName Reelhouse`. Remove it with `.\scripts\windows\Uninstall-ReelhouseStartup.ps1`. If a script is blocked, run it with `powershell -ExecutionPolicy Bypass -File <script> ...`.
 
-The task keeps the default address (`127.0.0.1`, this PC only). To let other devices on your home network in, follow "Local network access" in the README, and allow the port in Windows Firewall for the **Private** network profile only.
+The task keeps the default address (`127.0.0.1`, this PC only) until you turn on home network access (next section).
+
+## 2b. Open Reelhouse to your tablet or phone (home network only)
+1. In Reelhouse, sign in as administrator and open **Settings > Home network access**. Turn it on.
+2. Allow the port in Windows Firewall, once, for **Private** networks only. In PowerShell opened as administrator, from the repository root:
+
+       .\scripts\windows\Enable-ReelhouseLanAccess.ps1 -WhatIf   # shows what it would do
+       .\scripts\windows\Enable-ReelhouseLanAccess.ps1
+
+   `.\scripts\windows\Disable-ReelhouseLanAccess.ps1` removes the rule again. Windows must call your home Wi-Fi a **Private** network (Settings > Network & internet > your connection > Network profile type).
+3. Restart Reelhouse (close it and start it again, or sign out of Windows and in again if it starts at sign-in). Settings then shows the links to open on the tablet, such as `http://192.168.1.50:7420`.
+4. In your router, make a DHCP (address) reservation for this PC so that link keeps working.
+
+What it does: the server listens on all network adapters, but it only answers devices with a private address (192.168.x.x, 10.x.x.x, 172.16-31.x.x) and only when the web address is a private address, `localhost` or a plain machine name. Everything else gets an error, so a port forwarded by mistake still does not expose it. The switch is stored in `network.json` in the data folder; delete that file to go back to this-PC-only if the Settings page is out of reach. Logins use plain HTTP, so they can be read by others on your Wi-Fi; use a network you trust. Never forward a port on your router.
 
 ## 3. Backups
 A backup is a zip with the database (accounts, libraries, matches, watch progress, settings) and the stored pictures. It never contains your media files. It can be made while Reelhouse is running.

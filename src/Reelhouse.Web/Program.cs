@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Reelhouse.Application.Artwork;
 using Reelhouse.Application.Configuration;
+using Reelhouse.Application.Network;
 using Reelhouse.Domain.Metadata;
 using Reelhouse.Infrastructure;
 using Reelhouse.Infrastructure.Logging;
+using Reelhouse.Infrastructure.Network;
 using Reelhouse.Infrastructure.Persistence;
 using Reelhouse.Web.Commands;
 using Reelhouse.Web.Components;
@@ -32,13 +34,26 @@ if (BackupCommands.IsBackupCommand(args))
     return await BackupCommands.RunAsync(args, reelhouse, Console.In, Console.Out, TimeProvider.System);
 }
 
+if (!IPAddress.TryParse(reelhouse.BindAddress, out var configuredAddress))
+{
+    throw new InvalidOperationException($"{ReelhouseOptions.SectionName}:BindAddress must be an IP address.");
+}
+
+// The home network switch (Settings page) lives in network.json and is read before listening starts. When it is on,
+// the server listens on every adapter; the checks below then refuse any client or Host name that is not private.
+var homeNetworkSwitch = NetworkSettings.ReadHomeNetworkAccess(reelhouse.ResolveDataFolder());
+var address = homeNetworkSwitch && IPAddress.IsLoopback(configuredAddress) ? IPAddress.Any : configuredAddress;
+var listeningBeyondThisPc = !IPAddress.IsLoopback(address);
+if (listeningBeyondThisPc)
+{
+    // The default AllowedHosts only names this PC. The private-name check below takes its place.
+    builder.Configuration["AllowedHosts"] = "*";
+}
+
+builder.Services.AddSingleton(new HomeNetworkState(listeningBeyondThisPc, reelhouse.Port));
+
 builder.WebHost.ConfigureKestrel(kestrel =>
 {
-    if (!IPAddress.TryParse(reelhouse.BindAddress, out var address))
-    {
-        throw new InvalidOperationException($"{ReelhouseOptions.SectionName}:BindAddress must be an IP address.");
-    }
-
     kestrel.Listen(address, reelhouse.Port);
 
     // Forms and settings are small; nothing legitimate posts more than this.
@@ -64,6 +79,27 @@ if (args.Length > 0 && string.Equals(args[0], "reset-admin", StringComparison.Or
 {
     var exitCode = await ResetAdministratorCommand.RunAsync(app.Services);
     return exitCode;
+}
+
+if (listeningBeyondThisPc)
+{
+    // Only devices on a private network, and only by a private address or a plain machine name.
+    app.Use(async (context, next) =>
+    {
+        if (!LanAccessRules.IsPrivateOrLoopback(context.Connection.RemoteIpAddress))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+
+        if (!LanAccessRules.IsAllowedHost(context.Request.Host.Value))
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
+        await next();
+    });
 }
 
 if (!app.Environment.IsDevelopment())
