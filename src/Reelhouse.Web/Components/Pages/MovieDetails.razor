@@ -8,69 +8,79 @@
 
 <PageTitle>Movie - Reelhouse</PageTitle>
 
-<section class="panel" aria-labelledby="movie-title">
-    @if (_notFound)
-    {
+@if (_notFound)
+{
+    <section class="panel" aria-labelledby="movie-title">
         <h1 id="movie-title">Movie not found</h1>
         <p>This title is not in your library any more. <a href="/movies">Back to movies</a></p>
-    }
-    else if (_title is null)
-    {
-        <p role="status">Loading movie...</p>
-    }
-    else
-    {
-        @if (_title.HasBackdrop)
-        {
-            <img class="backdrop" src="/artwork/match/@(_title.MatchId)/backdrop" alt="" loading="lazy" />
-        }
-
-        <h1 id="movie-title">@_title.Title@(_title.Year is int year ? $" ({year})" : "")</h1>
-        <p><a href="/movies">Back to movies</a></p>
-
-        <div class="details">
-            @if (_title.HasPoster)
+    </section>
+}
+else if (_title is null)
+{
+    <section class="panel"><p role="status">Loading movie...</p></section>
+}
+else
+{
+    <article class="title-page" aria-labelledby="movie-title">
+        <p class="title-back"><a href="/movies">Back to movies</a></p>
+        <header class="title-hero@(_title.HasBackdrop ? string.Empty : " title-hero-plain")">
+            @if (_title.HasBackdrop)
             {
-                <img class="poster" src="/artwork/match/@(_title.MatchId)/poster" alt="Poster for @_title.Title" width="200" height="300" />
+                <img class="title-hero-backdrop" src="/artwork/match/@(_title.MatchId)/backdrop" alt="" />
             }
-            @if (_title.MediaFileId != Guid.Empty)
-            {
-                <p><a class="play-button" href="/watch/@_title.MediaFileId">Play</a></p>
-                @if (_userId is not null)
+            <div class="title-hero-fade" aria-hidden="true"></div>
+            <div class="title-hero-body">
+                @if (_title.HasPoster)
                 {
-                    <p class="muted">
-                        @if (_mark is { Watched: true })
-                        {
-                            <span>&#10003; Watched.</span>
-                        }
-                        else if (_mark is { Fraction: > 0 })
-                        {
-                            <span>@((int)Math.Round(_mark.Fraction * 100)) percent watched.</span>
-                        }
-                        <button type="button" class="link" @onclick="ToggleWatched">@(_mark is { Watched: true } ? "Mark as unwatched" : "Mark as watched")</button>
-                    </p>
+                    <img class="title-poster" src="/artwork/match/@(_title.MatchId)/poster" alt="Poster for @_title.Title" width="200" height="300" />
                 }
-            }
-            @if (_title.Genres is { Count: > 0 })
-            {
-                <p class="genres">
-                    @foreach (var genre in _title.Genres)
+                <div class="title-hero-text">
+                    <h1 id="movie-title">@_title.Title</h1>
+                    @if (_title.Year is int year)
                     {
-                        <a class="genre-chip" href="/movies?genre=@Uri.EscapeDataString(genre)">@genre</a>
+                        <p class="title-meta">@year</p>
                     }
-                </p>
-            }
-            @if (!string.IsNullOrWhiteSpace(_title.Overview))
-            {
-                <p>@_title.Overview</p>
-            }
-            <p class="muted">Matched on @_title.ConfirmedUtc.ToString("d MMMM yyyy") (UTC).</p>
-            <AuthorizeView Roles="@Roles.Administrator">
-                <p><a href="/admin/libraries/@_title.LibraryId/items">Manage this file's match</a></p>
-            </AuthorizeView>
-        </div>
-    }
-</section>
+                    @if (_title.Genres is { Count: > 0 })
+                    {
+                        <p class="genres">
+                            @foreach (var genre in _title.Genres)
+                            {
+                                <a class="genre-chip" href="/movies?genre=@Uri.EscapeDataString(genre)">@genre</a>
+                            }
+                        </p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_title.Overview))
+                    {
+                        <p class="title-overview">@_title.Overview</p>
+                    }
+                    @if (_title.MediaFileId != Guid.Empty)
+                    {
+                        <div class="title-actions">
+                            <a class="play-button title-play" href="/watch/@_title.MediaFileId"><Icon Name="play" Size="18" />Play</a>
+                            @if (_userId is not null)
+                            {
+                                var watched = _mark is { Watched: true };
+                                <button type="button" class="icon-button@(watched ? " icon-button-on" : string.Empty)" aria-pressed="@(watched ? "true" : "false")" aria-label="@(watched ? "Mark as unwatched" : "Mark as watched")" title="@(watched ? "Mark as unwatched" : "Mark as watched")" @onclick="ToggleWatched"><Icon Name="check" /></button>
+                                @if (watched)
+                                {
+                                    <span class="watched-state">Watched</span>
+                                }
+                                else if (_mark is { Fraction: > 0 })
+                                {
+                                    <span class="muted">@((int)Math.Round(_mark.Fraction * 100))% watched</span>
+                                }
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </header>
+        <p class="muted title-footnote">Matched on @_title.ConfirmedUtc.ToString("d MMMM yyyy") (UTC).</p>
+        <AuthorizeView Roles="@Roles.Administrator">
+            <p class="title-footnote"><a href="/admin/libraries/@_title.LibraryId/items">Manage this file's match</a></p>
+        </AuthorizeView>
+    </article>
+}
 
 @code {
     [Parameter]

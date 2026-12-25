@@ -8,95 +8,125 @@
 
 <PageTitle>Show - Reelhouse</PageTitle>
 
-<section class="panel" aria-labelledby="show-title">
-    @if (_notFound)
-    {
+@if (_notFound)
+{
+    <section class="panel" aria-labelledby="show-title">
         <h1 id="show-title">Show not found</h1>
         <p>This show is not in your library any more. <a href="/shows">Back to shows</a></p>
-    }
-    else if (_details is null)
-    {
-        <p role="status">Loading show...</p>
-    }
-    else
-    {
-        var show = _details.Show;
-        @if (show.HasBackdrop)
+    </section>
+}
+else if (_details is null)
+{
+    <section class="panel"><p role="status">Loading show...</p></section>
+}
+else
+{
+    var show = _details.Show;
+    var next = NextEpisode();
+    var current = CurrentSeason();
+    <article class="title-page" aria-labelledby="show-title">
+        <p class="title-back"><a href="/shows">Back to shows</a></p>
+        <header class="title-hero@(show.HasBackdrop ? string.Empty : " title-hero-plain")">
+            @if (show.HasBackdrop)
+            {
+                <img class="title-hero-backdrop" src="/artwork/match/@(show.MatchId)/backdrop" alt="" />
+            }
+            <div class="title-hero-fade" aria-hidden="true"></div>
+            <div class="title-hero-body">
+                @if (show.HasPoster)
+                {
+                    <img class="title-poster" src="/artwork/match/@(show.MatchId)/poster" alt="Poster for @show.Title" width="200" height="300" />
+                }
+                <div class="title-hero-text">
+                    <h1 id="show-title">@show.Title</h1>
+                    <p class="title-meta">@(show.Year is int year ? $"{year} · " : "")@(show.SeasonCount == 1 ? "1 season" : $"{show.SeasonCount} seasons") · @(show.EpisodeCount == 1 ? "1 episode" : $"{show.EpisodeCount} episodes")</p>
+                    @if (show.Genres is { Count: > 0 })
+                    {
+                        <p class="genres">
+                            @foreach (var genre in show.Genres)
+                            {
+                                <a class="genre-chip" href="/shows?genre=@Uri.EscapeDataString(genre)">@genre</a>
+                            }
+                        </p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(show.Overview))
+                    {
+                        <p class="title-overview">@show.Overview</p>
+                    }
+                    @if (next is not null)
+                    {
+                        <div class="title-actions">
+                            <a class="play-button title-play" href="/watch/@next.Episode.FileId"><Icon Name="play" Size="18" />@next.Label</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </header>
+
+        @if (_details.Seasons.Count > 1)
         {
-            <img class="backdrop" src="/artwork/match/@(show.MatchId)/backdrop" alt="" loading="lazy" />
+            <div class="season-tabs" role="group" aria-label="Seasons">
+                @foreach (var season in _details.Seasons)
+                {
+                    var isCurrent = season == current;
+                    <button type="button" class="season-tab@(isCurrent ? " season-tab-on" : string.Empty)" aria-pressed="@(isCurrent ? "true" : "false")" @onclick="() => SelectSeason(season.Number)">@SeasonLabel(season.Number)</button>
+                }
+            </div>
         }
 
-        <h1 id="show-title">@show.Title@(show.Year is int year ? $" ({year})" : "")</h1>
-        <p><a href="/shows">Back to shows</a></p>
-
-        <div class="details">
-            @if (show.HasPoster)
-            {
-                <img class="poster" src="/artwork/match/@(show.MatchId)/poster" alt="Poster for @show.Title" width="200" height="300" />
-            }
-            @if (show.Genres is { Count: > 0 })
-            {
-                <p class="genres">
-                    @foreach (var genre in show.Genres)
-                    {
-                        <a class="genre-chip" href="/shows?genre=@Uri.EscapeDataString(genre)">@genre</a>
-                    }
-                </p>
-            }
-            @if (!string.IsNullOrWhiteSpace(show.Overview))
-            {
-                <p>@show.Overview</p>
-            }
-            <p class="muted">@(show.EpisodeCount == 1 ? "1 episode" : $"{show.EpisodeCount} episodes") in @(show.SeasonCount == 1 ? "1 season" : $"{show.SeasonCount} seasons"). Matched on @show.ConfirmedUtc.ToString("d MMMM yyyy") (UTC).</p>
-            <AuthorizeView Roles="@Roles.Administrator">
-                <p><a href="/admin/libraries/@show.LibraryId/shows">Manage this show's match</a></p>
-            </AuthorizeView>
-        </div>
-
-        @foreach (var season in _details.Seasons)
+        @if (current is not null)
         {
-            <section class="season" aria-labelledby="season-@(season.Number?.ToString() ?? "other")">
-                <h2 id="season-@(season.Number?.ToString() ?? "other")" class="section-title">@SeasonLabel(season.Number)</h2>
-                <ol class="episodes">
-                    @foreach (var episode in season.Episodes)
+            var watchedCount = current.Episodes.Count(e => _marks.GetValueOrDefault(e.FileId) is { Watched: true });
+            <section class="season" aria-labelledby="season-heading">
+                <h2 id="season-heading" class="section-title">@SeasonLabel(current.Number)</h2>
+                @if (_userId is not null)
+                {
+                    <p class="muted season-summary">@(current.Episodes.Count == 1 ? "1 episode" : $"{current.Episodes.Count} episodes") · @watchedCount watched</p>
+                }
+                <ol class="episode-cards">
+                    @foreach (var episode in current.Episodes)
                     {
-                        <li>
-                            <span class="episode-number">@EpisodeNumber(episode)</span>
-                            @if (episode.HasStill && episode.InfoId is { } infoId)
-                            {
-                                <img class="episode-still" src="/artwork/episode/@(infoId)/still" alt="" width="160" height="90" loading="lazy" />
-                            }
-                            <span class="episode-title">
-                                @(string.IsNullOrWhiteSpace(episode.Title) ? "Episode" + (episode.Episode is int n ? " " + n : string.Empty) : episode.Title)
+                        var mark = _marks.GetValueOrDefault(episode.FileId);
+                        var watched = mark is { Watched: true };
+                        var name = string.IsNullOrWhiteSpace(episode.Title) ? "Episode" + (episode.Episode is int n ? " " + n : string.Empty) : episode.Title;
+                        <li class="episode-card">
+                            <div class="episode-thumb">
+                                @if (episode.HasStill && episode.InfoId is { } infoId)
+                                {
+                                    <img src="/artwork/episode/@(infoId)/still" alt="" width="320" height="180" loading="lazy" />
+                                }
+                                @if (episode.FileId != Guid.Empty)
+                                {
+                                    <a class="episode-thumb-play" href="/watch/@episode.FileId" aria-label="Play @name"><span aria-hidden="true"><Icon Name="play" Size="20" /></span></a>
+                                }
+                                @if (mark is { Watched: false, Fraction: > 0 })
+                                {
+                                    <span class="progress-bar" role="img" aria-label="@((int)Math.Round(mark.Fraction * 100)) percent watched"><span style="width: @((int)Math.Round(mark.Fraction * 100))%"></span></span>
+                                }
+                                @if (episode.FileId != Guid.Empty && _userId is not null)
+                                {
+                                    <button type="button" class="episode-tick@(watched ? " episode-tick-on" : string.Empty)" aria-pressed="@(watched ? "true" : "false")" aria-label="@(watched ? "Mark " + name + " as unwatched" : "Mark " + name + " as watched")" title="@(watched ? "Mark as unwatched" : "Mark as watched")" @onclick="() => ToggleWatched(episode.FileId)"><Icon Name="check" Size="16" /></button>
+                                }
+                            </div>
+                            <div class="episode-text">
+                                <h3 class="episode-heading"><span class="episode-number">@EpisodeNumber(episode)</span> @name</h3>
                                 @if (!string.IsNullOrWhiteSpace(episode.Overview))
                                 {
-                                    <span class="episode-overview">@episode.Overview</span>
+                                    <p class="episode-overview">@episode.Overview</p>
                                 }
-                            </span>
-                            @if (episode.FileId != Guid.Empty && _userId is not null)
-                            {
-                                var mark = _marks.GetValueOrDefault(episode.FileId);
-                                @if (mark is { Watched: true })
-                                {
-                                    <span class="watched-state">&#10003; Watched</span>
-                                }
-                                else if (mark is { Fraction: > 0 })
-                                {
-                                    <span class="muted">@((int)Math.Round(mark.Fraction * 100))%</span>
-                                }
-                                <button type="button" class="link" @onclick="() => ToggleWatched(episode.FileId)">@(mark is { Watched: true } ? "Mark unwatched" : "Mark watched")</button>
-                            }
-                            @if (episode.FileId != Guid.Empty)
-                            {
-                                <a class="episode-play" href="/watch/@episode.FileId" aria-label="Play @(string.IsNullOrWhiteSpace(episode.Title) ? "episode" : episode.Title)">Play</a>
-                            }
+                            </div>
                         </li>
                     }
                 </ol>
             </section>
         }
-    }
-</section>
+
+        <p class="muted title-footnote">Matched on @show.ConfirmedUtc.ToString("d MMMM yyyy") (UTC).</p>
+        <AuthorizeView Roles="@Roles.Administrator">
+            <p class="title-footnote"><a href="/admin/libraries/@show.LibraryId/shows">Manage this show's match</a></p>
+        </AuthorizeView>
+    </article>
+}
 
 @code {
     [Parameter]
@@ -106,6 +136,67 @@
     private bool _notFound;
     private string? _userId;
     private IReadOnlyDictionary<Guid, ProgressMark> _marks = new Dictionary<Guid, ProgressMark>();
+    private int? _selectedSeason;
+    private bool _seasonChosen;
+
+    private void SelectSeason(int? number)
+    {
+        _selectedSeason = number;
+        _seasonChosen = true;
+    }
+
+    private sealed record NextUp(Reelhouse.Application.Metadata.EpisodeEntry Episode, int? Season, string Label);
+
+    // The season on show: the one the person tapped, else the one holding the episode to play next, else the first.
+    private SeasonInfo? CurrentSeason()
+    {
+        if (_details is null || _details.Seasons.Count == 0)
+        {
+            return null;
+        }
+
+        if (_seasonChosen)
+        {
+            var picked = _details.Seasons.FirstOrDefault(s => s.Number == _selectedSeason);
+            if (picked is not null)
+            {
+                return picked;
+            }
+        }
+
+        var next = NextEpisode();
+        return _details.Seasons.FirstOrDefault(s => s.Number == next?.Season) ?? _details.Seasons[0];
+    }
+
+    // Resume the episode that is part watched, else the first one not watched yet, else start again from the first.
+    private NextUp? NextEpisode()
+    {
+        if (_details is null)
+        {
+            return null;
+        }
+
+        var playable = _details.Seasons
+            .SelectMany(s => s.Episodes.Where(e => e.FileId != Guid.Empty).Select(e => (Season: s.Number, Episode: e)))
+            .ToList();
+        if (playable.Count == 0)
+        {
+            return null;
+        }
+
+        var partWatched = playable.FirstOrDefault(x => _marks.GetValueOrDefault(x.Episode.FileId) is { Watched: false, Fraction: > 0 });
+        var pick = partWatched.Episode is not null
+            ? partWatched
+            : playable.FirstOrDefault(x => _marks.GetValueOrDefault(x.Episode.FileId) is not { Watched: true });
+        var verb = pick.Episode is null ? "Play" : partWatched.Episode is not null ? "Resume" : (playable.Any(x => _marks.GetValueOrDefault(x.Episode.FileId) is { Watched: true }) ? "Play next" : "Play");
+        if (pick.Episode is null)
+        {
+            pick = playable[0];
+        }
+
+        var where = pick.Season is int sn && pick.Episode.Episode is int en ? $" S{sn} · E{en}" : string.Empty;
+        return new NextUp(pick.Episode, pick.Season, verb + where);
+    }
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
