@@ -2,7 +2,9 @@
 @using Reelhouse.Application.Catalog
 @using Microsoft.AspNetCore.Components.Authorization
 @using Reelhouse.Application.Security
+@using Reelhouse.Application.Playback.Progress
 @inject CatalogService Catalog
+@inject WatchProgressService Progress
 
 <PageTitle>Movie - Reelhouse</PageTitle>
 
@@ -34,6 +36,20 @@
             @if (_title.MediaFileId != Guid.Empty)
             {
                 <p><a class="play-button" href="/watch/@_title.MediaFileId">Play</a></p>
+                @if (_userId is not null)
+                {
+                    <p class="muted">
+                        @if (_mark is { Watched: true })
+                        {
+                            <span>&#10003; Watched.</span>
+                        }
+                        else if (_mark is { Fraction: > 0 })
+                        {
+                            <span>@((int)Math.Round(_mark.Fraction * 100)) percent watched.</span>
+                        }
+                        <button type="button" class="link" @onclick="ToggleWatched">@(_mark is { Watched: true } ? "Mark as unwatched" : "Mark as watched")</button>
+                    </p>
+                }
             }
             @if (!string.IsNullOrWhiteSpace(_title.Overview))
             {
@@ -53,10 +69,30 @@
 
     private CatalogTitle? _title;
     private bool _notFound;
+    private string? _userId;
+    private ProgressMark? _mark;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
         _title = await Catalog.FindMovieAsync(MatchId, CancellationToken.None);
         _notFound = _title is null;
+        _userId = await UserIds.FromAsync(AuthState);
+        _mark = _userId is null || _title is null || _title.MediaFileId == Guid.Empty
+            ? null
+            : await Progress.GetMarkAsync(_userId, _title.MediaFileId, CancellationToken.None);
+    }
+
+    private async Task ToggleWatched()
+    {
+        if (_userId is null || _title is null)
+        {
+            return;
+        }
+
+        await Progress.SetWatchedAsync(_userId, _title.MediaFileId, _mark?.Watched != true, CancellationToken.None);
+        _mark = await Progress.GetMarkAsync(_userId, _title.MediaFileId, CancellationToken.None);
     }
 }

@@ -4,7 +4,9 @@
 @using Microsoft.JSInterop
 @using Reelhouse.Application.Playback
 @using Reelhouse.Application.Playback.Live
+@using Reelhouse.Application.Playback.Progress
 @inject PlaybackService Playback
+@inject WatchProgressService Progress
 @inject LiveStreamService Live
 @inject IJSRuntime Js
 
@@ -28,7 +30,14 @@ else if (_info is not null)
             <p class="muted">@_info.Subtitle</p>
         }
 
-        @if (_mode == WatchMode.Checking)
+        @if (_awaitingChoice)
+        {
+            <div class="resume-prompt" role="group" aria-label="Resume playback">
+                <button type="button" class="play-button" @onclick="Resume">Resume from @ProgressRules.Clock(_resumePoint)</button>
+                <button type="button" class="link" @onclick="StartOver">Start over</button>
+            </div>
+        }
+        else if (_mode == WatchMode.Checking)
         {
             <p class="player-note" role="status">Checking what this browser can play...</p>
         }
@@ -80,6 +89,9 @@ else if (_info is not null)
     [CascadingParameter]
     public HttpContext? HttpContext { get; set; }
 
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
     private PlaybackInfo? _info;
     private bool _missing;
     private WatchMode _mode = WatchMode.Checking;
@@ -94,6 +106,15 @@ else if (_info is not null)
     private int _audio;
     private double _liveStart;
     private bool _autoSwitched;
+    private string? _userId;
+    private bool _awaitingChoice;
+    private double _resumePoint;
+    private double _resumeAt;
+    private bool _resumeUsed;
+    private bool _began;
+    private bool _seekApplied;
+    private string? _trackedKey;
+    private readonly SemaphoreSlim _saveGate = new(1, 1);
 
     private string VideoSrc => $"/stream/{FileId}";
 
@@ -120,6 +141,14 @@ else if (_info is not null)
             return;
         }
 
+        _userId = await UserIds.FromAsync(AuthState);
+        if (_userId is not null && await Progress.GetResumeAsync(_userId, FileId, CancellationToken.None) is { } resume)
+        {
+            // Offer to carry on where this account stopped. Nothing is started until it chooses.
+            _resumePoint = resume;
+            _awaitingChoice = true;
+        }
+
         // An unknown audio codec means the file was scanned before audio codecs were recorded.
         _needsScan = _info.AudioStreamCount > 0 && string.IsNullOrWhiteSpace(_info.AudioCodec);
         if (!AudioNeedsCheck && !VideoNeedsCheck)
@@ -130,18 +159,21 @@ else if (_info is not null)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_info is null)
+        if (_info is null || _awaitingChoice)
         {
             return;
         }
 
-        if (firstRender)
+        var begin = !_began;
+        if (begin)
         {
+            _began = true;
+
             // Ask for the audio tracks without holding up playback; the menu appears when the answer is in.
             _ = LoadMenuAsync();
         }
 
-        if (firstRender && _mode == WatchMode.Checking)
+        if (begin && _mode == WatchMode.Checking)
         {
             // Ask the browser itself what it can decode. If the picture is not playable, stream it live;
             // if only the sound is not, make an AAC copy; otherwise play the original.
@@ -168,6 +200,23 @@ else if (_info is not null)
             return;
         }
 
+        if (_userId is not null && _mode != WatchMode.Checking && _trackedKey != VideoKey)
+        {
+            // Report the position now and then, and when playback pauses or ends. One listener set per player.
+            _trackedKey = VideoKey;
+            _self ??= DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("reelhouseWatch.trackProgress", _video, _self);
+        }
+
+        if (_mode == WatchMode.Original && !_seekApplied)
+        {
+            _seekApplied = true;
+            if (_resumeAt > 0)
+            {
+                await Js.InvokeVoidAsync("reelhouseWatch.seekWhenReady", _video, _resumeAt);
+            }
+        }
+
         if (_mode == WatchMode.Live && !_liveAttached && _liveSession is { } session)
         {
             _liveAttached = true;
@@ -184,6 +233,42 @@ else if (_info is not null)
                 _self ??= DotNetObjectReference.Create(this);
                 await Js.InvokeVoidAsync("reelhouseWatch.guardPlayback", _video, _self, AudioNeedsCheck, VideoNeedsCheck);
             }
+        }
+    }
+
+    private void Resume()
+    {
+        _resumeAt = _resumePoint;
+        _awaitingChoice = false;
+    }
+
+    private void StartOver()
+    {
+        _resumeAt = 0;
+        _awaitingChoice = false;
+    }
+
+    /// <summary>Called by the page script with the player's position. Best effort: playback never waits for it.</summary>
+    [JSInvokable]
+    public async Task SaveProgressAsync(double position, double duration)
+    {
+        if (_userId is null)
+        {
+            return;
+        }
+
+        await _saveGate.WaitAsync();
+        try
+        {
+            await Progress.SaveAsync(_userId, FileId, position, duration, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            // Losing one progress update is better than interrupting the film.
+        }
+        finally
+        {
+            _saveGate.Release();
         }
     }
 
@@ -288,6 +373,11 @@ else if (_info is not null)
         try
         {
             position = await Js.InvokeAsync<double>("reelhouseWatch.currentTime", _video);
+            if (position < 1 && !_resumeUsed)
+            {
+                position = _resumeAt; // the player has not reached the saved position yet
+            }
+
             if (_mode == WatchMode.Live)
             {
                 await Js.InvokeVoidAsync("reelhouseWatch.stopLive", _video);
@@ -311,6 +401,15 @@ else if (_info is not null)
     private async Task StartLiveAsync(bool copyVideo, int? audioOrdinal = null, double startSeconds = 0)
     {
         _failure = null;
+        if (startSeconds <= 0 && !_resumeUsed)
+        {
+            // The first live start of a resumed title begins at the saved position. Copying the picture cannot
+            // start part-way, so a resume uses the converted picture.
+            startSeconds = _resumeAt;
+            copyVideo = copyVideo && startSeconds <= 0;
+        }
+
+        _resumeUsed = true;
         _liveStart = startSeconds;
         var result = await Live.StartAsync(FileId, copyVideo, CancellationToken.None, audioOrdinal, startSeconds);
         if (result.SessionId is { } session)

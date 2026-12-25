@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Reelhouse.Domain.Libraries;
 using Reelhouse.Domain.Metadata;
+using Reelhouse.Domain.Playback;
 using Reelhouse.Domain.Scanning;
 using Reelhouse.Domain.Settings;
 
@@ -26,6 +27,8 @@ public sealed class ReelhouseDbContext(DbContextOptions<ReelhouseDbContext> opti
     public DbSet<ArtworkRecord> ArtworkRecords => Set<ArtworkRecord>();
 
     public DbSet<ShowMatch> ShowMatches => Set<ShowMatch>();
+
+    public DbSet<WatchProgress> WatchProgress => Set<WatchProgress>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

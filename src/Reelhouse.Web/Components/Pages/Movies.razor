@@ -1,6 +1,8 @@
 @page "/movies"
 @using Reelhouse.Application.Catalog
+@using Reelhouse.Application.Playback.Progress
 @inject CatalogService Catalog
+@inject WatchProgressService Progress
 
 <PageTitle>Movies - Reelhouse</PageTitle>
 
@@ -29,7 +31,7 @@
             @foreach (var title in _page.Items)
             {
                 <li>
-                    <PosterCard Item="title" Href="@($"/movies/{title.MatchId}")" />
+                    <PosterCard Item="title" Href="@($"/movies/{title.MatchId}")" Mark="@MarkFor(title)" />
                 </li>
             }
         </ul>
@@ -72,11 +74,21 @@
     private IReadOnlyList<int> _years = Array.Empty<int>();
 
     private CatalogPage? _page;
+    private IReadOnlyDictionary<Guid, ProgressMark> _marks = new Dictionary<Guid, ProgressMark>();
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private ProgressMark? MarkFor(CatalogTitle title) => _marks.GetValueOrDefault(title.MediaFileId);
 
     protected override async Task OnParametersSetAsync()
     {
         _query = BrowseQuery.Parse(Search, ParseNumber(Year), Sort);
         _years = await Catalog.ListMovieYearsAsync(CancellationToken.None);
         _page = await Catalog.ListMoviesAsync(ParseNumber(Page) ?? 1, _query, CancellationToken.None);
+        var userId = await UserIds.FromAsync(AuthState);
+        _marks = userId is null
+            ? new Dictionary<Guid, ProgressMark>()
+            : await Progress.GetMarksAsync(userId, _page.Items.Select(t => t.MediaFileId), CancellationToken.None);
     }
 }
