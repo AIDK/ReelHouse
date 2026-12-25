@@ -63,7 +63,7 @@ public sealed class EpisodeInfoServiceTests
         var (env, library, key) = await Setup();
         await env.Episodes.SyncShowAsync(library, key, refresh: false, CancellationToken.None);
         env.Provider.SeasonCalls.Clear();
-        env.AddFile(library, "Harbor Show - S01E03.mkv");
+        env.AddFile(library, "Harbor Show - S01E04.mkv");
 
         await env.Episodes.SyncShowAsync(library, key, refresh: false, CancellationToken.None);
 
