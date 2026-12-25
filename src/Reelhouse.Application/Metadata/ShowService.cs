@@ -176,6 +176,8 @@ public sealed class ShowService(
             existing.Confirm(candidate.ProviderId, candidate.Title, candidate.Year, candidate.Overview, now);
         }
 
+        match.SetGenres(candidate.Genres);
+
         await shows.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, candidate.PosterPath, candidate.BackdropPath, cancellationToken);
         return new MatchChangeResult(true, warning);
@@ -198,9 +200,39 @@ public sealed class ShowService(
             ?? throw new MetadataProviderException("The provider no longer has this show. The match was kept.");
 
         match.Refresh(details.Title, details.Year, details.Overview, time.GetUtcNow().UtcDateTime);
+        match.SetGenres(details.Genres);
         await shows.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, details.PosterPath, details.BackdropPath, cancellationToken);
         return new MatchChangeResult(true, warning);
+    }
+
+    /// <summary>Fills in genres for shows matched before genres were stored. See MatchService.BackfillGenresAsync.</summary>
+    public async Task<int> BackfillGenresAsync(MediaLibrary library, int maxLookups, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        RequireTvLibrary(library);
+
+        var filled = 0;
+        var lookups = 0;
+        foreach (var match in (await shows.ListAsync(library.Id, cancellationToken)).Where(m => m.Genres is null))
+        {
+            if (lookups++ >= maxLookups)
+            {
+                break;
+            }
+
+            var details = await provider.GetDetailsAsync(MetadataKind.TvShow, match.ProviderId, bypassCache: false, cancellationToken);
+            if (details?.Genres is null)
+            {
+                continue;
+            }
+
+            match.SetGenres(details.Genres);
+            await shows.SaveAsync(match, cancellationToken);
+            filled++;
+        }
+
+        return filled;
     }
 
     /// <summary>Removes the match and its stored thumbnails.</summary>

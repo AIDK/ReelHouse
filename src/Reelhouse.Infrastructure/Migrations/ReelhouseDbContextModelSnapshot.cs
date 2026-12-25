@@ -333,6 +333,10 @@ namespace Reelhouse.Infrastructure.Migrations
                     b.Property<DateTime>("ConfirmedUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Genres")
+                        .HasMaxLength(520)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
 
@@ -412,6 +416,10 @@ namespace Reelhouse.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("ConfirmedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Genres")
+                        .HasMaxLength(520)
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("LibraryId")

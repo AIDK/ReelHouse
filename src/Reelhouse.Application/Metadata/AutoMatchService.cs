@@ -18,6 +18,9 @@ public sealed class AutoMatchService(MatchService movies, ShowService shows, Epi
     /// <summary>A run looks at no more than this many titles, so one very large library cannot hammer the provider.</summary>
     public const int MaxSearchesPerRun = 300;
 
+    /// <summary>Old matches get their genres filled in a few at a time, so a big library never floods the provider.</summary>
+    public const int MaxGenreLookupsPerRun = 200;
+
     public async Task<AutoMatchResult> RunAsync(MediaLibrary library, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(library);
@@ -62,7 +65,23 @@ public sealed class AutoMatchService(MatchService movies, ShowService shows, Epi
             }
         }
 
-        return new AutoMatchResult(matched, needLook, null);
+        return new AutoMatchResult(matched, needLook, await BackfillGenresAsync(library, cancellationToken));
+    }
+
+    /// <summary>Genres for matches made before genres were stored. Returns a safe stop message, or null.</summary>
+    private async Task<string?> BackfillGenresAsync(MediaLibrary library, CancellationToken cancellationToken)
+    {
+        try
+        {
+            _ = library.Kind == LibraryKind.TvShows
+                ? await shows.BackfillGenresAsync(library, MaxGenreLookupsPerRun, cancellationToken)
+                : await movies.BackfillGenresAsync(library, MaxGenreLookupsPerRun, cancellationToken);
+            return null;
+        }
+        catch (MetadataProviderException ex)
+        {
+            return ex.Message;
+        }
     }
 
     private async Task<AutoMatchResult> RunShowsAsync(MediaLibrary library, CancellationToken cancellationToken)
@@ -114,6 +133,6 @@ public sealed class AutoMatchService(MatchService movies, ShowService shows, Epi
             }
         }
 
-        return new AutoMatchResult(matched, needLook, null, fetched);
+        return new AutoMatchResult(matched, needLook, await BackfillGenresAsync(library, cancellationToken), fetched);
     }
 }

@@ -60,6 +60,18 @@ public sealed class ShowMatch
 
     public string? Overview { get; private set; }
 
+    /// <summary>Genre names in the stored form "|Drama|Comedy|"; see <see cref="GenreList"/>. Null when unknown.</summary>
+    public string? Genres { get; private set; }
+
+    /// <summary>Sets the genres. Null (genres not known) leaves the current ones alone; an empty list records "none".</summary>
+    public void SetGenres(IEnumerable<string>? names)
+    {
+        if (names is not null)
+        {
+            Genres = GenreList.ToStored(names) ?? GenreList.NoneStored;
+        }
+    }
+
     public DateTime ConfirmedUtc { get; private set; }
 
     public DateTime RefreshedUtc { get; private set; }

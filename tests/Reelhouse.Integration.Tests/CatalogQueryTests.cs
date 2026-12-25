@@ -54,6 +54,28 @@ public sealed class CatalogQueryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Movies_CanBeFilteredByGenre_AndGenresAreListed()
+    {
+        var drama = AddMatchedMovie("Drama One", 2019, MediaKind.Movie, Now, poster: false, backdrop: false, genres: new[] { "Drama", "Science Fiction" });
+        AddMatchedMovie("Comedy One", 2020, MediaKind.Movie, Now, poster: false, backdrop: false, genres: new[] { "Comedy" });
+        AddMatchedMovie("Unknown One", 2021, MediaKind.Movie, Now, poster: false, backdrop: false);
+        AddMatchedMovie("Gone Drama", 2001, MediaKind.Movie, Now, poster: false, backdrop: false, present: false, genres: new[] { "Western" });
+        await _db.SaveChangesAsync();
+        var catalog = new CatalogService(new EfCatalogStore(_db));
+
+        var filtered = await catalog.ListMoviesAsync(1, new BrowseQuery(Genre: "drama"), CancellationToken.None);
+        var partial = await catalog.ListMoviesAsync(1, new BrowseQuery(Genre: "Dram"), CancellationToken.None);
+        var wildcard = await catalog.ListMoviesAsync(1, new BrowseQuery(Genre: "%"), CancellationToken.None);
+        var genres = await catalog.ListMovieGenresAsync(CancellationToken.None);
+
+        Assert.Equal(drama, Assert.Single(filtered.Items).MatchId);
+        Assert.Equal(new[] { "Drama", "Science Fiction" }, filtered.Items[0].Genres);
+        Assert.Empty(partial.Items);
+        Assert.Empty(wildcard.Items);
+        Assert.Equal(new[] { "Comedy", "Drama", "Science Fiction" }, genres.ToArray());
+    }
+
+    [Fact]
     public async Task Dashboard_RecentlyAdded_NewestFirst_AndUnmatchedCount()
     {
         var older = AddMatchedMovie("Older Film", 2010, MediaKind.Movie, Now.AddDays(-5), poster: false, backdrop: false);
@@ -131,11 +153,13 @@ public sealed class CatalogQueryTests : IAsyncLifetime
     }
 
     /// <summary>Adds a file and its confirmed match. Returns the match id.</summary>
-    private Guid AddMatchedMovie(string title, int year, MediaKind kind, DateTime confirmed, bool poster, bool backdrop, bool present = true, string? overview = null)
+    private Guid AddMatchedMovie(string title, int year, MediaKind kind, DateTime confirmed, bool poster, bool backdrop, bool present = true, string? overview = null, string[]? genres = null)
     {
         var file = AddFile($"{title} ({year}).mkv", present);
         var matchId = Guid.NewGuid();
-        _db.MetadataMatches.Add(MetadataMatch.Create(matchId, file.Id, "tmdb", "100", kind, title, year, confirmed, overview));
+        var created = MetadataMatch.Create(matchId, file.Id, "tmdb", "100", kind, title, year, confirmed, overview);
+        created.SetGenres(genres);
+        _db.MetadataMatches.Add(created);
         if (poster)
         {
             _db.ArtworkRecords.Add(ArtworkRecord.Create(Guid.NewGuid(), matchId, ArtworkKind.Poster, Guid.NewGuid().ToString("N") + ".jpg", new string('a', 64), Now));

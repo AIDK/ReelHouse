@@ -7,7 +7,7 @@
 <section class="browse browse-grid" aria-labelledby="shows-title">
     <h1 id="shows-title" class="browse-title">Shows</h1>
 
-    <BrowseControls Path="/shows" Label="Search shows" Query="_query" Years="_years" />
+    <BrowseControls Path="/shows" Label="Search shows" Query="_query" Years="_years" Genres="_genres" />
 
     @if (_page is null)
     {
@@ -64,19 +64,24 @@
     [SupplyParameterFromQuery]
     public string? Sort { get; set; }
 
+    [SupplyParameterFromQuery]
+    public string? Genre { get; set; }
+
     // Query values arrive as text so a hand-typed address such as ?year=abc falls back to the default instead of failing.
     private static int? ParseNumber(string? value) =>
         int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : null;
 
     private BrowseQuery _query = new();
     private IReadOnlyList<int> _years = Array.Empty<int>();
+    private IReadOnlyList<string> _genres = Array.Empty<string>();
 
     private ShowPage? _page;
 
     protected override async Task OnParametersSetAsync()
     {
-        _query = BrowseQuery.Parse(Search, ParseNumber(Year), Sort);
+        _query = BrowseQuery.Parse(Search, ParseNumber(Year), Sort, Genre);
         _years = await Catalog.ListYearsAsync(CancellationToken.None);
+        _genres = await Catalog.ListGenresAsync(CancellationToken.None);
         _page = await Catalog.ListShowsAsync(ParseNumber(Page) ?? 1, _query, CancellationToken.None);
     }
 }

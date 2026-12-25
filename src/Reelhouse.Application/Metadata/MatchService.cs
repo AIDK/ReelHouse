@@ -108,6 +108,8 @@ public sealed class MatchService(
             existing.Confirm(candidate.ProviderId, ToMediaKind(library.Kind), candidate.Title, candidate.Year, now, candidate.Overview);
         }
 
+        match.SetGenres(candidate.Genres);
+
         await matches.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, candidate.PosterPath, candidate.BackdropPath, cancellationToken);
         return new MatchChangeResult(true, warning);
@@ -134,9 +136,41 @@ public sealed class MatchService(
             ?? throw new MetadataProviderException("The provider no longer has this title. The match was kept.");
 
         match.Refresh(details.Title, details.Year, time.GetUtcNow().UtcDateTime, details.Overview);
+        match.SetGenres(details.Genres);
         await matches.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, details.PosterPath, details.BackdropPath, cancellationToken);
         return new MatchChangeResult(true, warning);
+    }
+
+    /// <summary>
+    /// Fills in genres for matches made before genres were stored. At most maxLookups provider calls per run;
+    /// the provider cache keeps repeats cheap. A title the provider no longer has is skipped.
+    /// </summary>
+    public async Task<int> BackfillGenresAsync(MediaLibrary library, int maxLookups, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+
+        var filled = 0;
+        var lookups = 0;
+        foreach (var match in (await matches.ListAsync(library.Id, cancellationToken)).Where(m => m.Genres is null))
+        {
+            if (lookups++ >= maxLookups)
+            {
+                break;
+            }
+
+            var details = await provider.GetDetailsAsync(ToMetadataKind(library.Kind), match.ProviderId, bypassCache: false, cancellationToken);
+            if (details?.Genres is null)
+            {
+                continue;
+            }
+
+            match.SetGenres(details.Genres);
+            await matches.SaveAsync(match, cancellationToken);
+            filled++;
+        }
+
+        return filled;
     }
 
     /// <summary>Removes the match and its stored thumbnails.</summary>
