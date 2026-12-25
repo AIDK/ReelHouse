@@ -123,3 +123,28 @@ public sealed class MetadataTests
         Assert.Null(LocalArtworkPicker.PickPoster(new[] { "movie.mkv" }));
     }
 }
+
+public sealed class NfoExtrasTests
+{
+    [Fact]
+    public void MovieNfo_ReadsTmdbIdPlotAndPremiereYear()
+    {
+        const string xml = "<movie><title>Harbor Lights</title><premiered>2019-05-04</premiered><plot>A quiet story.</plot><uniqueid type=\"tmdb\" default=\"true\">12345</uniqueid></movie>";
+
+        var result = NfoReader.Parse(xml);
+
+        Assert.NotNull(result);
+        Assert.Equal(2019, result.Year);
+        Assert.Equal("12345", result.TmdbId);
+        Assert.Equal("A quiet story.", result.Overview);
+    }
+
+    [Fact]
+    public void Nfo_IgnoresAnIdThatIsNotDigits()
+    {
+        var result = NfoReader.Parse("<movie><title>X</title><tmdbid>12; drop</tmdbid></movie>");
+
+        Assert.NotNull(result);
+        Assert.Null(result.TmdbId);
+    }
+}

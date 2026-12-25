@@ -63,6 +63,8 @@ public static class ServiceCollectionExtensions
         services.AddHostedService<ScheduledScanService>();
         services.AddScoped<IMetadataOverrideStore, EfMetadataOverrideStore>();
         services.AddSingleton<LocalMetadataReader>();
+        services.AddSingleton<ILocalMetadataSource>(provider => provider.GetRequiredService<LocalMetadataReader>());
+        services.AddSingleton<ILocalArtworkSource, LocalArtworkReader>();
         services.AddScoped<TmdbKeyStore>();
         services.AddScoped<IMetadataApiKeyReader>(provider => provider.GetRequiredService<TmdbKeyStore>());
         services.AddHttpClient<TmdbMetadataProvider>(client => client.BaseAddress = new Uri("https://api.themoviedb.org/3/"));
