@@ -22,7 +22,7 @@ You need Windows 11 and about 15 minutes. Reelhouse runs only on your home netwo
        dotnet .\Reelhouse.Web.dll
 
    Leave that window open. (To just try it without publishing: `dotnet run --project src/Reelhouse.Web`.)
-5. **Create your administrator account.** Open http://127.0.0.1:7420 in a browser. You land on a setup page that works once. Use a password of at least 12 characters with upper and lower case, a digit and a symbol.
+5. **Create your administrator account.** Open http://127.0.0.1:7420 in a browser. You land on a setup page that works once. Any password of at least 4 characters works (short ones are easy on a phone, but anyone on your Wi-Fi could guess them, so use a longer one if others share it).
 6. **Add your libraries.** Open **Libraries** in the admin menu, give each a name, choose Movies or TV Shows, and enter the full folder path, such as `D:\Media\Movies`. Keep movies and shows in separate libraries. Then press **Scan** (rescans also run by themselves every 12 hours).
 7. **Tell Reelhouse where FFmpeg is.** Open **Settings**, enter the folder that holds `ffmpeg.exe` and `ffprobe.exe` (for example `C:\Tools\ffmpeg\bin`), and save.
 8. **Optional, for posters and summaries:** create a free account at https://www.themoviedb.org, copy your API Read Access Token from its API settings page, and paste it under **Settings > TMDB**. Then open a library's items page and press **Match automatically**. Titles it is unsure about are left for you to match by hand.

@@ -11,7 +11,7 @@ internal static class AuthTestHelpers
 {
     public const string AdminUser = "admin";
 
-    // Meets the Identity rules: 12+ characters with upper, lower, digit and symbol.
+    // A long mixed password; the Identity rule itself is only four characters.
     public const string AdminPassword = "Correct-Horse-42!";
 
     public static async Task CreateAdminAsync(WebApplicationFactory<Program> factory, string user = AdminUser, string password = AdminPassword)

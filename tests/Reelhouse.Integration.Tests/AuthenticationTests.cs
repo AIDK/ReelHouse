@@ -87,6 +87,18 @@ public sealed class AuthenticationTests : IDisposable
     }
 
     [Fact]
+    public async Task Setup_AFourCharacterPasswordWithNoMixedCharacters_IsAccepted()
+    {
+        await using var factory = new ReelhouseWebFactory(_dataFolder);
+
+        using var scope = factory.Services.CreateScope();
+        var setup = scope.ServiceProvider.GetRequiredService<IAdministratorSetup>();
+        var result = await setup.CreateFirstAdministratorAsync(AuthTestHelpers.AdminUser, "abcd", CancellationToken.None);
+
+        Assert.Equal(AdministratorSetupStatus.Created, result.Status);
+    }
+
+    [Fact]
     public async Task Setup_WeakPassword_IsRejectedAndSetupStaysOpen()
     {
         await using var factory = new ReelhouseWebFactory(_dataFolder);
@@ -94,7 +106,7 @@ public sealed class AuthenticationTests : IDisposable
         using (var scope = factory.Services.CreateScope())
         {
             var setup = scope.ServiceProvider.GetRequiredService<IAdministratorSetup>();
-            var weak = await setup.CreateFirstAdministratorAsync(AuthTestHelpers.AdminUser, "short", CancellationToken.None);
+            var weak = await setup.CreateFirstAdministratorAsync(AuthTestHelpers.AdminUser, "abc", CancellationToken.None);
             Assert.Equal(AdministratorSetupStatus.Invalid, weak.Status);
         }
 
