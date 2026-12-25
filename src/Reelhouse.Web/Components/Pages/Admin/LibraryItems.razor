@@ -5,6 +5,7 @@
 @using Reelhouse.Domain.Libraries
 @inject LibraryService LibraryService
 @inject MatchService MatchService
+@inject Reelhouse.Application.Removal.MediaRemovalService Removal
 
 <PageTitle>Items - Reelhouse</PageTitle>
 
@@ -18,11 +19,11 @@
         <h1 id="items-title">@_library.Name</h1>
         @if (_library.Kind == LibraryKind.TvShows)
         {
-            <p class="muted">Enter a correction for a file here, for example to fix a show name or an episode's numbers. Match shows on the <a href="/admin/libraries/@_library.Id/shows">Shows</a> page. Your files are never changed.</p>
+            <p class="muted">Enter a correction for a file here, for example to fix a show name or an episode's numbers. Match shows on the <a href="/admin/libraries/@_library.Id/shows">Shows</a> page. Files are only changed when you use Remove, which deletes them from disk after you confirm.</p>
         }
         else
         {
-            <p class="muted">Match a file to a TMDB title, or enter a correction. Clear matches are accepted automatically; for the rest, nothing is matched until you choose a result. Your files are never changed.</p>
+            <p class="muted">Match a file to a TMDB title, or enter a correction. Clear matches are accepted automatically; for the rest, nothing is matched until you choose a result. Files are only changed when you use Remove, which deletes them from disk after you confirm.</p>
         }
         <p><a href="/admin/libraries">Back to libraries</a></p>
         @if (_library.Kind != LibraryKind.TvShows)
@@ -106,8 +107,19 @@
                                     <button type="button" @onclick="() => UnmatchAsync(item)">Unmatch</button>
                                 }
                                 <button type="button" @onclick="() => OpenCorrection(item)">Correct</button>
+                                <button type="button" class="danger" @onclick="() => OpenRemove(item)">Remove</button>
                             </td>
                         </tr>
+
+                        @if (_activeFileId == item.File.Id && _panel == Panel.Remove)
+                        {
+                            <tr>
+                                <td colspan="5">
+                                    <RemoveConfirm Summary="@Describe(item)" FileCount="1" Busy="_removing"
+                                                   OnConfirm="() => RemoveAsync(item)" OnCancel="ClosePanel" />
+                                </td>
+                            </tr>
+                        }
 
                         @if (_activeFileId == item.File.Id && _panel == Panel.Match)
                         {
@@ -222,6 +234,7 @@
         None,
         Match,
         Correction,
+        Remove,
     }
 
     private MediaLibrary? _library;
@@ -279,6 +292,42 @@
         _corrYear = item.Year?.ToString() ?? string.Empty;
         _corrSeason = string.Empty;
         _corrEpisode = string.Empty;
+    }
+
+    private bool _removing;
+
+    private static string Describe(LibraryItem item) => $"\"{item.Title}\" ({Path.GetFileName(item.File.Path)})";
+
+    private void OpenRemove(LibraryItem item)
+    {
+        _message = null;
+        _error = null;
+        _activeFileId = item.File.Id;
+        _panel = Panel.Remove;
+    }
+
+    private async Task RemoveAsync(LibraryItem item)
+    {
+        _removing = true;
+        try
+        {
+            var result = await Removal.RemoveFileAsync(_library!, item.File.Id, CancellationToken.None);
+            if (result.Complete)
+            {
+                _message = "Removed from disk and from the library.";
+            }
+            else
+            {
+                _error = result.Problem ?? "The file could not be deleted.";
+            }
+        }
+        finally
+        {
+            _removing = false;
+        }
+
+        ClosePanel();
+        await ReloadAsync();
     }
 
     private void ClosePanel()

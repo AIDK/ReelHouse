@@ -1,0 +1,37 @@
+<div class="panel-inline remove-confirm" role="group" aria-label="Confirm removal">
+    <p class="error">
+        <strong>This permanently deletes @Summary from disk.</strong>
+        Subtitle, picture and info files stored next to @(FileCount == 1 ? "it" : "them") are deleted too, and so are
+        the saved matches and watch progress. It cannot be undone and the files do not go to the Recycle Bin.
+    </p>
+    <div class="field check">
+        <input id="remove-understood" type="checkbox" @bind="_understood" />
+        <label for="remove-understood">I understand the files are deleted from disk and cannot be restored.</label>
+    </div>
+    <div class="actions">
+        <button type="button" class="danger" disabled="@(!_understood || Busy)" @onclick="OnConfirm">
+            @(Busy ? "Deleting..." : "Delete permanently")
+        </button>
+        <button type="button" disabled="@Busy" @onclick="OnCancel">Cancel</button>
+    </div>
+</div>
+
+@code {
+    private bool _understood;
+
+    /// <summary>What will be deleted, for example the title and year. Shown as text.</summary>
+    [Parameter, EditorRequired]
+    public string Summary { get; set; } = string.Empty;
+
+    [Parameter]
+    public int FileCount { get; set; } = 1;
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+}

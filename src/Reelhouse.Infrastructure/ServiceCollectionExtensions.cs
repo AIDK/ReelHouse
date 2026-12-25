@@ -75,6 +75,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IShowMatchStore, EfShowMatchStore>();
         services.AddScoped<ShowService>();
         services.AddScoped<IEpisodeInfoStore, EfEpisodeInfoStore>();
+        services.AddSingleton<Application.Removal.IMediaFileRemover, Libraries.DiskMediaFileRemover>();
+        services.AddScoped<Application.Removal.IMediaRemovalStore, Libraries.EfMediaRemovalStore>();
+        services.AddScoped<Application.Removal.MediaRemovalService>();
         services.AddScoped<EpisodeInfoService>();
         services.AddSingleton<AutoMatchQueue>();
         services.AddScoped<AutoMatchService>();
