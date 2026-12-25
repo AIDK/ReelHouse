@@ -403,6 +403,42 @@ namespace Reelhouse.Infrastructure.Migrations
                     b.ToTable("ShowMatches", (string)null);
                 });
 
+            modelBuilder.Entity("Reelhouse.Domain.Playback.WatchProgress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("DurationSeconds")
+                        .HasColumnType("REAL");
+
+                    b.Property<Guid>("MediaFileId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("PositionSeconds")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Watched")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "MediaFileId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "UpdatedUtc");
+
+                    b.ToTable("WatchProgress", (string)null);
+                });
+
             modelBuilder.Entity("Reelhouse.Domain.Scanning.MediaFile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -588,6 +624,15 @@ namespace Reelhouse.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Reelhouse.Domain.Playback.WatchProgress", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
