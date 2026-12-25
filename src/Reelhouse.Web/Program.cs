@@ -121,6 +121,21 @@ app.MapGet("/stream/{fileId:guid}", async (Guid fileId, HttpContext http, Reelho
     return Results.File(source.FullPath, source.ContentType, enableRangeProcessing: true);
 }).RequireAuthorization();
 
+// Subtitles as WebVTT. The browser supplies a file id and a short track id (s0, e1, ...); the files and streams
+// come from the library, never from the request, and anything that is not one of this file's tracks is a 404.
+app.MapGet("/subtitles/{fileId:guid}/{trackId}.vtt", async (Guid fileId, string trackId, HttpContext http, Reelhouse.Application.Playback.Subtitles.SubtitleService subtitles, CancellationToken cancellationToken) =>
+{
+    var vtt = await subtitles.GetVttAsync(fileId, trackId, cancellationToken);
+    if (vtt is null)
+    {
+        return Results.NotFound();
+    }
+
+    http.Response.Headers.CacheControl = "private, max-age=300";
+    http.Response.Headers.XContentTypeOptions = "nosniff";
+    return Results.Text(vtt, "text/vtt", System.Text.Encoding.UTF8);
+}).RequireAuthorization();
+
 // Live streaming. A session id (random, made by the server) names a temporary folder of segments; segment names
 // are strict numbers, so nothing from a request becomes part of a path.
 app.MapGet("/live/{sessionId:guid}/index.m3u8", async (Guid sessionId, HttpContext http, Reelhouse.Application.Playback.Live.LiveStreamService live, CancellationToken cancellationToken) =>

@@ -88,6 +88,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<Application.Playback.PlaybackService>();
         services.AddScoped<Application.Playback.Progress.IPlaybackInfoLookup>(provider => provider.GetRequiredService<Application.Playback.PlaybackService>());
         services.AddScoped<Application.Playback.NextEpisodeService>();
+        services.AddSingleton<Application.Playback.Subtitles.ISubtitleSource, Playback.Subtitles.SubtitleSource>();
+        services.AddSingleton<Application.Playback.Subtitles.ISubtitleFiles, Playback.Subtitles.SubtitleFileReader>();
+        services.AddSingleton<Application.Playback.Subtitles.ISubtitleConverter, Playback.Subtitles.FfmpegSubtitleConverter>();
+        services.AddSingleton<Application.Playback.Subtitles.SubtitleService>();
         services.AddScoped<Application.Playback.Progress.IWatchProgressStore, Playback.EfWatchProgressStore>();
         services.AddScoped<Application.Playback.Progress.WatchProgressService>();
         services.AddSingleton<Application.Playback.Live.IStreamInspector, Playback.Live.FfprobeStreamInspector>();

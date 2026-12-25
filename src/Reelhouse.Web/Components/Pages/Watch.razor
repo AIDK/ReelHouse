@@ -5,9 +5,11 @@
 @using Reelhouse.Application.Playback
 @using Reelhouse.Application.Playback.Live
 @using Reelhouse.Application.Playback.Progress
+@using Reelhouse.Application.Playback.Subtitles
 @inject PlaybackService Playback
 @inject WatchProgressService Progress
 @inject NextEpisodeService Episodes
+@inject SubtitleService Subtitles
 @inject NavigationManager Nav
 @inject LiveStreamService Live
 @inject IJSRuntime Js
@@ -46,6 +48,10 @@ else if (_info is not null)
         else
         {
             <video @ref="_video" class="player" controls autoplay preload="metadata" playsinline src="@(_mode == WatchMode.Live ? null : VideoSrc)" @key="VideoKey">
+                @foreach (var track in _subs)
+                {
+                    <track id="@($"sub-{track.Id}")" kind="subtitles" label="@track.Label" srclang="@LanguageTag(track)" src="@($"/subtitles/{FileId:D}/{track.Id}.vtt")" />
+                }
                 Your browser can't play this video.
             </video>
 
@@ -57,6 +63,20 @@ else if (_info is not null)
                         @foreach (var option in _menu.Options)
                         {
                             <option value="@option.Ordinal" selected="@(option.Ordinal == _audio)">@option.Label</option>
+                        }
+                    </select>
+                </div>
+            }
+
+            @if (_subs.Count > 0)
+            {
+                <div class="audio-picker">
+                    <label for="subtitle-track">Subtitles</label>
+                    <select id="subtitle-track" @onchange="OnSubtitleChanged">
+                        <option value="" selected="@(_subtitle is null)">Off</option>
+                        @foreach (var track in _subs)
+                        {
+                            <option value="@track.Id" selected="@(track.Id == _subtitle)">@track.Label</option>
                         }
                     </select>
                 </div>
@@ -117,6 +137,9 @@ else if (_info is not null)
     private bool _autoSwitched;
     private string? _userId;
     private Guid? _next;
+    private IReadOnlyList<SubtitleTrack> _subs = [];
+    private string? _subtitle;
+    private string? _subtitleAppliedTo;
     private string? _nextLabel;
     private bool _ended;
     private bool _awaitingChoice;
@@ -189,6 +212,7 @@ else if (_info is not null)
 
             // Ask for the audio tracks without holding up playback; the menu appears when the answer is in.
             _ = LoadMenuAsync();
+            _ = LoadSubtitlesAsync();
         }
 
         if (begin && _mode == WatchMode.Checking)
@@ -224,6 +248,12 @@ else if (_info is not null)
             _trackedKey = VideoKey;
             _self ??= DotNetObjectReference.Create(this);
             await Js.InvokeVoidAsync("reelhouseWatch.trackProgress", _video, _self);
+        }
+
+        if (_subtitle is not null && _mode != WatchMode.Checking && _subtitleAppliedTo != $"{VideoKey}|{_subtitle}")
+        {
+            // A new player (after a live switch) starts with its subtitles off, so show the chosen track again.
+            await ApplySubtitleAsync();
         }
 
         if (_mode == WatchMode.Original && !_seekApplied)
@@ -349,6 +379,53 @@ else if (_info is not null)
             StateHasChanged();
         });
     }
+
+    private async Task LoadSubtitlesAsync()
+    {
+        try
+        {
+            var tracks = await Subtitles.ListAsync(FileId, CancellationToken.None);
+            if (tracks.Count == 0)
+            {
+                return;
+            }
+
+            await InvokeAsync(() =>
+            {
+                _subs = tracks;
+                StateHasChanged();
+            });
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+        {
+            // The page was closed while the subtitles were being looked up.
+        }
+    }
+
+    // The viewer's own choice only: the value must be one of this file's track ids, or empty for off.
+    private async Task OnSubtitleChanged(ChangeEventArgs args)
+    {
+        var value = args.Value?.ToString();
+        _subtitle = !string.IsNullOrEmpty(value) && _subs.Any(t => t.Id == value) ? value : null;
+        await ApplySubtitleAsync();
+    }
+
+    private async Task ApplySubtitleAsync()
+    {
+        _subtitleAppliedTo = $"{VideoKey}|{_subtitle}";
+        try
+        {
+            await Js.InvokeVoidAsync("reelhouseWatch.setSubtitle", _video, _subtitle);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            // The player is gone; the next one will be set up when it appears.
+        }
+    }
+
+    // A language tag the browser accepts (two or three letters), or none.
+    private static string? LanguageTag(SubtitleTrack track) =>
+        track.Language is { Length: 2 or 3 } code && code.All(char.IsAsciiLetter) ? code.ToLowerInvariant() : null;
 
     private async Task LoadMenuAsync()
     {

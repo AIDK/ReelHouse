@@ -38,7 +38,7 @@ public sealed class FfprobeStreamInspector : IStreamInspector
             CreateNoWindow = true,
         };
 
-        foreach (var argument in new[] { "-v", "error", "-print_format", "json", "-show_entries", "stream=codec_type,codec_name,channels,width:stream_tags=language,title:stream_disposition=default", "--", fullPath })
+        foreach (var argument in new[] { "-v", "error", "-print_format", "json", "-show_entries", "stream=codec_type,codec_name,channels,width:stream_tags=language,title:stream_disposition=default,forced", "--", fullPath })
         {
             startInfo.ArgumentList.Add(argument);
         }
