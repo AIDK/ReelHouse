@@ -2,38 +2,60 @@
 
 A self-hosted personal media library for movies and TV shows, for your home network.
 
-## Status
-Milestone 3 (library scanning and media probing): scans add and mark files, FFprobe reads technical details, and admins can start, watch and cancel scans. Playback comes later.
+## What it does
+- Scans your movie and TV folders and builds a library you browse in a web browser, on your PC or on a tablet or phone at home.
+- Plays your files in the browser, converting video or sound on the fly when the browser cannot play them (needs FFmpeg).
+- Remembers where you stopped, shows Continue Watching and the next episode, and supports subtitles and audio track choice.
+- Optionally fetches posters, summaries, genres and episode details from TMDB with your own free key, and uses local NFO files and pictures next to your media when present.
+- Your media files are never changed (the one exception is when an administrator chooses to remove a title and its files from the admin pages).
+
+## Quick start (Windows 11)
+You need Windows 11 and about 15 minutes. Reelhouse runs only on your home network and is never opened to the internet.
+
+1. **Install the .NET 10 SDK** from https://dotnet.microsoft.com/download and check it in PowerShell with `dotnet --version`.
+2. **Get Reelhouse.** Clone or download this repository, then open PowerShell in its folder.
+3. **Install FFmpeg (recommended).** It reads file details and converts video or sound the browser cannot play. Follow `docs/FFMPEG_SETUP.md` (a 5 minute job). Reelhouse does not include FFmpeg.
+4. **Publish and start it:**
+
+       .\scripts\windows\Publish-Reelhouse.ps1
+       cd C:\Reelhouse\app
+       dotnet .\Reelhouse.Web.dll
+
+   Leave that window open. (To just try it without publishing: `dotnet run --project src/Reelhouse.Web`.)
+5. **Create your administrator account.** Open http://127.0.0.1:7420 in a browser. You land on a setup page that works once. Use a password of at least 12 characters with upper and lower case, a digit and a symbol.
+6. **Add your libraries.** Open **Libraries** in the admin menu, give each a name, choose Movies or TV Shows, and enter the full folder path, such as `D:\Media\Movies`. Keep movies and shows in separate libraries. Then press **Scan** (rescans also run by themselves every 12 hours).
+7. **Tell Reelhouse where FFmpeg is.** Open **Settings**, enter the folder that holds `ffmpeg.exe` and `ffprobe.exe` (for example `C:\Tools\ffmpeg\bin`), and save.
+8. **Optional, for posters and summaries:** create a free account at https://www.themoviedb.org, copy your API Read Access Token from its API settings page, and paste it under **Settings > TMDB**. Then open a library's items page and press **Match automatically**. Titles it is unsure about are left for you to match by hand.
+9. **Watch.** Open **Movies** or **Shows** from the top menu and press play. Choose users for family members under **Users** (they cannot change settings or remove titles).
+
+### Make it start by itself and reach it from a tablet
+- **Start at sign-in:** `.\scripts\windows\Install-ReelhouseStartup.ps1 -PublishFolder C:\Reelhouse\app`
+- **Tablet or phone on the same Wi-Fi:** turn on **Settings > Home network access**, run the firewall script once as administrator, restart Reelhouse, and open the address Settings shows. Details are in `docs/HOME_SETUP.md`.
+- **Backups:** `docs/HOME_SETUP.md` also covers nightly backups, restoring, and logs.
+- **Update later:** pull the latest code and run `.\scripts\windows\Publish-Reelhouse.ps1 -Restart`. Your data is kept.
+- **Forgot the administrator password:** in `C:\Reelhouse\app` run `dotnet .\Reelhouse.Web.dll reset-admin` on the PC.
+
+### Something not working?
+- The page does not open: check http://127.0.0.1:7420/health says `Healthy` and the PowerShell window is still open (or the startup task is running).
+- Nothing shows after adding a library: press Scan and watch progress under Scans. The folder must be a full local or mapped drive path.
+- Video will not play or has no sound: check FFmpeg is set under Settings. Logs are in `%LOCALAPPDATA%\Reelhouse\logs`.
 
 ## Requirements
 - Windows 11 (the target host).
 - .NET 10 SDK. `global.json` pins the 10.0 feature band and rolls forward to the latest patch.
-- Optional: FFmpeg and FFprobe, user-installed, used to read technical details of media files. See `docs/FFMPEG_SETUP.md`.
+- Recommended: FFmpeg and FFprobe, user-installed. See `docs/FFMPEG_SETUP.md`.
 
-## Build and test
-From the repository root:
+## For developers
+Build and test from the repository root:
 
     dotnet build Reelhouse.sln --no-incremental
     dotnet test Reelhouse.sln --no-build
 
-Tests use temporary folders and never touch real media or your real data.
+Tests use temporary folders and never touch real media or your real data. Run from source with `dotnet run --project src/Reelhouse.Web`.
 
-## Run
-    dotnet run --project src/Reelhouse.Web
-
-Then open http://127.0.0.1:7420 in a browser on the same PC.
-
-- The server listens only on `127.0.0.1` port `7420` by default. Port 7420 is a dedicated default so it does not clash with common development ports (80, 443, 5000, 5001, 8080). Change it in `src/Reelhouse.Web/appsettings.json`, or override with `Reelhouse__Port`.
-- Health check: http://127.0.0.1:7420/health returns `Healthy` when the database is reachable.
-- Data (database `reelhouse.db`) is stored in `%LOCALAPPDATA%\Reelhouse` unless `Reelhouse:DataFolder` is set. The data folder must never be a media folder.
-
-## First run
-1. Start the server (see Run below), then open http://127.0.0.1:7420. You are sent to `/setup`.
-2. Create the administrator account. This page is available once.
-3. Add a library at `/admin/libraries`: give it a name, choose Movies or TV Shows, and enter a full path to a local or mapped folder.
-4. Optional: set the FFmpeg folder at `/admin/settings`, then start a scan from `/admin/libraries`. Progress is on `/admin/scans`.
-
-If you forget the administrator password, run `dotnet run --project src\Reelhouse.Web -- reset-admin` on the PC.
+- The server listens only on `127.0.0.1` port `7420` by default (a dedicated port that avoids 80, 443, 5000, 5001 and 8080). Change it with `Reelhouse__Port`.
+- Health check: http://127.0.0.1:7420/health.
+- Data (database, pictures, logs, settings) is stored in `%LOCALAPPDATA%\Reelhouse` unless `Reelhouse:DataFolder` is set. The data folder must never be a media folder.
 
 ## Local network access
 Reelhouse answers on this PC only by default. To use it from a tablet or phone at home, turn on **Settings > Home network access** and follow "Open Reelhouse to your tablet or phone" in `docs/HOME_SETUP.md` (a one-time Windows Firewall rule for Private networks, then a restart). Only devices on your home network are answered. Logins over plain HTTP are visible to other devices on the same network. See `docs/decisions/0003-local-accounts-lan-http.md`. Do not forward ports or expose Reelhouse to the internet.
