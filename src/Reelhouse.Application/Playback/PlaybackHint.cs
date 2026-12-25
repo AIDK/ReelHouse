@@ -57,8 +57,8 @@ public static class PlaybackHint
 
         var what = string.Join(" and ", problems);
         return audioProblem && problems.Count == 1
-            ? $"Most browsers can't play {what}, so this may play without sound. Converting files is planned for a later release."
-            : $"Your browser may not be able to play {what}. Converting files is planned for a later release.";
+            ? $"Most browsers can't play {what}, so this may play without sound. If it does, Reelhouse converts it while you watch."
+            : $"Your browser may not be able to play {what} as it is. If it does not start, Reelhouse converts it while you watch.";
     }
 
     private static string FirstName(string container)
