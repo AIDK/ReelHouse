@@ -1,0 +1,8 @@
+root = true
+
+[*.cs]
+charset = utf-8
+
+# Test method names use underscores on purpose (Method_Condition_Result), which reads better in test reports.
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
