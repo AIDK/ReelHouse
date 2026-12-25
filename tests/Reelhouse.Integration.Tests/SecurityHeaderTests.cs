@@ -27,12 +27,13 @@ public sealed class SecurityHeaderTests : IDisposable
     }
 
     [Fact]
-    public async Task LoginPage_SetsALaxAntiforgeryCookie()
+    public async Task SetupPage_SetsALaxAntiforgeryCookie()
     {
+        // A fresh data folder has no admin yet, so /login sends people to /setup; the form on /setup carries the cookie.
         await using var factory = new ReelhouseWebFactory(_dataFolder);
         using var client = factory.CreateClient();
 
-        var response = await client.GetAsync("/login");
+        var response = await client.GetAsync("/setup");
 
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), v => v.Contains("Antiforgery", StringComparison.Ordinal));
         Assert.Contains("samesite=lax", cookie, StringComparison.OrdinalIgnoreCase);
