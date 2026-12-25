@@ -108,10 +108,15 @@ app.Use(async (context, next) =>
         var device = agent.Contains("Mobile", StringComparison.OrdinalIgnoreCase) || agent.Contains("iPad", StringComparison.OrdinalIgnoreCase)
             ? agent[..Math.Min(agent.Length, 160)]
             : "-";
+        // Form posts also log which Origin the browser sent (just scheme and host, never a token), because the
+        // anti-forgery check compares it with the address that was used and a mismatch is a plain 400.
+        var origin = HttpMethods.IsPost(context.Request.Method)
+            ? context.Request.Headers.Origin.ToString() is { Length: > 0 } sent ? sent[..Math.Min(sent.Length, 100)] : "none"
+            : "-";
         requestLog.LogInformation(
-            "{Method} {Path} {Status} {Elapsed}ms from {Client} {Device}",
+            "{Method} {Path} {Status} {Elapsed}ms from {Client} {Device} origin {Origin}",
             context.Request.Method, path, context.Response.StatusCode, clock.ElapsedMilliseconds,
-            context.Connection.RemoteIpAddress, device);
+            context.Connection.RemoteIpAddress, device, origin);
     }
 });
 
@@ -149,7 +154,7 @@ app.Use(async (context, next) =>
 {
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     context.Response.Headers["X-Frame-Options"] = "DENY";
-    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["Referrer-Policy"] = "same-origin";
     context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
     if (context.Request.IsHttps)
     {
