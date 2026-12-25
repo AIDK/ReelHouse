@@ -14,3 +14,7 @@ The logo SVGs use live text set in Manrope with fallbacks. Without Manrope, the 
 ## Consequences
 - The font files are added in Milestone 1, with the notice.
 - Update the palette doc to include the app-icon gradient stops (#172A40, #081321), which appear in the SVG but not in the palette table.
+
+## Update 2026-12-25: 70s theme
+
+The UI moved to a 70s theme (approved from mockups). Manrope is replaced by Shrikhand (logo, headings, big buttons) and Nunito (body text), both SIL OFL 1.1 and bundled in `wwwroot/fonts/` with their licence texts. The logo is inlined in `Brand.razor` with the theme colours; the source files in `branding/Logo` are unchanged.
