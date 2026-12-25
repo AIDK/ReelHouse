@@ -30,6 +30,32 @@ public sealed class ArtworkService(
     }
 
     /// <summary>
+    /// Stores a picture found next to the media as the match's poster or backdrop, but only when the match has none
+    /// yet (a picture from the provider always wins). Returns true when it was stored; a bad picture just returns false.
+    /// </summary>
+    public async Task<bool> StoreLocalAsync(Guid metadataMatchId, ArtworkKind kind, byte[] bytes, CancellationToken cancellationToken)
+    {
+        if ((await store.ListForMatchAsync(metadataMatchId, cancellationToken)).Any(r => r.Kind == kind))
+        {
+            return false;
+        }
+
+        try
+        {
+            var thumbnail = thumbnails.MakeJpeg(bytes, kind == ArtworkKind.Poster ? PosterWidth : BackdropWidth);
+            var fileName = Guid.NewGuid().ToString("N") + ".jpg";
+            await folder.WriteAsync(fileName, thumbnail, cancellationToken);
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+            await store.SaveAsync(ArtworkRecord.Create(Guid.NewGuid(), metadataMatchId, kind, fileName, hash, time.GetUtcNow().UtcDateTime), cancellationToken);
+            return true;
+        }
+        catch (ArtworkException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Downloads an episode still and stores it as a thumbnail. Returns the generated file name, or null when the
     /// provider has no such picture or the path is not valid. Throws ArtworkException for other failures.
     /// </summary>

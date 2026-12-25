@@ -63,8 +63,31 @@ internal sealed class StubProvider : IMetadataProvider
     }
 }
 
+internal sealed class FakeLocalMetadata : ILocalMetadataSource
+{
+    public Dictionary<string, LocalMetadata> ByPath { get; } = [];
+
+    public Task<LocalMetadata?> ReadMovieAsync(string libraryRoot, string mediaPath, CancellationToken cancellationToken) =>
+        Task.FromResult(ByPath.TryGetValue(mediaPath, out var m) ? m : null);
+
+    public Task<LocalMetadata?> ReadShowAsync(string libraryRoot, string mediaPath, CancellationToken cancellationToken) =>
+        Task.FromResult(ByPath.TryGetValue(mediaPath, out var m) ? m : null);
+}
+
+internal sealed class FakeLocalArtwork : ILocalArtworkSource
+{
+    public Dictionary<ArtworkKind, byte[]> Pictures { get; } = [];
+
+    public Task<byte[]?> ReadAsync(string libraryRoot, string mediaPath, ArtworkKind kind, bool isShow, CancellationToken cancellationToken) =>
+        Task.FromResult(Pictures.TryGetValue(kind, out var b) ? b : null);
+}
+
 internal sealed class ShowEnv
 {
+    public FakeLocalMetadata LocalMeta { get; } = new();
+
+    public FakeLocalArtwork LocalArt { get; } = new();
+
     private readonly List<MediaFile> _files = [];
 
     public StubProvider Provider { get; } = new();
@@ -111,9 +134,9 @@ internal sealed class ShowEnv
         var artwork = new ArtworkService(Images, new FakeThumbs(), StillFolder, _art, clock);
         var items = new FakeItems(_files);
         var corrections = new FakeCorrections(CorrectionRows);
-        var matching = new MatchService(Provider, new FakeMatchStore(MatchRows), corrections, items, artwork, clock);
+        var matching = new MatchService(Provider, new FakeMatchStore(MatchRows), corrections, items, artwork, clock, LocalMeta, LocalArt);
         Matching = matching;
-        Service = new ShowService(Provider, matching, new FakeShows(ShowRows), corrections, items, artwork, clock);
+        Service = new ShowService(Provider, matching, new FakeShows(ShowRows), corrections, items, artwork, clock, LocalMeta);
         var episodeStore = new FakeEpisodeStore(EpisodeRows);
         Catalog = new ShowCatalogService(new FakeLibraries(LibraryRows), Service, episodeStore);
         Episodes = new EpisodeInfoService(Provider, episodeStore, artwork, Service, clock);

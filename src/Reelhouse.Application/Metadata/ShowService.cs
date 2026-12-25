@@ -33,7 +33,8 @@ public sealed class ShowService(
     IMetadataOverrideStore corrections,
     IMediaItemStore items,
     ArtworkService artwork,
-    TimeProvider time)
+    TimeProvider time,
+    ILocalMetadataSource? localMetadata = null)
 {
     public async Task<IReadOnlyList<ShowGroup>> ListShowsAsync(MediaLibrary library, CancellationToken cancellationToken)
     {
@@ -180,7 +181,55 @@ public sealed class ShowService(
 
         await shows.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, candidate.PosterPath, candidate.BackdropPath, cancellationToken);
+        await UseLocalArtworkAsync(library, showKey, match.Id, cancellationToken);
         return new MatchChangeResult(true, warning);
+    }
+
+    /// <summary>
+    /// Matches a show to the provider show with this id (for example from the TMDB id in its tvshow.nfo).
+    /// False when the provider has no such show. Throws MetadataProviderException when the provider cannot be used.
+    /// </summary>
+    public async Task<bool> ConfirmByProviderIdAsync(MediaLibrary library, string showKey, string providerId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+
+        var details = await provider.GetDetailsAsync(MetadataKind.TvShow, providerId, bypassCache: false, cancellationToken);
+        if (details is null)
+        {
+            return false;
+        }
+
+        await ConfirmAsync(library, showKey, details, cancellationToken);
+        return true;
+    }
+
+    /// <summary>What the show's own tvshow.nfo says (title, year, TMDB id), or null when there is none.</summary>
+    public async Task<LocalMetadata?> ReadLocalInfoAsync(MediaLibrary library, string showKey, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+
+        if (localMetadata is null)
+        {
+            return null;
+        }
+
+        var path = await FirstFilePathAsync(library, showKey, cancellationToken);
+        return path is null ? null : await localMetadata.ReadShowAsync(library.RootPath, path, cancellationToken);
+    }
+
+    private async Task UseLocalArtworkAsync(MediaLibrary library, string showKey, Guid matchId, CancellationToken cancellationToken)
+    {
+        var path = await FirstFilePathAsync(library, showKey, cancellationToken);
+        if (path is not null)
+        {
+            await matching.UseLocalArtworkAsync(matchId, library.RootPath, path, isShow: true, cancellationToken);
+        }
+    }
+
+    private async Task<string?> FirstFilePathAsync(MediaLibrary library, string showKey, CancellationToken cancellationToken)
+    {
+        var fileId = (await ReadEntriesAsync(library, cancellationToken)).FirstOrDefault(e => e.Key == showKey)?.FileId;
+        return fileId is null ? null : (await items.FindAsync(fileId.Value, cancellationToken))?.Path;
     }
 
     /// <summary>Fetches the latest details for a matched show, bypassing the provider cache.</summary>
@@ -203,6 +252,7 @@ public sealed class ShowService(
         match.SetGenres(details.Genres);
         await shows.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, details.PosterPath, details.BackdropPath, cancellationToken);
+        await UseLocalArtworkAsync(library, showKey, match.Id, cancellationToken);
         return new MatchChangeResult(true, warning);
     }
 

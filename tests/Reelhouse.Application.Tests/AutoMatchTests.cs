@@ -210,3 +210,104 @@ public sealed class AutoMatchQueueTests
         Assert.Null(other.Last);
     }
 }
+
+public sealed class LocalMetadataFallbackTests
+{
+    private static readonly byte[] Picture = [1, 2, 3];
+
+    [Fact]
+    public async Task ListItems_UsesTheNfoTitleForAnUnmatchedMovie_ButNotOverACorrectionOrMatch()
+    {
+        var env = new ShowEnv();
+        var library = env.AddLibrary("Movies", LibraryKind.Movies);
+        var file = env.AddFile(library, "hl.2019.1080p.mkv");
+        env.LocalMeta.ByPath[file.Path] = new LocalMetadata("Harbor Lights", null, 2019, null, null, "55");
+
+        var item = Assert.Single(await env.Matching.ListItemsAsync(library, CancellationToken.None));
+
+        Assert.Equal("Harbor Lights", item.Title);
+        Assert.Equal(2019, item.Year);
+        Assert.Equal("55", item.LocalProviderId);
+    }
+
+    [Fact]
+    public async Task AutoMatch_UsesTheTmdbIdFromTheNfoWithoutSearching()
+    {
+        var env = new ShowEnv();
+        var library = env.AddLibrary("Movies", LibraryKind.Movies);
+        var file = env.AddFile(library, "hl.mkv");
+        env.LocalMeta.ByPath[file.Path] = new LocalMetadata("Harbor Lights", null, 2019, null, null, "55");
+        env.Provider.Details = new MetadataCandidate("55", "Harbor Lights", 2019);
+
+        var result = await new AutoMatchService(env.Matching, env.Service).RunAsync(library, CancellationToken.None);
+
+        Assert.Equal(1, result.Matched);
+        Assert.Equal(0, env.Provider.SearchCalls);
+        Assert.Equal("55", Assert.Single(env.MatchRows).ProviderId);
+    }
+
+    [Fact]
+    public async Task AutoMatch_FallsBackToSearchWhenTheProviderDoesNotKnowTheNfoId()
+    {
+        var env = new ShowEnv();
+        var library = env.AddLibrary("Movies", LibraryKind.Movies);
+        var file = env.AddFile(library, "Harbor Lights (2019).mkv");
+        env.LocalMeta.ByPath[file.Path] = new LocalMetadata("Harbor Lights", null, 2019, null, null, "55");
+        env.Provider.Details = null;
+        env.Provider.Candidates = [new MetadataCandidate("10", "Harbor Lights", 2019)];
+
+        var result = await new AutoMatchService(env.Matching, env.Service).RunAsync(library, CancellationToken.None);
+
+        Assert.Equal(1, result.Matched);
+        Assert.Equal("10", Assert.Single(env.MatchRows).ProviderId);
+    }
+
+    [Fact]
+    public async Task AutoMatch_ShowUsesTheTmdbIdFromTvshowNfo()
+    {
+        var env = new ShowEnv();
+        var library = env.AddLibrary();
+        var file = env.AddFile(library, "Harbor Show - S01E01.mkv");
+        env.LocalMeta.ByPath[file.Path] = new LocalMetadata("Harbor Show", null, 2018, null, null, "77");
+        env.Provider.Details = new MetadataCandidate("77", "Harbor Show", 2018);
+
+        var result = await new AutoMatchService(env.Matching, env.Service).RunAsync(library, CancellationToken.None);
+
+        Assert.Equal(1, result.Matched);
+        Assert.Equal(0, env.Provider.SearchCalls);
+        Assert.Equal("77", Assert.Single(env.ShowRows).ProviderId);
+    }
+
+    [Fact]
+    public async Task Confirm_FillsAMissingPosterFromALocalPicture_AndTheProviderPosterWins()
+    {
+        var env = new ShowEnv();
+        var library = env.AddLibrary("Movies", LibraryKind.Movies);
+        var file = env.AddFile(library, "Harbor Lights.mkv");
+        env.LocalArt.Pictures[ArtworkKind.Poster] = Picture;
+        env.Provider.Details = new MetadataCandidate("10", "Harbor Lights", 2019);
+
+        await env.Matching.ConfirmAsync(file, library, new MetadataCandidate("10", "Harbor Lights", 2019), CancellationToken.None);
+
+        var record = Assert.Single(env.ArtRows);
+        Assert.Equal(ArtworkKind.Poster, record.Kind);
+
+        // A second confirmation must not add another one for the same kind.
+        await env.Matching.RefreshAsync(file, library, CancellationToken.None);
+        Assert.Single(env.ArtRows);
+    }
+
+    [Fact]
+    public async Task Confirm_ShowGetsAPictureFromTheShowFolder()
+    {
+        var env = new ShowEnv();
+        var library = env.AddLibrary();
+        env.AddFile(library, "Harbor Show", "Season 1", "Harbor Show - S01E01.mkv");
+        env.LocalArt.Pictures[ArtworkKind.Backdrop] = Picture;
+        var key = Assert.Single(await env.Service.ListShowsAsync(library, CancellationToken.None)).ShowKey;
+
+        await env.Service.ConfirmAsync(library, key, new MetadataCandidate("77", "Harbor Show", 2018), CancellationToken.None);
+
+        Assert.Equal(ArtworkKind.Backdrop, Assert.Single(env.ArtRows).Kind);
+    }
+}

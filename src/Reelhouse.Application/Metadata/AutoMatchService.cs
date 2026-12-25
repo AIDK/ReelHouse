@@ -48,6 +48,14 @@ public sealed class AutoMatchService(MatchService movies, ShowService shows, Epi
             searches++;
             try
             {
+                // A TMDB id in the movie's own NFO is exact, so no search is needed.
+                if (item.LocalProviderId is not null
+                    && await movies.ConfirmByProviderIdAsync(item.File, library, item.LocalProviderId, cancellationToken))
+                {
+                    matched++;
+                    continue;
+                }
+
                 var ranked = await movies.SearchAsync(library, item.Title, item.Year, cancellationToken);
                 if (AutoMatchRules.IsClear(ranked, item.Title, item.Year))
                 {
@@ -102,8 +110,18 @@ public sealed class AutoMatchService(MatchService movies, ShowService shows, Epi
             searches++;
             try
             {
-                var ranked = await shows.SearchAsync(library, group.Title, group.Year, cancellationToken);
-                if (AutoMatchRules.IsClear(ranked, group.Title, group.Year))
+                // The show's tvshow.nfo can name the TMDB id (exact) or give a better title and year to search with.
+                var local = await shows.ReadLocalInfoAsync(library, group.ShowKey, cancellationToken);
+                if (local?.TmdbId is not null && await shows.ConfirmByProviderIdAsync(library, group.ShowKey, local.TmdbId, cancellationToken))
+                {
+                    matched++;
+                    continue;
+                }
+
+                var title = local?.Title ?? group.Title;
+                var year = local?.Year ?? group.Year;
+                var ranked = await shows.SearchAsync(library, title, year, cancellationToken);
+                if (AutoMatchRules.IsClear(ranked, title, year))
                 {
                     await shows.ConfirmAsync(library, group.ShowKey, ranked[0].Candidate, cancellationToken);
                     matched++;

@@ -15,7 +15,8 @@ public sealed record LibraryItem(
     bool Corrected,
     string ParsedTitle,
     int? ParsedYear,
-    bool HasPoster);
+    bool HasPoster,
+    string? LocalProviderId = null);
 
 /// <summary>The outcome of a confirm or refresh. ArtworkWarning is set when a picture could not be fetched.</summary>
 public sealed record MatchChangeResult(bool Changed, string? ArtworkWarning);
@@ -31,7 +32,9 @@ public sealed class MatchService(
     IMetadataOverrideStore corrections,
     IMediaItemStore items,
     ArtworkService artwork,
-    TimeProvider time)
+    TimeProvider time,
+    ILocalMetadataSource? localMetadata = null,
+    ILocalArtworkSource? localArtwork = null)
 {
     public const string ProviderName = "tmdb";
 
@@ -54,10 +57,14 @@ public sealed class MatchService(
             matchByFile.TryGetValue(file.Id, out var match);
             correctionByFile.TryGetValue(file.Id, out var correction);
 
-            var title = correction?.Title ?? match?.Title ?? parsed.Title;
-            var year = correction?.Year ?? match?.Year ?? parsed.Year;
+            // Order: manual correction, confirmed match, the movie's own NFO file, then the file name.
+            var nfo = match is null && correction is null && !isTv && localMetadata is not null
+                ? await localMetadata.ReadMovieAsync(library.RootPath, file.Path, cancellationToken)
+                : null;
+            var title = correction?.Title ?? match?.Title ?? nfo?.Title ?? parsed.Title;
+            var year = correction?.Year ?? match?.Year ?? nfo?.Year ?? parsed.Year;
             var hasPoster = match is not null && postersByMatch.Contains(match.Id);
-            rows.Add(new LibraryItem(file, title, year, match, correction is not null, parsed.Title, parsed.Year, hasPoster));
+            rows.Add(new LibraryItem(file, title, year, match, correction is not null, parsed.Title, parsed.Year, hasPoster, nfo?.TmdbId));
         }
 
         return rows;
@@ -112,7 +119,45 @@ public sealed class MatchService(
 
         await matches.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, candidate.PosterPath, candidate.BackdropPath, cancellationToken);
+        await UseLocalArtworkAsync(match.Id, library.RootPath, file.Path, isShow: false, cancellationToken);
         return new MatchChangeResult(true, warning);
+    }
+
+    /// <summary>
+    /// Matches a file to the provider title with this id (for example from the TMDB id in its NFO file).
+    /// False when the provider has no such title. Throws MetadataProviderException when the provider cannot be used.
+    /// </summary>
+    public async Task<bool> ConfirmByProviderIdAsync(MediaFile file, MediaLibrary library, string providerId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(library);
+
+        var details = await provider.GetDetailsAsync(ToMetadataKind(library.Kind), providerId, bypassCache: false, cancellationToken);
+        if (details is null)
+        {
+            return false;
+        }
+
+        await ConfirmAsync(file, library, details, cancellationToken);
+        return true;
+    }
+
+    /// <summary>Fills a missing poster or backdrop from a picture stored next to the media. A picture from the provider always wins.</summary>
+    internal async Task UseLocalArtworkAsync(Guid matchId, string libraryRoot, string mediaPath, bool isShow, CancellationToken cancellationToken)
+    {
+        if (localArtwork is null)
+        {
+            return;
+        }
+
+        foreach (var kind in new[] { ArtworkKind.Poster, ArtworkKind.Backdrop })
+        {
+            var bytes = await localArtwork.ReadAsync(libraryRoot, mediaPath, kind, isShow, cancellationToken);
+            if (bytes is not null)
+            {
+                await artwork.StoreLocalAsync(matchId, kind, bytes, cancellationToken);
+            }
+        }
     }
 
     /// <summary>Fetches the latest details for a confirmed match, bypassing the provider cache.</summary>
@@ -139,6 +184,7 @@ public sealed class MatchService(
         match.SetGenres(details.Genres);
         await matches.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, details.PosterPath, details.BackdropPath, cancellationToken);
+        await UseLocalArtworkAsync(match.Id, library.RootPath, file.Path, isShow: false, cancellationToken);
         return new MatchChangeResult(true, warning);
     }
 
