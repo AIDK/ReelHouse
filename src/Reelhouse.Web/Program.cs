@@ -117,7 +117,13 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-Frame-Options"] = "DENY";
     context.Response.Headers["Referrer-Policy"] = "no-referrer";
     context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
-    context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    if (context.Request.IsHttps)
+    {
+        // Browsers ignore this header on plain HTTP (the home network), and some phone browsers handle a page that
+        // carries it badly, so it is only sent over HTTPS.
+        context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    }
+
     if (sendContentSecurityPolicy)
     {
         context.Response.Headers["Content-Security-Policy"] = PolicyFor(context.Request.Host.Value);
