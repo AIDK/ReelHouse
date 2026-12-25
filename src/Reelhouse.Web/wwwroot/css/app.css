@@ -1086,3 +1086,30 @@ button.play-button {
   gap: 0.75rem;
   margin: 0.75rem 0 1rem;
 }
+
+.episode-still {
+  flex: 0 0 auto;
+  width: 160px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--rh-panel);
+}
+
+.episode-overview {
+  display: -webkit-box;
+  margin-top: 0.3rem;
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--rh-muted);
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+@media (max-width: 560px) {
+  .episode-still {
+    width: 110px;
+  }
+}

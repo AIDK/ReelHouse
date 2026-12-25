@@ -31,7 +31,7 @@ public sealed record ShowDetails(ShowTitle Show, IReadOnlyList<SeasonInfo> Seaso
 /// Browse queries for TV shows. Only matched shows with at least one episode file that is still present are
 /// listed, as with movies. The show list is built from the library files, so paging happens in memory.
 /// </summary>
-public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService shows)
+public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService shows, IEpisodeInfoStore? episodeInfo = null)
 {
     public const int PageSize = 48;
     public const int RecentCount = 20;
@@ -95,6 +95,7 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
             }
 
             var episodes = await shows.ListEpisodesAsync(library, group.ShowKey, cancellationToken);
+            episodes = await WithDetailsAsync(group.Match!.Id, episodes, cancellationToken);
             var seasons = episodes
                 .GroupBy(e => e.Season)
                 .OrderBy(g => g.Key ?? int.MaxValue)
@@ -104,6 +105,24 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
         }
 
         return null;
+    }
+
+    /// <summary>Adds the provider's episode title, summary and still where they were fetched. Files keep their own numbers.</summary>
+    private async Task<IReadOnlyList<EpisodeEntry>> WithDetailsAsync(Guid showMatchId, IReadOnlyList<EpisodeEntry> episodes, CancellationToken cancellationToken)
+    {
+        if (episodeInfo is null)
+        {
+            return episodes;
+        }
+
+        var details = (await episodeInfo.ListAsync(showMatchId, cancellationToken))
+            .GroupBy(d => (d.Season, d.Episode))
+            .ToDictionary(g => g.Key, g => g.First());
+        return episodes
+            .Select(e => e.Season is int season && e.Episode is int number && details.TryGetValue((season, number), out var info)
+                ? e with { Title = info.Title, Overview = info.Overview, InfoId = info.Id, HasStill = info.HasStill }
+                : e)
+            .ToList();
     }
 
     private async Task<List<(MediaLibrary Library, ShowGroup Group)>> LoadMatchedAsync(CancellationToken cancellationToken)

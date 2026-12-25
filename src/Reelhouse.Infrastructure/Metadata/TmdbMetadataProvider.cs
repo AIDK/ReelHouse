@@ -62,6 +62,77 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
         }
     }
 
+    public async Task<IReadOnlyList<EpisodeCandidate>?> GetSeasonAsync(
+        string showProviderId,
+        int season,
+        bool bypassCache,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(showProviderId) || showProviderId.Length > 20 || !showProviderId.All(char.IsAsciiDigit))
+        {
+            throw new MetadataProviderException("That provider id is not valid.");
+        }
+
+        if (season is < 0 or > 1000)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = await GetJsonAsync(
+                $"tv/{showProviderId}/season/{season.ToString(CultureInfo.InvariantCulture)}",
+                cancellationToken,
+                allowNotFound: true);
+            return document is null ? null : ReadSeason(document.RootElement);
+        }
+        catch (JsonException)
+        {
+            throw new MetadataProviderException("TMDB sent a reply that could not be read.");
+        }
+    }
+
+    private const int MaxEpisodesPerSeason = 500;
+
+    private static IReadOnlyList<EpisodeCandidate> ReadSeason(JsonElement root)
+    {
+        var episodes = new List<EpisodeCandidate>();
+        if (!root.TryGetProperty("episodes", out var items) || items.ValueKind != JsonValueKind.Array)
+        {
+            return episodes;
+        }
+
+        foreach (var item in items.EnumerateArray())
+        {
+            if (episodes.Count >= MaxEpisodesPerSeason)
+            {
+                break;
+            }
+
+            if (!item.TryGetProperty("episode_number", out var number) || number.ValueKind != JsonValueKind.Number
+                || !number.TryGetInt32(out var episode) || episode < 0)
+            {
+                continue;
+            }
+
+            var name = ReadText(item, "name", 300);
+            if (name is null)
+            {
+                continue;
+            }
+
+            var airDate = ReadText(item, "air_date", 10);
+            episodes.Add(new EpisodeCandidate(
+                episode,
+                name,
+                ReadText(item, "overview", 1500),
+                airDate is { Length: 10 } && DateOnly.TryParseExact(airDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _) ? airDate : null,
+                ReadText(item, "still_path", 80)));
+        }
+
+        return episodes;
+    }
+
     /// <summary>
     /// Sends one GET with the bearer token, one request at a time and at least 300 ms apart.
     /// Returns null for a 404 when allowNotFound is set. Other failures become safe messages.

@@ -33,7 +33,8 @@ public sealed class PlaybackService(
     ILibraryRepository libraries,
     IMetadataMatchStore matches,
     IMetadataOverrideStore corrections,
-    IShowMatchStore shows) : Progress.IPlaybackInfoLookup
+    IShowMatchStore shows,
+    IEpisodeInfoStore? episodeInfo = null) : Progress.IPlaybackInfoLookup
 {
     public async Task<PlaybackSource?> ResolveSourceAsync(Guid fileId, CancellationToken cancellationToken)
     {
@@ -80,7 +81,10 @@ public sealed class PlaybackService(
         var number = correction?.Episode ?? episode.Episode;
 
         var show = await shows.FindAsync(library.Id, ShowMatch.NormalizeKey(showTitle), cancellationToken);
-        var label = EpisodeLabel(season, number, episode.EpisodeTitle);
+        var details = episodeInfo is not null && show is not null && season is int seasonNumber && number is int episodeNumber
+            ? await episodeInfo.FindAsync(show.Id, seasonNumber, episodeNumber, cancellationToken)
+            : null;
+        var label = EpisodeLabel(season, number, details?.Title ?? episode.EpisodeTitle);
         return new PlaybackInfo(
             file.Id,
             show?.Title ?? Fallback(showTitle, relative),

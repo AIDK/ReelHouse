@@ -74,6 +74,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<MatchService>();
         services.AddScoped<IShowMatchStore, EfShowMatchStore>();
         services.AddScoped<ShowService>();
+        services.AddScoped<IEpisodeInfoStore, EfEpisodeInfoStore>();
+        services.AddScoped<EpisodeInfoService>();
         services.AddSingleton<AutoMatchQueue>();
         services.AddScoped<AutoMatchService>();
         services.AddHostedService<Metadata.AutoMatchBackgroundService>();

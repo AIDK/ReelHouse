@@ -21,12 +21,12 @@
             }
             else
             {
-                <text>Matched @last.Matched automatically. @(last.NeedLook == 0 ? "Nothing needs a look." : $"{last.NeedLook} still need a look.")</text>
+                <text>Matched @last.Matched automatically. @(last.NeedLook == 0 ? "Nothing needs a look." : $"{last.NeedLook} still need a look.")@(last.Episodes > 0 ? $" Fetched details for {last.Episodes} episodes." : string.Empty)</text>
             }
         }
         else
         {
-            <text>Clear matches are accepted for you; unclear ones stay for you to choose. This also runs after each scan.</text>
+            <text>Clear matches are accepted for you; unclear ones stay for you to choose. Episode titles and pictures are fetched for matched shows. This also runs after each scan.</text>
         }
     </span>
 </div>

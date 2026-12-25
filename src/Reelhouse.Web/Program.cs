@@ -87,6 +87,13 @@ app.MapGet("/artwork/match/{matchId:guid}/{kind}", async (Guid matchId, string k
     return bytes is null ? Results.NotFound() : Results.Bytes(bytes, "image/jpeg");
 }).RequireAuthorization();
 
+// Episode stills, by the id of the stored episode details. The id is looked up; the file name never comes from the request.
+app.MapGet("/artwork/episode/{episodeId:guid}/still", async (Guid episodeId, EpisodeInfoService episodes, CancellationToken cancellationToken) =>
+{
+    var bytes = await episodes.GetStillAsync(episodeId, cancellationToken);
+    return bytes is null ? Results.NotFound() : Results.Bytes(bytes, "image/jpeg");
+}).RequireAuthorization();
+
 app.MapGet("/admin/artwork/candidate", async (string? path, ArtworkService artwork, CancellationToken cancellationToken) =>
 {
     try

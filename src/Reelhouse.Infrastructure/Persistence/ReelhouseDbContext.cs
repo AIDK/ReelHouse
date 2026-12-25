@@ -30,6 +30,8 @@ public sealed class ReelhouseDbContext(DbContextOptions<ReelhouseDbContext> opti
 
     public DbSet<WatchProgress> WatchProgress => Set<WatchProgress>();
 
+    public DbSet<EpisodeInfo> EpisodeInfos => Set<EpisodeInfo>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
