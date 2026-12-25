@@ -6,6 +6,15 @@ charset = utf-8
 # Test method names use underscores on purpose (Method_Condition_Result), which reads better in test reports.
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+# Test code: arrays as arguments, Windows-only thumbnail tests, throwaway loggers, culture of test strings and
+# disposable fields cleaned up by IDisposable test classes do not need the production rules.
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA1416.severity = none
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1873.severity = none
+dotnet_diagnostic.CA1001.severity = none
+dotnet_diagnostic.CA1305.severity = none
+dotnet_diagnostic.CA1822.severity = none
 
 # Analyzer rules that were reviewed and deliberately switched off for the app code. Each has a reason.
 [src/**.cs]
