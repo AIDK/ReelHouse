@@ -1029,6 +1029,10 @@ button.play-button {
   cursor: pointer;
 }
 
+.next-episode {
+  margin: 0.75rem 0 0;
+}
+
 .resume-prompt {
   display: flex;
   align-items: center;

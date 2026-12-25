@@ -167,7 +167,10 @@ window.reelhouseWatch = (function () {
                 send(false);
             }
         });
-        video.addEventListener('ended', function () { send(true); });
+        video.addEventListener('ended', function () {
+            send(true);
+            dotnetRef.invokeMethodAsync('OnEndedAsync').catch(function () { });
+        });
         document.addEventListener('visibilitychange', function () {
             if (document.hidden && video.isConnected && !video.paused && !video.ended) {
                 send(false);
