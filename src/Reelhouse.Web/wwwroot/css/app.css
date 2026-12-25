@@ -753,25 +753,6 @@ body:has(.browse) .site-header {
   margin-top: 1.75rem;
 }
 
-.episodes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.episodes li {
-  display: flex;
-  gap: 1rem;
-  padding: 0.55rem 0;
-  border-bottom: 1px solid var(--rh-line-soft);
-}
-
-.episode-number {
-  flex: 0 0 3rem;
-  color: var(--rh-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .footer-link {
   margin: 2rem 0 0;
   font-size: 0.85rem;
@@ -1067,73 +1048,12 @@ button.play-button {
   filter: brightness(1.1);
 }
 
-.episodes li {
-  align-items: center;
-}
-
-.episode-title {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.episode-play {
-  margin-left: 1rem;
-  font-weight: 700;
-}
-
 .auto-match {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem;
   margin: 0.75rem 0 1rem;
-}
-
-.episode-still {
-  flex: 0 0 auto;
-  width: 160px;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 6px;
-  background: var(--rh-panel);
-}
-
-.episode-overview {
-  display: -webkit-box;
-  margin-top: 0.3rem;
-  overflow: hidden;
-  font-size: 0.85rem;
-  font-weight: 400;
-  color: var(--rh-muted);
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-}
-
-@media (max-width: 560px) {
-  .episodes li {
-    flex-wrap: wrap;
-  }
-
-  .episode-title {
-    flex: 1 1 8rem;
-  }
-
-  .episodes li .link,
-  .episode-play {
-    white-space: nowrap;
-  }
-
-  .episode-still {
-    width: 110px;
-  }
-}
-
-.genres {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
 }
 
 .genre-chip {
@@ -1201,5 +1121,358 @@ button.play-button {
 
   .pager a {
     padding: 0.6rem 0.4rem;
+  }
+}
+
+/* Title pages (movie and show): a backdrop hero, one main action row, and episode cards. */
+.title-page {
+  display: block;
+}
+
+.title-back {
+  margin: 0 0 0.75rem;
+}
+
+.title-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--rh-deep-navy);
+  border: 1px solid var(--rh-line-soft);
+}
+
+.title-hero-plain {
+  background: linear-gradient(135deg, var(--rh-deep-navy), var(--rh-panel));
+}
+
+.title-hero-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}
+
+.title-hero-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(11, 13, 16, 0.2) 0%, rgba(11, 13, 16, 0.75) 60%, var(--rh-midnight) 100%),
+    linear-gradient(90deg, rgba(11, 13, 16, 0.7) 0%, rgba(11, 13, 16, 0) 70%);
+}
+
+.title-hero-body {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2rem;
+  padding: clamp(5rem, 16vw, 11rem) clamp(1rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2rem);
+}
+
+.title-poster {
+  flex: 0 0 auto;
+  width: clamp(150px, 18vw, 210px);
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+.title-hero-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.title-hero-text h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 4.5vw, 2.75rem);
+  line-height: 1.08;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.title-meta {
+  margin: 0.4rem 0 0;
+  color: var(--rh-muted);
+}
+
+.title-hero-text .genres {
+  margin: 0.8rem 0 0;
+}
+
+.title-overview {
+  max-width: 42rem;
+  margin: 0.9rem 0 0;
+  color: #d6dbe1;
+}
+
+.title-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.title-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.5rem;
+  box-sizing: border-box;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--rh-light);
+  background: var(--rh-line-soft);
+  border: 1px solid var(--rh-line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.icon-button:hover,
+.icon-button:focus-visible {
+  border-color: var(--rh-teal);
+  color: var(--rh-teal);
+}
+
+.icon-button-on {
+  color: var(--rh-midnight);
+  background: var(--rh-teal);
+  border-color: var(--rh-teal);
+}
+
+.icon-button-on:hover,
+.icon-button-on:focus-visible {
+  color: var(--rh-midnight);
+  filter: brightness(1.1);
+}
+
+.title-footnote {
+  margin: 1.25rem 0 0;
+  font-size: 0.85rem;
+}
+
+.season-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.season-tab {
+  min-height: 40px;
+  padding: 0 1rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--rh-teal);
+  background: transparent;
+  border: 1px solid var(--rh-line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.season-tab:hover,
+.season-tab:focus-visible {
+  border-color: var(--rh-teal);
+}
+
+.season-tab-on {
+  font-weight: 700;
+  color: var(--rh-midnight);
+  background: var(--rh-teal);
+  border-color: var(--rh-teal);
+}
+
+.season-summary {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
+.episode-cards {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.5rem 1rem;
+}
+
+.episode-card {
+  min-width: 0;
+}
+
+.episode-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--rh-deep-navy);
+  border: 1px solid var(--rh-line-soft);
+  border-radius: 8px;
+}
+
+.episode-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.episode-thumb-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rh-light);
+}
+
+.episode-thumb-play > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: rgba(11, 13, 16, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+}
+
+.episode-thumb-play:hover > span,
+.episode-thumb-play:focus-visible > span {
+  color: var(--rh-midnight);
+  background: var(--rh-teal);
+  border-color: var(--rh-teal);
+}
+
+.episode-thumb .progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.episode-tick {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--rh-light);
+  background: rgba(11, 13, 16, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.episode-tick:hover,
+.episode-tick:focus-visible {
+  border-color: var(--rh-teal);
+  color: var(--rh-teal);
+}
+
+.episode-tick-on {
+  color: var(--rh-midnight);
+  background: var(--rh-teal);
+  border-color: var(--rh-teal);
+}
+
+.episode-tick-on:hover,
+.episode-tick-on:focus-visible {
+  color: var(--rh-midnight);
+  filter: brightness(1.1);
+}
+
+.episode-text {
+  margin-top: 0.5rem;
+}
+
+.episode-heading {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.episode-number {
+  color: var(--rh-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.episode-number::after {
+  content: ".";
+}
+
+.episode-overview {
+  display: -webkit-box;
+  margin: 0.25rem 0 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  color: var(--rh-muted);
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+@media (max-width: 640px) {
+  .title-hero-body {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem;
+  }
+
+  .title-poster {
+    width: 104px;
+  }
+
+  .title-hero-text {
+    flex: 1 1 100%;
+  }
+
+  .title-actions .title-play {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* Phones: a list with a small picture on the left, easier to scan than a grid of big cards. */
+  .episode-cards {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .episode-card {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .episode-card .episode-thumb {
+    flex: 0 0 140px;
+    align-self: flex-start;
+  }
+
+  .episode-card .episode-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  .episode-card .episode-overview {
+    -webkit-line-clamp: 2;
   }
 }
