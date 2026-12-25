@@ -20,6 +20,12 @@ public sealed class ReelhouseOptions
     /// </summary>
     public string? DataFolder { get; set; }
 
+    /// <summary>
+    /// Sends a Content-Security-Policy header that only lets pages load scripts, styles, pictures and video from
+    /// Reelhouse itself. Turn it off only if a browser extension or odd browser breaks the pages.
+    /// </summary>
+    public bool SendContentSecurityPolicy { get; set; } = true;
+
     /// <summary>Returns the effective data folder.</summary>
     public string ResolveDataFolder() =>
         string.IsNullOrWhiteSpace(DataFolder)

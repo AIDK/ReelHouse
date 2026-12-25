@@ -38,6 +38,9 @@ If you forget the administrator password, run `dotnet run --project src\Reelhous
 ## Local network access
 Reelhouse is LAN-first, but the default is loopback only. To open it to other devices on your home network, set `Reelhouse:BindAddress` to your PC's LAN IP address, and add that address or machine name to `AllowedHosts`. Logins over plain HTTP are visible to other devices on the same network. See `docs/decisions/0003-local-accounts-lan-http.md`. Do not forward ports or expose Reelhouse to the internet.
 
+## Home setup
+Start at sign-in, nightly backups, restore and logs: see `docs/HOME_SETUP.md`. Security notes: `docs/SECURITY_REVIEW.md`.
+
 ## Configuration
 See `docs/CONFIGURATION.md`.
 

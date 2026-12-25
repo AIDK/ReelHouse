@@ -8,7 +8,8 @@ Reelhouse reads settings from `appsettings.json`, environment variables (prefix 
 |---|---|---|---|
 | `Reelhouse:BindAddress` | `127.0.0.1` | Yes (loopback only) | IP address to listen on. Use `127.0.0.1` for this PC only, or your LAN IP to allow home devices. Must be an IP address. |
 | `Reelhouse:Port` | `7420` | Yes | TCP port. Must be 1024 to 65535 and not one of 80, 443, 5000, 5001, 8080. |
-| `Reelhouse:DataFolder` | empty (`%LOCALAPPDATA%\Reelhouse`) | Yes | Folder for the database. If set, it must be an absolute path and must not be a media folder. |
+| `Reelhouse:DataFolder` | empty (`%LOCALAPPDATA%\Reelhouse`) | Yes | Folder for the database, pictures, logs and backups. If set, it must be an absolute path and must not be a media folder. |
+| `Reelhouse:SendContentSecurityPolicy` | `true` | Yes | Sends a Content-Security-Policy header limiting pages to content from Reelhouse itself. Set to `false` only if a browser breaks. |
 
 ## Other keys
 
@@ -35,6 +36,9 @@ Choose another port:
 - Five failed sign-in attempts lock the account for five minutes.
 - The session lasts eight hours from the last activity. Sign-out clears it.
 - Cookies are `HttpOnly` and `SameSite=Strict`. The `Secure` flag is off because the server uses plain HTTP on the LAN (ADR 0003).
+
+## Logs, backups and starting at sign-in
+Logs go to `<data folder>\logs` (daily files, 14 days kept). `Reelhouse.Web.dll backup [folder] [--keep N]` and `Reelhouse.Web.dll restore <zip>` make and restore backups. Scripts to start Reelhouse at sign-in and to schedule nightly backups are in `scripts\windows`. See `docs/HOME_SETUP.md`.
 
 ## Forgotten administrator password
 Run this on the server PC, from the repository root. It asks for the user name and a new password, then exits without starting the web server:

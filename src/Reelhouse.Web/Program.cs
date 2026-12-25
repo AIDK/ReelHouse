@@ -5,6 +5,7 @@ using Reelhouse.Application.Artwork;
 using Reelhouse.Application.Configuration;
 using Reelhouse.Domain.Metadata;
 using Reelhouse.Infrastructure;
+using Reelhouse.Infrastructure.Logging;
 using Reelhouse.Infrastructure.Persistence;
 using Reelhouse.Web.Commands;
 using Reelhouse.Web.Components;
@@ -24,6 +25,13 @@ builder.Services.AddSingleton<IValidateOptions<ReelhouseOptions>, ReelhouseOptio
 
 // Listen only on the configured address and dedicated port.
 var reelhouse = builder.Configuration.GetSection(ReelhouseOptions.SectionName).Get<ReelhouseOptions>() ?? new ReelhouseOptions();
+
+// Backup and restore run in the console and exit; restore must run before the database is opened.
+if (BackupCommands.IsBackupCommand(args))
+{
+    return await BackupCommands.RunAsync(args, reelhouse, Console.In, Console.Out, TimeProvider.System);
+}
+
 builder.WebHost.ConfigureKestrel(kestrel =>
 {
     if (!IPAddress.TryParse(reelhouse.BindAddress, out var address))
@@ -32,7 +40,14 @@ builder.WebHost.ConfigureKestrel(kestrel =>
     }
 
     kestrel.Listen(address, reelhouse.Port);
+
+    // Forms and settings are small; nothing legitimate posts more than this.
+    kestrel.Limits.MaxRequestBodySize = 1024 * 1024;
 });
+
+// Log files in the data folder, one per day, kept for two weeks. Resolved from the final options so tests use their own folder.
+builder.Services.AddSingleton<ILoggerProvider>(provider => new RollingFileLoggerProvider(
+    Path.Combine(provider.GetRequiredService<IOptions<ReelhouseOptions>>().Value.ResolveDataFolder(), "logs")));
 
 builder.Services.AddReelhouseInfrastructure();
 builder.Services.AddReelhouseSecurity();
@@ -59,11 +74,19 @@ if (!app.Environment.IsDevelopment())
 // Unknown URLs re-run to a branded page while keeping the 404 status code.
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 
+var sendContentSecurityPolicy = app.Services.GetRequiredService<IOptions<ReelhouseOptions>>().Value.SendContentSecurityPolicy;
 app.Use(async (context, next) =>
 {
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     context.Response.Headers["X-Frame-Options"] = "DENY";
     context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+    context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    if (sendContentSecurityPolicy)
+    {
+        context.Response.Headers["Content-Security-Policy"] = ContentSecurityPolicy;
+    }
+
     await next();
 });
 
@@ -191,3 +214,15 @@ return 0;
 
 // Exposed for integration tests.
 public partial class Program { }
+
+public partial class Program
+{
+    /// <summary>
+    /// Everything is served by Reelhouse itself. Blob URLs are for the video player (media source and its worker),
+    /// inline styles for the style attributes Blazor and the layout use; scripts must come from a file.
+    /// </summary>
+    internal const string ContentSecurityPolicy =
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+        "media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; object-src 'none'; " +
+        "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+}
