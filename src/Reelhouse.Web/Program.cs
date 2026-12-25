@@ -118,9 +118,10 @@ app.Use(async (context, next) =>
         // Names of the cookies that came with a form post (never their values).
         var cookies = HttpMethods.IsPost(context.Request.Method) ? string.Join(',', context.Request.Cookies.Keys) : "-";
         requestLog.LogInformation(
-            "{Method} {Path} {Status} {Elapsed}ms from {Client} {Device} origin {Origin} cookies {Cookies}",
+            "{Method} {Path} {Status} {Elapsed}ms from {Client} {Device} origin {Origin} cookies {Cookies} signedIn {SignedIn}",
             context.Request.Method, path, context.Response.StatusCode, clock.ElapsedMilliseconds,
-            context.Connection.RemoteIpAddress, device, origin, cookies.Length == 0 ? "none" : cookies);
+            context.Connection.RemoteIpAddress, device, origin, cookies.Length == 0 ? "none" : cookies,
+            context.Items.TryGetValue("Reelhouse.SignedInBeforeLogin", out var before) ? before : context.User.Identity?.IsAuthenticated == true);
     }
 });
 
@@ -179,6 +180,19 @@ app.Use(async (context, next) =>
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+// The sign-in form is checked against its own cookie and token only, never against who the browser seems to be
+// signed in as. Otherwise a phone whose sign-in state changes between loading the form and sending it (or that
+// still holds an old sign-in cookie) gets a bare, empty 400 and a blank page.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.Equals("/login", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Items["Reelhouse.SignedInBeforeLogin"] = context.User.Identity?.IsAuthenticated == true;
+        context.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity());
+    }
+
+    await next();
+});
 app.UseAntiforgery();
 
 app.MapHealthChecks("/health").AllowAnonymous();
