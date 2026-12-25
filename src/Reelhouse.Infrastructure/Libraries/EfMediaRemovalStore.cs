@@ -4,7 +4,7 @@ using Reelhouse.Infrastructure.Persistence;
 
 namespace Reelhouse.Infrastructure.Libraries;
 
-internal sealed class EfMediaRemovalStore(ReelhouseDbContext db) : IMediaRemovalStore
+public sealed class EfMediaRemovalStore(ReelhouseDbContext db) : IMediaRemovalStore
 {
     public async Task RemoveRecordsAsync(IReadOnlyCollection<Guid> mediaFileIds, CancellationToken cancellationToken)
     {

@@ -99,7 +99,7 @@ public sealed class DiskMediaFileRemover : IMediaFileRemover
     }
 
     /// <summary>"Name.srt", "Name.en.srt" and "Name-poster.jpg" style files belong to the video "Name.mkv"; "Name 2.srt" does not.</summary>
-    internal static bool IsSidecarName(string videoStem, string fileName)
+    public static bool IsSidecarName(string videoStem, string fileName)
     {
         if (!SidecarExtensions.Contains(Path.GetExtension(fileName)))
         {
