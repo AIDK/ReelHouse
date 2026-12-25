@@ -9,7 +9,7 @@
 <section class="browse browse-grid" aria-labelledby="movies-title">
     <h1 id="movies-title" class="browse-title">Movies</h1>
 
-    <BrowseControls Path="/movies" Label="Search movies" Query="_query" Years="_years" />
+    <BrowseControls Path="/movies" Label="Search movies" Query="_query" Years="_years" Genres="_genres" />
 
     @if (_page is null)
     {
@@ -66,12 +66,16 @@
     [SupplyParameterFromQuery]
     public string? Sort { get; set; }
 
+    [SupplyParameterFromQuery]
+    public string? Genre { get; set; }
+
     // Query values arrive as text so a hand-typed address such as ?year=abc falls back to the default instead of failing.
     private static int? ParseNumber(string? value) =>
         int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : null;
 
     private BrowseQuery _query = new();
     private IReadOnlyList<int> _years = Array.Empty<int>();
+    private IReadOnlyList<string> _genres = Array.Empty<string>();
 
     private CatalogPage? _page;
     private IReadOnlyDictionary<Guid, ProgressMark> _marks = new Dictionary<Guid, ProgressMark>();
@@ -83,8 +87,9 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        _query = BrowseQuery.Parse(Search, ParseNumber(Year), Sort);
+        _query = BrowseQuery.Parse(Search, ParseNumber(Year), Sort, Genre);
         _years = await Catalog.ListMovieYearsAsync(CancellationToken.None);
+        _genres = await Catalog.ListMovieGenresAsync(CancellationToken.None);
         _page = await Catalog.ListMoviesAsync(ParseNumber(Page) ?? 1, _query, CancellationToken.None);
         var userId = await UserIds.FromAsync(AuthState);
         _marks = userId is null

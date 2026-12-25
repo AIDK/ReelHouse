@@ -211,10 +211,67 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
             ReadText(root, kind == MetadataKind.Movie ? "original_title" : "original_name"),
             ReadText(root, "overview", MaxOverviewLength),
             ReadText(root, "poster_path"),
-            ReadText(root, "backdrop_path"));
+            ReadText(root, "backdrop_path"),
+            ReadGenreNames(root));
     }
 
     private const int MaxOverviewLength = 300;
+
+    /// <summary>Genre names from a details reply ("genres": [{"id":.., "name":..}]).</summary>
+    private static IReadOnlyList<string>? ReadGenreNames(JsonElement root)
+    {
+        if (!root.TryGetProperty("genres", out var items) || items.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var names = new List<string>();
+        foreach (var item in items.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.Object && ReadText(item, "name", 40) is { } name)
+            {
+                names.Add(name);
+            }
+        }
+
+        return names;
+    }
+
+    /// <summary>Genre names from a search result's "genre_ids", using TMDB's fixed id list. Unknown ids are skipped.</summary>
+    private static IReadOnlyList<string>? ReadGenreIds(JsonElement item, MetadataKind kind)
+    {
+        if (!item.TryGetProperty("genre_ids", out var ids) || ids.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var table = kind == MetadataKind.Movie ? MovieGenres : TvGenres;
+        var names = new List<string>();
+        foreach (var id in ids.EnumerateArray())
+        {
+            if (id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out var number) && table.TryGetValue(number, out var name))
+            {
+                names.Add(name);
+            }
+        }
+
+        return names;
+    }
+
+    private static readonly Dictionary<int, string> MovieGenres = new()
+    {
+        [28] = "Action", [12] = "Adventure", [16] = "Animation", [35] = "Comedy", [80] = "Crime", [99] = "Documentary",
+        [18] = "Drama", [10751] = "Family", [14] = "Fantasy", [36] = "History", [27] = "Horror", [10402] = "Music",
+        [9648] = "Mystery", [10749] = "Romance", [878] = "Science Fiction", [10770] = "TV Movie", [53] = "Thriller",
+        [10752] = "War", [37] = "Western",
+    };
+
+    private static readonly Dictionary<int, string> TvGenres = new()
+    {
+        [10759] = "Action & Adventure", [16] = "Animation", [35] = "Comedy", [80] = "Crime", [99] = "Documentary",
+        [18] = "Drama", [10751] = "Family", [10762] = "Kids", [9648] = "Mystery", [10763] = "News", [10764] = "Reality",
+        [10765] = "Sci-Fi & Fantasy", [10766] = "Soap", [10767] = "Talk", [10768] = "War & Politics", [37] = "Western",
+    };
 
     private static string? ReadText(JsonElement item, string field, int maxLength = int.MaxValue)
     {
@@ -290,7 +347,8 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
                 ReadText(item, originalField),
                 ReadText(item, "overview", MaxOverviewLength),
                 ReadText(item, "poster_path"),
-                ReadText(item, "backdrop_path")));
+                ReadText(item, "backdrop_path"),
+                ReadGenreIds(item, kind)));
         }
 
         return results;

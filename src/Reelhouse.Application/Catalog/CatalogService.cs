@@ -10,7 +10,8 @@ public sealed record CatalogTitle(
     bool HasBackdrop,
     DateTime ConfirmedUtc,
     string? Overview = null,
-    Guid MediaFileId = default);
+    Guid MediaFileId = default,
+    IReadOnlyList<string>? Genres = null);
 
 public sealed record CatalogPage(IReadOnlyList<CatalogTitle> Items, int Page, int PageSize, int TotalCount)
 {
@@ -26,6 +27,10 @@ public interface ICatalogStore
 
     /// <summary>The release years that have at least one listed movie, newest first.</summary>
     Task<IReadOnlyList<int>> ListMovieYearsAsync(CancellationToken cancellationToken);
+
+    /// <summary>The genre names that have at least one listed movie, in alphabetical order.</summary>
+    Task<IReadOnlyList<string>> ListMovieGenresAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
 
     Task<IReadOnlyList<CatalogTitle>> RecentMoviesAsync(int take, CancellationToken cancellationToken);
 
@@ -53,6 +58,9 @@ public sealed class CatalogService(ICatalogStore store)
 
     public Task<IReadOnlyList<int>> ListMovieYearsAsync(CancellationToken cancellationToken) =>
         store.ListMovieYearsAsync(cancellationToken);
+
+    public Task<IReadOnlyList<string>> ListMovieGenresAsync(CancellationToken cancellationToken) =>
+        store.ListMovieGenresAsync(cancellationToken);
 
     /// <summary>The dashboard. The unmatched count is included only when the caller is allowed to see it.</summary>
     public async Task<Dashboard> GetDashboardAsync(bool includeUnmatched, CancellationToken cancellationToken)

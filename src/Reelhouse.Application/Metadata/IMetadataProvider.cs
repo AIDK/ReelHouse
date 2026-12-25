@@ -14,7 +14,8 @@ public sealed record MetadataCandidate(
     string? OriginalTitle = null,
     string? Overview = null,
     string? PosterPath = null,
-    string? BackdropPath = null);
+    string? BackdropPath = null,
+    IReadOnlyList<string>? Genres = null);
 
 /// <summary>Searches an optional online metadata provider. Implemented in Infrastructure.</summary>
 public interface IMetadataProvider

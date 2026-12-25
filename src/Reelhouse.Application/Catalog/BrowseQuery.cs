@@ -13,7 +13,7 @@ public enum BrowseSort
 /// What a visitor asked the Movies or Shows page for: a search phrase, a release year and a sort order.
 /// Everything is cleaned up by <see cref="Parse"/>, so the stores never see odd input.
 /// </summary>
-public sealed record BrowseQuery(string? Search = null, int? Year = null, BrowseSort Sort = BrowseSort.Title)
+public sealed record BrowseQuery(string? Search = null, int? Year = null, BrowseSort Sort = BrowseSort.Title, string? Genre = null)
 {
     public const int MaxSearchLength = 100;
     public const int MinYear = 1800;
@@ -22,10 +22,10 @@ public sealed record BrowseQuery(string? Search = null, int? Year = null, Browse
     /// <summary>The sort used when the address names none: newest additions first.</summary>
     public const BrowseSort DefaultPageSort = BrowseSort.Recent;
 
-    public bool HasFilters => !string.IsNullOrEmpty(Search) || Year is not null;
+    public bool HasFilters => !string.IsNullOrEmpty(Search) || Year is not null || !string.IsNullOrEmpty(Genre);
 
     /// <summary>Cleans values that came from the address bar.</summary>
-    public static BrowseQuery Parse(string? search, int? year, string? sort)
+    public static BrowseQuery Parse(string? search, int? year, string? sort, string? genre = null)
     {
         var term = Clean(search);
         var cleanYear = year is >= MinYear and <= MaxYear ? year : null;
@@ -36,7 +36,7 @@ public sealed record BrowseQuery(string? Search = null, int? Year = null, Browse
             "recent" => BrowseSort.Recent,
             _ => DefaultPageSort,
         };
-        return new BrowseQuery(term, cleanYear, order);
+        return new BrowseQuery(term, cleanYear, order, Reelhouse.Domain.Metadata.GenreList.CleanName(genre));
     }
 
     public static string SortValue(BrowseSort sort) => sort switch
@@ -58,6 +58,11 @@ public sealed record BrowseQuery(string? Search = null, int? Year = null, Browse
         if (Year is not null)
         {
             parts.Add("year=" + Year.Value);
+        }
+
+        if (!string.IsNullOrEmpty(Genre))
+        {
+            parts.Add("genre=" + Uri.EscapeDataString(Genre));
         }
 
         if (Sort != DefaultPageSort)

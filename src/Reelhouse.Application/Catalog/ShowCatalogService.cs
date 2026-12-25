@@ -1,6 +1,7 @@
 using Reelhouse.Application.Libraries;
 using Reelhouse.Application.Metadata;
 using Reelhouse.Domain.Libraries;
+using Reelhouse.Domain.Metadata;
 
 namespace Reelhouse.Application.Catalog;
 
@@ -15,7 +16,8 @@ public sealed record ShowTitle(
     bool HasBackdrop,
     int EpisodeCount,
     int SeasonCount,
-    DateTime ConfirmedUtc);
+    DateTime ConfirmedUtc,
+    IReadOnlyList<string>? Genres = null);
 
 public sealed record ShowPage(IReadOnlyList<ShowTitle> Items, int Page, int PageSize, int TotalCount)
 {
@@ -54,6 +56,11 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
             found = found.Where(s => s.Year == year);
         }
 
+        if (!string.IsNullOrEmpty(query.Genre))
+        {
+            found = found.Where(s => s.Genres is not null && s.Genres.Contains(query.Genre, StringComparer.OrdinalIgnoreCase));
+        }
+
         var all = (query.Sort switch
         {
             BrowseSort.Recent => found.OrderByDescending(s => s.ConfirmedUtc).ThenBy(s => s.Title, StringComparer.OrdinalIgnoreCase),
@@ -74,6 +81,14 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
             .Select(y => y!.Value)
             .Distinct()
             .OrderByDescending(y => y)
+            .ToList();
+
+    /// <summary>The genre names that have at least one listed show, in alphabetical order.</summary>
+    public async Task<IReadOnlyList<string>> ListGenresAsync(CancellationToken cancellationToken) =>
+        (await LoadMatchedAsync(cancellationToken))
+            .SelectMany(x => GenreList.Split(x.Group.Match!.Genres))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
     /// <summary>The shows matched most recently, newest first.</summary>
@@ -160,6 +175,7 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
             group.HasBackdrop,
             group.EpisodeCount,
             group.SeasonCount,
-            match.ConfirmedUtc);
+            match.ConfirmedUtc,
+            GenreList.Split(match.Genres));
     }
 }

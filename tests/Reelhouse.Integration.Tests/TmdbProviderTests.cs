@@ -136,4 +136,16 @@ public sealed class TmdbProviderTests
 
         await Assert.ThrowsAsync<MetadataProviderException>(() => provider.GetSeasonAsync("../1", 1, false, CancellationToken.None));
     }
+
+    [Fact]
+    public async Task GenresAreReadFromDetails_AndFromSearchIds()
+    {
+        using var details = ClientFor(new CannedHandler(HttpStatusCode.OK, "{\"title\":\"Harbor Lights\",\"release_date\":\"2019-05-01\",\"genres\":[{\"id\":18,\"name\":\"Drama\"},{\"id\":1,\"name\":\"Thriller\"}]}"));
+        var found = await new TmdbMetadataProvider(details, new FixedKey(Token)).GetDetailsAsync(MetadataKind.Movie, "603", false, CancellationToken.None);
+        Assert.Equal(new[] { "Drama", "Thriller" }, found!.Genres);
+
+        using var search = ClientFor(new CannedHandler(HttpStatusCode.OK, "{\"results\":[{\"id\":5,\"name\":\"Harbor Show\",\"genre_ids\":[10765,18,99999]}]}"));
+        var results = await new TmdbMetadataProvider(search, new FixedKey(Token)).SearchAsync(MetadataKind.TvShow, "harbor", null, CancellationToken.None);
+        Assert.Equal(new[] { "Sci-Fi & Fantasy", "Drama" }, results[0].Genres);
+    }
 }

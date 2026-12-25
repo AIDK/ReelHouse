@@ -34,6 +34,15 @@
             {
                 <img class="poster" src="/artwork/match/@(show.MatchId)/poster" alt="Poster for @show.Title" width="200" height="300" />
             }
+            @if (show.Genres is { Count: > 0 })
+            {
+                <p class="genres">
+                    @foreach (var genre in show.Genres)
+                    {
+                        <a class="genre-chip" href="/shows?genre=@Uri.EscapeDataString(genre)">@genre</a>
+                    }
+                </p>
+            }
             @if (!string.IsNullOrWhiteSpace(show.Overview))
             {
                 <p>@show.Overview</p>

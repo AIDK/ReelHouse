@@ -51,6 +51,15 @@
                     </p>
                 }
             }
+            @if (_title.Genres is { Count: > 0 })
+            {
+                <p class="genres">
+                    @foreach (var genre in _title.Genres)
+                    {
+                        <a class="genre-chip" href="/movies?genre=@Uri.EscapeDataString(genre)">@genre</a>
+                    }
+                </p>
+            }
             @if (!string.IsNullOrWhiteSpace(_title.Overview))
             {
                 <p>@_title.Overview</p>
