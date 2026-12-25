@@ -14,6 +14,8 @@ public sealed class LibraryService(
     IOptions<ReelhouseOptions> options,
     TimeProvider timeProvider)
 {
+    private static readonly string[] NameRequired = ["Enter a name for the library."];
+
     public Task<IReadOnlyList<MediaLibrary>> ListAsync(CancellationToken cancellationToken) =>
         repository.ListAsync(cancellationToken);
 
@@ -22,7 +24,7 @@ public sealed class LibraryService(
         var trimmedName = name?.Trim() ?? string.Empty;
         if (trimmedName.Length == 0)
         {
-            return LibraryOperationResult.Fail(new[] { "Enter a name for the library." });
+            return LibraryOperationResult.Fail(NameRequired);
         }
 
         if (trimmedName.Length > MediaLibrary.MaxNameLength)

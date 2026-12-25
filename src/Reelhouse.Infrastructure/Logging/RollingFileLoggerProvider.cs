@@ -88,7 +88,7 @@ public sealed class RollingFileLoggerProvider : ILoggerProvider
 
     private StreamWriter OpenFor(DateOnly day)
     {
-        var baseName = FilePrefix + day.ToString("yyyyMMdd");
+        var baseName = FilePrefix + day.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
         for (var part = 0; part < 1000; part++)
         {
             var name = part == 0 ? baseName + FileSuffix : $"{baseName}.{part}{FileSuffix}";

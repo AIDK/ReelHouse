@@ -48,7 +48,7 @@ public sealed class BackupService(TimeProvider time)
         Directory.CreateDirectory(target);
         var staging = Path.Combine(Path.GetTempPath(), "reelhouse-backup-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
-        var stamp = time.GetUtcNow().UtcDateTime.ToString("yyyyMMdd-HHmmss");
+        var stamp = time.GetUtcNow().UtcDateTime.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
         var finalPath = Path.Combine(target, BackupPrefix + stamp + ".zip");
         var partialPath = finalPath + ".partial";
         try
@@ -113,7 +113,7 @@ public sealed class BackupService(TimeProvider time)
             EnsureNotInUse(databasePath);
             SqliteConnection.ClearAllPools();
 
-            var stamp = time.GetUtcNow().UtcDateTime.ToString("yyyyMMdd-HHmmss");
+            var stamp = time.GetUtcNow().UtcDateTime.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
             string? previousDatabase = null;
             string? previousArtwork = null;
             var moved = new List<(string From, string To)>();
