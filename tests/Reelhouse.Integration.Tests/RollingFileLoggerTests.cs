@@ -53,6 +53,7 @@ public sealed class RollingFileLoggerTests : IDisposable
                 logger.LogInformation("{Text}", new string('x', 100));
             }
 
+            WaitForLines(40);
             _time.Now = _time.Now.AddDays(1);
             logger.LogInformation("Next day");
         }
@@ -62,6 +63,37 @@ public sealed class RollingFileLoggerTests : IDisposable
         Assert.Contains("reelhouse-20261225.1.log", names);
         Assert.Contains("reelhouse-20261226.log", names);
         Assert.All(Directory.GetFiles(_folder).Where(f => f.Contains("20261225", StringComparison.Ordinal)), f => Assert.InRange(new FileInfo(f).Length, 1, 1024 + 200));
+    }
+
+    private static int CountLines(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(stream);
+        var lines = 0;
+        while (reader.ReadLine() is not null)
+        {
+            lines++;
+        }
+
+        return lines;
+    }
+
+    // Lines are written by a background worker, so wait until it has written them before the clock moves on.
+    private void WaitForLines(int count)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < deadline)
+        {
+            var written = Directory.Exists(_folder)
+                ? Directory.GetFiles(_folder).Sum(CountLines)
+                : 0;
+            if (written >= count)
+            {
+                return;
+            }
+
+            Thread.Sleep(20);
+        }
     }
 
     [Fact]

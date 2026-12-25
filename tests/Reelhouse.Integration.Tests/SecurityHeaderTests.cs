@@ -35,7 +35,8 @@ public sealed class SecurityHeaderTests : IDisposable
         var response = await client.GetAsync("/login");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var csp = Assert.Single(response.Headers.GetValues("Content-Security-Policy"));
+        // Blazor adds its own frame-ancestors policy as a second header; the app's policy is the one with default-src.
+        var csp = Assert.Single(response.Headers.GetValues("Content-Security-Policy"), v => v.Contains("default-src", StringComparison.Ordinal));
         Assert.Contains("default-src 'self'", csp);
         Assert.Contains("script-src 'self'", csp);
         Assert.DoesNotContain("script-src 'self' 'unsafe", csp);
@@ -55,7 +56,7 @@ public sealed class SecurityHeaderTests : IDisposable
 
         var response = await client.GetAsync("/login");
 
-        Assert.False(response.Headers.Contains("Content-Security-Policy"));
+        Assert.DoesNotContain(response.Headers.TryGetValues("Content-Security-Policy", out var policies) ? policies : [], v => v.Contains("default-src", StringComparison.Ordinal));
         Assert.True(response.Headers.Contains("X-Content-Type-Options"));
     }
 
