@@ -38,7 +38,7 @@ public sealed class FfprobeStreamInspector : IStreamInspector
             CreateNoWindow = true,
         };
 
-        foreach (var argument in new[] { "-v", "error", "-print_format", "json", "-show_entries", "stream=codec_type,width:stream_tags=language:stream_disposition=default", "--", fullPath })
+        foreach (var argument in new[] { "-v", "error", "-print_format", "json", "-show_entries", "stream=codec_type,codec_name,channels,width:stream_tags=language,title:stream_disposition=default", "--", fullPath })
         {
             startInfo.ArgumentList.Add(argument);
         }
@@ -160,10 +160,56 @@ public sealed class LiveSettings(ReelhouseDbContext db, TimeProvider time)
 /// <summary>Looks a file up in its own scope, because the live stream service lives as long as the app.</summary>
 public sealed class LiveSourceLookup(IServiceScopeFactory scopes, IStreamInspector inspector) : ILiveSourceLookup
 {
+    // Track lists by file, valid while the file's size and write time are unchanged.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, (long Size, long Ticks, IReadOnlyList<AudioTrack> Tracks)> _tracks = new();
+
     public const string NoFfmpegMessage = "FFmpeg is not set up. An administrator can set the FFmpeg folder on the Settings page.";
     public const string UnknownLengthMessage = "This file's length is not known yet. An administrator can run a library scan, then try again.";
 
-    public async Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, bool copyVideo, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<AudioTrack>?> ListAudioTracksAsync(Guid fileId, CancellationToken cancellationToken)
+    {
+        string path;
+        string? bin;
+        long size;
+        long ticks;
+
+        await using (var scope = scopes.CreateAsyncScope())
+        {
+            var services = scope.ServiceProvider;
+            var playable = await services.GetRequiredService<PlaybackService>().ResolveSourceAsync(fileId, cancellationToken);
+            var file = playable is null ? null : await services.GetRequiredService<IMediaItemStore>().FindAsync(fileId, cancellationToken);
+            if (playable is null || file is null)
+            {
+                return null;
+            }
+
+            path = playable.FullPath;
+            size = file.SizeBytes;
+            ticks = file.LastWriteUtc.Ticks;
+            bin = await services.GetRequiredService<IFfmpegSettings>().GetBinDirectoryAsync(cancellationToken);
+        }
+
+        if (_tracks.TryGetValue(fileId, out var cached) && cached.Size == size && cached.Ticks == ticks)
+        {
+            return cached.Tracks;
+        }
+
+        if (string.IsNullOrWhiteSpace(bin))
+        {
+            return null;
+        }
+
+        var layout = await inspector.InspectAsync(bin, path, cancellationToken);
+        if (layout is null)
+        {
+            return null;
+        }
+
+        _tracks[fileId] = (size, ticks, layout.AudioTracks);
+        return layout.AudioTracks;
+    }
+
+    public async Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, bool copyVideo, int? audioOrdinal, CancellationToken cancellationToken)
     {
         string path;
         double? duration;
@@ -198,7 +244,10 @@ public sealed class LiveSourceLookup(IServiceScopeFactory scopes, IStreamInspect
         }
 
         var layout = await inspector.InspectAsync(bin, path, cancellationToken);
-        var ordinal = AudioTrackSelector.Choose(layout?.AudioTracks ?? []);
+        var tracks = layout?.AudioTracks ?? [];
+        var ordinal = audioOrdinal is { } chosen && chosen >= 0 && chosen < tracks.Count
+            ? chosen
+            : AudioTrackSelector.Choose(tracks);
         return (new LiveSource(fileId, path, duration ?? 0, layout?.VideoWidth, ordinal, bin, mode, copyVideo), null);
     }
 }

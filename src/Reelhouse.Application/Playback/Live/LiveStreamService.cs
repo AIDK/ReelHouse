@@ -67,10 +67,24 @@ public sealed class LiveStreamService(
         }
     }
 
-    /// <param name="copyVideo">True when the picture plays as it is, so only the sound is converted.</param>
-    public async Task<LiveStartResult> StartAsync(Guid fileId, bool copyVideo, CancellationToken cancellationToken)
+    /// <summary>The menu of audio tracks for a file, or null when it has fewer than two (or they cannot be read).</summary>
+    public async Task<AudioTrackMenu?> GetAudioMenuAsync(Guid fileId, CancellationToken cancellationToken)
     {
-        var (source, error) = await lookup.ResolveAsync(fileId, copyVideo, cancellationToken);
+        var tracks = await lookup.ListAudioTracksAsync(fileId, cancellationToken);
+        return tracks is null ? null : AudioTrackLabels.BuildMenu(tracks);
+    }
+
+    /// <param name="copyVideo">True when the picture plays as it is, so only the sound is converted.</param>
+    /// <param name="audioOrdinal">The audio track to use, or null for the default.</param>
+    /// <param name="startSeconds">Where to begin when the picture is converted (the player's position after a track switch).</param>
+    public async Task<LiveStartResult> StartAsync(
+        Guid fileId,
+        bool copyVideo,
+        CancellationToken cancellationToken,
+        int? audioOrdinal = null,
+        double startSeconds = 0)
+    {
+        var (source, error) = await lookup.ResolveAsync(fileId, copyVideo, audioOrdinal, cancellationToken);
         if (source is null)
         {
             return LiveStartResult.Failed(error ?? NotAvailableMessage);
@@ -87,7 +101,7 @@ public sealed class LiveStreamService(
                 evicted.Add(oldest);
             }
 
-            session = new Session(Guid.NewGuid(), source, Now());
+            session = new Session(Guid.NewGuid(), source, Now()) { LastRequested = StartSegmentFor(source, startSeconds) };
             _sessions[session.Id] = session;
         }
 
@@ -99,7 +113,7 @@ public sealed class LiveStreamService(
         storage.Prepare(session.Id);
         lock (_gate)
         {
-            if (!StartJob(session, 0))
+            if (!StartJob(session, session.LastRequested))
             {
                 _sessions.Remove(session.Id);
                 storage.DeleteSession(session.Id);
@@ -326,6 +340,18 @@ public sealed class LiveStreamService(
         }
 
         storage.WipeAll();
+    }
+
+    /// <summary>The segment to begin at: the one containing the start position, when the picture is converted.</summary>
+    private static int StartSegmentFor(LiveSource source, double startSeconds)
+    {
+        if (source.CopyVideo || startSeconds <= 0 || double.IsNaN(startSeconds))
+        {
+            return 0;
+        }
+
+        var last = Math.Max(LivePlan.SegmentCount(source.DurationSeconds) - 1, 0);
+        return Math.Clamp((int)(startSeconds / LivePlan.SegmentSeconds), 0, last);
     }
 
     // Called with the lock held.

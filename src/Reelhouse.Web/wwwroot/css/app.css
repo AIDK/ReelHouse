@@ -966,6 +966,22 @@ img.backdrop {
   color: var(--rh-light);
 }
 
+.audio-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.audio-picker select {
+  max-width: 100%;
+  padding: 0.35rem 0.6rem;
+  color: var(--rh-light);
+  background: var(--rh-midnight);
+  border: 1px solid var(--rh-amber);
+  border-radius: 6px;
+}
+
 .player-convert {
   margin-top: 1rem;
   padding: 1rem 1.25rem;

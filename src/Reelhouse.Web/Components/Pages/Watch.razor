@@ -38,6 +38,19 @@ else if (_info is not null)
                 Your browser can't play this video.
             </video>
 
+            @if (_menu is not null)
+            {
+                <div class="audio-picker">
+                    <label for="audio-track">Audio</label>
+                    <select id="audio-track" @onchange="OnAudioChanged">
+                        @foreach (var option in _menu.Options)
+                        {
+                            <option value="@option.Ordinal" selected="@(option.Ordinal == _audio)">@option.Label</option>
+                        }
+                    </select>
+                </div>
+            }
+
             @if (_mode == WatchMode.Live)
             {
                 <p class="player-note" role="note">Streaming live, converted for this browser (it starts at once; nothing is saved). <button type="button" class="link" @onclick="PlayOriginal">Play the original anyway</button></p>
@@ -77,6 +90,10 @@ else if (_info is not null)
     private bool _guardAttached;
     private Guid? _liveSession;
     private bool _liveAttached;
+    private AudioTrackMenu? _menu;
+    private int _audio;
+    private double _liveStart;
+    private bool _autoSwitched;
 
     private string VideoSrc => $"/stream/{FileId}";
 
@@ -118,6 +135,12 @@ else if (_info is not null)
             return;
         }
 
+        if (firstRender)
+        {
+            // Ask for the audio tracks without holding up playback; the menu appears when the answer is in.
+            _ = LoadMenuAsync();
+        }
+
         if (firstRender && _mode == WatchMode.Checking)
         {
             // Ask the browser itself what it can decode. If the picture is not playable, stream it live;
@@ -135,7 +158,13 @@ else if (_info is not null)
             }
 
             _mode = WatchMode.Original;
+            if (_menu is not null)
+            {
+                _audio = _menu.BrowserDefaultOrdinal; // the original plays the file's own default track
+            }
+
             StateHasChanged();
+            await SelectDefaultTrackIfNeededAsync();
             return;
         }
 
@@ -143,7 +172,7 @@ else if (_info is not null)
         {
             _liveAttached = true;
             _self ??= DotNetObjectReference.Create(this);
-            await Js.InvokeVoidAsync("reelhouseWatch.startLive", _video, $"/live/{session:D}/index.m3u8", _self);
+            await Js.InvokeVoidAsync("reelhouseWatch.startLive", _video, $"/live/{session:D}/index.m3u8", _self, _liveStart);
             return;
         }
 
@@ -201,15 +230,95 @@ else if (_info is not null)
         });
     }
 
-    private async Task StartLiveAsync(bool copyVideo)
+    private async Task LoadMenuAsync()
+    {
+        try
+        {
+            var menu = await Live.GetAudioMenuAsync(FileId, CancellationToken.None);
+            if (menu is null)
+            {
+                return;
+            }
+
+            await InvokeAsync(() =>
+            {
+                _menu = menu;
+                _audio = _mode == WatchMode.Original ? menu.BrowserDefaultOrdinal : menu.DefaultOrdinal;
+                StateHasChanged();
+            });
+            await InvokeAsync(SelectDefaultTrackIfNeededAsync);
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or OperationCanceledException or ObjectDisposedException)
+        {
+            // The page was closed while the tracks were being read.
+        }
+    }
+
+    // The viewer always starts in English. A browser plays a file's own default track, so when that is
+    // another language the page switches to a live stream with the English track.
+    private async Task SelectDefaultTrackIfNeededAsync()
+    {
+        if (_menu is null || _autoSwitched || _mode != WatchMode.Original || _menu.DefaultOrdinal == _menu.BrowserDefaultOrdinal)
+        {
+            return;
+        }
+
+        _autoSwitched = true;
+        await SwitchAudioAsync(_menu.DefaultOrdinal, force: true);
+    }
+
+    private async Task OnAudioChanged(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var ordinal) && _menu is not null && _menu.Options.Any(o => o.Ordinal == ordinal))
+        {
+            await SwitchAudioAsync(ordinal);
+        }
+    }
+
+    // Plays another audio track by streaming live from the current position. The picture is converted so that
+    // the player can start anywhere; browsers cannot switch tracks inside a file they play directly.
+    private async Task SwitchAudioAsync(int ordinal, bool force = false)
+    {
+        if (!force && ordinal == _audio)
+        {
+            return;
+        }
+
+        var position = 0.0;
+        try
+        {
+            position = await Js.InvokeAsync<double>("reelhouseWatch.currentTime", _video);
+            if (_mode == WatchMode.Live)
+            {
+                await Js.InvokeVoidAsync("reelhouseWatch.stopLive", _video);
+                EndLive();
+            }
+            else
+            {
+                await Js.InvokeVoidAsync("reelhouseWatch.pause", _video);
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            // The old player is already gone; start from the beginning.
+        }
+
+        _audio = ordinal;
+        _guardAttached = true; // a chosen track is not second-guessed by the silence check
+        await StartLiveAsync(copyVideo: false, ordinal, position);
+    }
+
+    private async Task StartLiveAsync(bool copyVideo, int? audioOrdinal = null, double startSeconds = 0)
     {
         _failure = null;
-        var result = await Live.StartAsync(FileId, copyVideo, CancellationToken.None);
+        _liveStart = startSeconds;
+        var result = await Live.StartAsync(FileId, copyVideo, CancellationToken.None, audioOrdinal, startSeconds);
         if (result.SessionId is { } session)
         {
             _liveSession = session;
             _liveAttached = false;
             _mode = WatchMode.Live;
+            _audio = audioOrdinal ?? _menu?.DefaultOrdinal ?? _audio;
         }
         else
         {
@@ -241,6 +350,11 @@ else if (_info is not null)
         _failure = null;
         _mode = WatchMode.Original;
         _guardAttached = true; // the user chose this; do not switch back on a missing picture or sound
+        _autoSwitched = true;
+        if (_menu is not null)
+        {
+            _audio = _menu.BrowserDefaultOrdinal; // the original plays the file's own default track
+        }
     }
 
     public async ValueTask DisposeAsync()
