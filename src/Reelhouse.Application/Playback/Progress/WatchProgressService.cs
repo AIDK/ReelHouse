@@ -46,7 +46,10 @@ public sealed class WatchProgressService(IWatchProgressStore store, IPlaybackInf
             return;
         }
 
-        await store.SaveAsync(userId, fileId, position, total, ProgressRules.IsWatched(position, total), time.GetUtcNow().UtcDateTime, cancellationToken);
+        // A title stays watched when it is played again; only "mark as unwatched" clears the mark.
+        var existing = await store.FindAsync(userId, fileId, cancellationToken);
+        var watched = existing?.Watched == true || ProgressRules.IsWatched(position, total);
+        await store.SaveAsync(userId, fileId, position, total, watched, time.GetUtcNow().UtcDateTime, cancellationToken);
     }
 
     /// <summary>The position to offer for resuming, or null.</summary>

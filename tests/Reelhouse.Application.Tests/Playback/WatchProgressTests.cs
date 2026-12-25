@@ -179,6 +179,25 @@ public sealed class WatchProgressServiceTests
     }
 
     [Fact]
+    public async Task ReplayingAWatchedTitle_KeepsItWatched_UntilItIsMarkedUnwatched()
+    {
+        var (service, store, info, _) = Make();
+        var file = AddFile(info, "Harbor Lights");
+        await service.SaveAsync("ann", file, 3500, 0, CancellationToken.None);
+
+        await service.SaveAsync("ann", file, 8, 0, CancellationToken.None);
+
+        Assert.True(store.Rows.Single().Watched);
+        Assert.Empty(await service.ContinueWatchingAsync("ann", CancellationToken.None));
+
+        await service.SetWatchedAsync("ann", file, false, CancellationToken.None);
+        await service.SaveAsync("ann", file, 900, 0, CancellationToken.None);
+
+        Assert.False(store.Rows.Single().Watched);
+        Assert.Equal(900, await service.GetResumeAsync("ann", file, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Save_KeepsTheEndOfTheFile_AsTheLargestPosition()
     {
         var (service, store, info, _) = Make();
