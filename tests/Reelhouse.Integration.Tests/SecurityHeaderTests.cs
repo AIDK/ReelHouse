@@ -27,6 +27,18 @@ public sealed class SecurityHeaderTests : IDisposable
     }
 
     [Fact]
+    public async Task LoginPage_SetsALaxAntiforgeryCookie()
+    {
+        await using var factory = new ReelhouseWebFactory(_dataFolder);
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/login");
+
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), v => v.Contains("Antiforgery", StringComparison.Ordinal));
+        Assert.Contains("samesite=lax", cookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Pages_CarryTheSecurityHeaders()
     {
         await using var factory = new ReelhouseWebFactory(_dataFolder);
