@@ -326,6 +326,7 @@ button + a {
 
 /* Shared data table: Libraries, Scans. */
 .table-wrap {
+  position: relative; /* keeps the visually-hidden spans in the table from widening the whole page */
   overflow-x: auto;
   scrollbar-color: var(--rh-line) transparent;
 }
