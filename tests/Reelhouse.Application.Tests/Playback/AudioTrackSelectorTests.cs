@@ -58,4 +58,54 @@ public sealed class AudioTrackSelectorTests
     {
         Assert.Empty(AudioTrackSelector.ParseTracks("{}"));
     }
+
+    [Fact]
+    public void FfprobeJson_AlsoReadsTitleCodecAndChannels()
+    {
+        const string json = """
+            {"streams":[{"codec_type":"audio","codec_name":"eac3","channels":6,"tags":{"language":"eng","title":"Dolby Digital Plus + Dolby Atmos"},"disposition":{"default":1}}]}
+            """;
+
+        var track = AudioTrackSelector.ParseTracks(json).Single();
+
+        Assert.Equal("eac3", track.Codec);
+        Assert.Equal(6, track.Channels);
+        Assert.Equal("Dolby Digital Plus + Dolby Atmos", track.Title);
+    }
+
+    [Theory]
+    [InlineData("eng", null, "eac3", 6, "English - Dolby Digital Plus 5.1")]
+    [InlineData("ita", null, "aac", 2, "Italian - AAC stereo")]
+    [InlineData("eng", "Commentary", "ac3", 2, "English - Commentary (stereo)")]
+    [InlineData(null, null, "dts", 8, "Unknown language - DTS 7.1")]
+    [InlineData("xyz", null, null, null, "xyz")]
+    [InlineData("fre", null, "weird", 3, "French - WEIRD 3 channels")]
+    public void Labels_NameTheLanguageAndFormat(string? language, string? title, string? codec, int? channels, string expected)
+    {
+        Assert.Equal(expected, AudioTrackLabels.Build(new AudioTrack(0, language, false, title, codec, channels)));
+    }
+
+    [Fact]
+    public void Menu_IsNullForOneTrack_AndKnowsTheEnglishDefaultAndTheBrowserDefault()
+    {
+        Assert.Null(AudioTrackLabels.BuildMenu([new AudioTrack(0, "eng", true)]));
+        Assert.Null(AudioTrackLabels.BuildMenu([]));
+
+        var menu = AudioTrackLabels.BuildMenu([new AudioTrack(0, "ita", true, null, "aac", 2), new AudioTrack(1, "eng", false, null, "aac", 2)]);
+
+        Assert.NotNull(menu);
+        Assert.Equal(2, menu!.Options.Count);
+        Assert.Equal(1, menu.DefaultOrdinal);
+        Assert.Equal(0, menu.BrowserDefaultOrdinal);
+        Assert.Equal("English - AAC stereo", menu.Options[1].Label);
+    }
+
+    [Fact]
+    public void Menu_BrowserDefaultIsTheFirstTrack_WhenNoneIsFlagged()
+    {
+        var menu = AudioTrackLabels.BuildMenu([new AudioTrack(0, "fre", false), new AudioTrack(1, "ita", false)]);
+
+        Assert.Equal(0, menu!.BrowserDefaultOrdinal);
+        Assert.Equal(0, menu.DefaultOrdinal);
+    }
 }

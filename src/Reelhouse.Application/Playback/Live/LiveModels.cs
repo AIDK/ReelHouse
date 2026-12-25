@@ -30,7 +30,11 @@ public sealed record LiveStartResult(Guid? SessionId, string? Error)
 public interface ILiveSourceLookup
 {
     /// <param name="copyVideo">True when the picture plays as it is and only the sound needs converting.</param>
-    Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, bool copyVideo, CancellationToken cancellationToken);
+    /// <param name="audioOrdinal">The audio track the viewer chose, or null for the default (English first). An unknown number falls back to the default.</param>
+    Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, bool copyVideo, int? audioOrdinal, CancellationToken cancellationToken);
+
+    /// <summary>The audio tracks of a file, or null when they cannot be read.</summary>
+    Task<IReadOnlyList<AudioTrack>?> ListAudioTracksAsync(Guid fileId, CancellationToken cancellationToken);
 }
 
 /// <summary>A running ffmpeg process that writes segments. Implemented in Infrastructure.</summary>

@@ -87,10 +87,11 @@ window.reelhouseWatch = (function () {
     // Live streaming: hls.js where the browser has no HLS of its own, the browser's HLS otherwise.
     const players = new WeakMap();
 
-    function startLive(video, url, dotnetRef) {
+    function startLive(video, url, dotnetRef, startPosition) {
+        const start = startPosition > 0 ? startPosition : 0;
         stopLive(video);
         if (window.Hls && window.Hls.isSupported()) {
-            const hls = new window.Hls({ maxBufferLength: 30, backBufferLength: 30, enableWorker: true, startPosition: 0 });
+            const hls = new window.Hls({ maxBufferLength: 30, backBufferLength: 30, enableWorker: true, startPosition: start });
             // If the page removes the player (navigation, closed circuit), stop fetching segments.
             const watcher = setInterval(function () {
                 if (!video.isConnected) {
@@ -108,6 +109,9 @@ window.reelhouseWatch = (function () {
             video.play().catch(function () { /* autoplay may need a click */ });
         } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = url;
+            if (start > 0) {
+                video.addEventListener('loadedmetadata', function () { video.currentTime = start; }, { once: true });
+            }
             video.play().catch(function () { });
         } else {
             dotnetRef.invokeMethodAsync('OnLiveErrorAsync');
@@ -123,7 +127,19 @@ window.reelhouseWatch = (function () {
         }
     }
 
+    function currentTime(video) {
+        return video && isFinite(video.currentTime) ? video.currentTime : 0;
+    }
+
+    function pause(video) {
+        if (video) {
+            video.pause();
+        }
+    }
+
     return {
+        currentTime: currentTime,
+        pause: pause,
         audioSupported: audioSupported,
         videoSupported: videoSupported,
         guardPlayback: guardPlayback,

@@ -237,8 +237,13 @@ public sealed class LiveStreamServiceTests
 {
     private sealed class FakeLookup(LiveSource? source, string? error = null) : ILiveSourceLookup
     {
-        public Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, bool copyVideo, CancellationToken cancellationToken) =>
-            Task.FromResult((source is null ? null : source with { CopyVideo = copyVideo }, error));
+        public Task<(LiveSource? Source, string? Error)> ResolveAsync(Guid fileId, bool copyVideo, int? audioOrdinal, CancellationToken cancellationToken) =>
+            Task.FromResult((source is null ? null : source with { CopyVideo = copyVideo, AudioOrdinal = audioOrdinal ?? source.AudioOrdinal }, error));
+
+        public IReadOnlyList<AudioTrack>? Tracks { get; set; }
+
+        public Task<IReadOnlyList<AudioTrack>?> ListAudioTracksAsync(Guid fileId, CancellationToken cancellationToken) =>
+            Task.FromResult(Tracks);
     }
 
     private sealed class FakeJob(int startSegment) : ILiveJob
@@ -334,6 +339,66 @@ public sealed class LiveStreamServiceTests
         var storage = new FakeStorage();
         var time = new ManualTime();
         return (new LiveStreamService(new FakeLookup(source, error), starter, storage, time), starter, storage, time);
+    }
+
+    [Fact]
+    public async Task Start_WithAStartPosition_BeginsAtTheSegmentThatContainsIt()
+    {
+        var (service, starter, _, _) = Make(Source());
+
+        await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None, audioOrdinal: null, startSeconds: 62);
+
+        var args = starter.Started[0].Arguments.ToList();
+        Assert.Equal(10, starter.Started[0].Job.StartSegment);
+        Assert.Equal("60", args[args.IndexOf("-ss") + 1]);
+    }
+
+    [Theory]
+    [InlineData(-5, 0)]
+    [InlineData(double.NaN, 0)]
+    [InlineData(1_000_000, 99)]
+    public async Task Start_WithAnOddStartPosition_StaysInsideTheFile(double seconds, int expectedSegment)
+    {
+        var (service, starter, _, _) = Make(Source());
+
+        await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None, audioOrdinal: null, startSeconds: seconds);
+
+        Assert.Equal(expectedSegment, starter.Started[0].Job.StartSegment);
+    }
+
+    [Fact]
+    public async Task Start_WhenTheVideoIsCopied_IgnoresTheStartPosition()
+    {
+        var (service, starter, _, _) = Make(Source());
+
+        await service.StartAsync(Guid.NewGuid(), true, CancellationToken.None, audioOrdinal: null, startSeconds: 300);
+
+        Assert.Equal(0, starter.Started[0].Job.StartSegment);
+    }
+
+    [Fact]
+    public async Task Start_WithAChosenTrack_MapsThatTrack()
+    {
+        var (service, starter, _, _) = Make(Source());
+
+        await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None, audioOrdinal: 2, startSeconds: 0);
+
+        Assert.Contains("0:a:2", starter.Started[0].Arguments);
+    }
+
+    [Fact]
+    public async Task AJobStartedMidFile_IsNotStoppedAsFarAhead_BeforeThePlayerAsks()
+    {
+        var (service, starter, storage, _) = Make(Source());
+        var id = (await service.StartAsync(Guid.NewGuid(), false, CancellationToken.None, audioOrdinal: null, startSeconds: 300)).SessionId!.Value;
+        for (var i = 50; i <= 70; i++)
+        {
+            storage.Segments.Add((id, i));
+        }
+
+        service.Maintain();
+
+        Assert.Equal(0, starter.Started[0].Job.Stops);
     }
 
     [Fact]

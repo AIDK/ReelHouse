@@ -3,7 +3,13 @@ using System.Text.Json;
 namespace Reelhouse.Application.Playback.Live;
 
 /// <summary>One audio stream of a file, counted among the audio streams only (0 is the first audio stream).</summary>
-public sealed record AudioTrack(int Ordinal, string? Language, bool IsDefault);
+public sealed record AudioTrack(
+    int Ordinal,
+    string? Language,
+    bool IsDefault,
+    string? Title = null,
+    string? Codec = null,
+    int? Channels = null);
 
 /// <summary>Chooses which audio stream to convert. Pure; no I/O.</summary>
 public static class AudioTrackSelector
@@ -45,6 +51,16 @@ public static class AudioTrackSelector
                 language = lang.GetString();
             }
 
+            var title = ReadString(stream, "tags", "title");
+            var codec = stream.TryGetProperty("codec_name", out var codecElement) && codecElement.ValueKind == JsonValueKind.String
+                ? codecElement.GetString()
+                : null;
+            int? channels = stream.TryGetProperty("channels", out var channelsElement)
+                && channelsElement.ValueKind == JsonValueKind.Number
+                && channelsElement.TryGetInt32(out var channelCount)
+                ? channelCount
+                : null;
+
             var isDefault = stream.TryGetProperty("disposition", out var disposition)
                 && disposition.ValueKind == JsonValueKind.Object
                 && disposition.TryGetProperty("default", out var flag)
@@ -52,9 +68,17 @@ public static class AudioTrackSelector
                 && flag.TryGetInt32(out var value)
                 && value == 1;
 
-            tracks.Add(new AudioTrack(tracks.Count, language, isDefault));
+            tracks.Add(new AudioTrack(tracks.Count, language, isDefault, title, codec, channels));
         }
 
         return tracks;
     }
+
+    private static string? ReadString(JsonElement stream, string objectName, string name) =>
+        stream.TryGetProperty(objectName, out var container)
+        && container.ValueKind == JsonValueKind.Object
+        && container.TryGetProperty(name, out var value)
+        && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
 }
