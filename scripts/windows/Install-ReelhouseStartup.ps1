@@ -8,7 +8,7 @@
   network by this script: Reelhouse listens where its settings say (127.0.0.1 unless you changed BindAddress).
 
   Publish first (from the repository root):
-    dotnet publish src\Reelhouse.Web -c Release -o C:\Reelhouse\app
+    .\scripts\windows\Publish-Reelhouse.ps1
 
 .PARAMETER PublishFolder
   Folder that holds the published Reelhouse.Web.dll.

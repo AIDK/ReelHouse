@@ -3,11 +3,12 @@
 For running Reelhouse on your own Windows 11 PC at home. Nothing here opens Reelhouse to the internet. Do not forward ports or use tunnels (see `docs/decisions/0003-local-accounts-lan-http.md`).
 
 ## 1. Publish a copy to run from
-From the repository root:
+From the repository root, in PowerShell:
 
-    dotnet publish src\Reelhouse.Web -c Release -o C:\Reelhouse\app
+    .\scripts\windows\Publish-Reelhouse.ps1 -WhatIf     # shows what it would do
+    .\scripts\windows\Publish-Reelhouse.ps1
 
-Run it any time to update the installed copy (stop Reelhouse first). Your data lives in `%LOCALAPPDATA%\Reelhouse`, not in that folder, so updating never touches it.
+This builds Reelhouse in Release mode into `C:\Reelhouse\app` (use `-PublishFolder D:\Apps\Reelhouse` for another folder). Run it again any time to update. If Reelhouse is running from that folder, add `-Restart` to stop it, publish and start it again (through the sign-in task if you made one), or `-StopRunning` to only stop it. The script refuses folders inside the repository, a drive root, the data folder, or a folder that holds other files. Your data lives in `%LOCALAPPDATA%\Reelhouse`, not in that folder, so updating never touches it. The plain equivalent is `dotnet publish src\Reelhouse.Web -c Release -o C:\Reelhouse\app`.
 
 ## 2. Start Reelhouse when you sign in
 In PowerShell, from the repository root (no administrator rights needed):
