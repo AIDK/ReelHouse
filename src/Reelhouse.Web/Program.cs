@@ -81,6 +81,40 @@ if (args.Length > 0 && string.Equals(args[0], "reset-admin", StringComparison.Or
     return exitCode;
 }
 
+// One line per page request (method, path without the query string, status, time, client address and, for phones and
+// tablets, the browser name), so a problem seen on another device can be traced in the log. Streaming, pictures and
+// the health check are left out because they are frequent and say nothing about a page failing.
+var requestLog = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Reelhouse.Requests");
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value ?? "/";
+    var quiet = path.StartsWith("/stream/", StringComparison.Ordinal) || path.StartsWith("/live/", StringComparison.Ordinal)
+        || path.StartsWith("/artwork/", StringComparison.Ordinal) || path.StartsWith("/subtitles/", StringComparison.Ordinal)
+        || path == "/health";
+    if (quiet)
+    {
+        await next();
+        return;
+    }
+
+    var clock = System.Diagnostics.Stopwatch.StartNew();
+    try
+    {
+        await next();
+    }
+    finally
+    {
+        var agent = context.Request.Headers.UserAgent.ToString();
+        var device = agent.Contains("Mobile", StringComparison.OrdinalIgnoreCase) || agent.Contains("iPad", StringComparison.OrdinalIgnoreCase)
+            ? agent[..Math.Min(agent.Length, 160)]
+            : "-";
+        requestLog.LogInformation(
+            "{Method} {Path} {Status} {Elapsed}ms from {Client} {Device}",
+            context.Request.Method, path, context.Response.StatusCode, clock.ElapsedMilliseconds,
+            context.Connection.RemoteIpAddress, device);
+    }
+});
+
 if (listeningBeyondThisPc)
 {
     // Only devices on a private network, and only by a private address or a plain machine name.

@@ -38,5 +38,6 @@
         document.documentElement.appendChild(box);
     }
 
-    window.addEventListener('load', function () { setTimeout(show, 6000); });
+    // Not tied to the load event: a page that never finishes loading should still report.
+    setTimeout(show, 8000);
 })();
