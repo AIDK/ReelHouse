@@ -173,7 +173,7 @@ public sealed class WatchProgressServiceTests
         await service.SaveAsync("ann", Guid.NewGuid(), 100, 100, CancellationToken.None);
         await service.SaveAsync("", file, 100, 100, CancellationToken.None);
         await service.SaveAsync("ann", file, double.NaN, 100, CancellationToken.None);
-        await service.SaveAsync("ann", file, -50, 0, CancellationToken.None);
+        await service.SaveAsync("ann", file, double.PositiveInfinity, 0, CancellationToken.None);
 
         Assert.Empty(store.Rows);
     }
@@ -200,7 +200,7 @@ public sealed class WatchProgressServiceTests
         Assert.Equal(1200, await service.GetResumeAsync("ann", file, CancellationToken.None));
         Assert.Null(await service.GetResumeAsync("bob", file, CancellationToken.None));
         Assert.Empty(await service.ContinueWatchingAsync("bob", CancellationToken.None));
-        Assert.Empty(await service.GetMarksAsync("bob", [file], CancellationToken.None));
+        Assert.Empty(await service.GetMarksAsync("bob", new[] { file }, CancellationToken.None));
     }
 
     [Fact]
@@ -247,7 +247,7 @@ public sealed class WatchProgressServiceTests
         var untouched = AddFile(info, "B");
         await service.SaveAsync("ann", started, 1200, 0, CancellationToken.None);
 
-        var marks = await service.GetMarksAsync("ann", [started, untouched, Guid.Empty], CancellationToken.None);
+        var marks = await service.GetMarksAsync("ann", new[] { started, untouched, Guid.Empty }, CancellationToken.None);
 
         Assert.Single(marks);
         Assert.InRange(marks[started].Fraction, 0.33, 0.34);
@@ -269,7 +269,7 @@ public sealed class WatchProgressServiceTests
 
         var items = await service.ContinueWatchingAsync("ann", CancellationToken.None);
 
-        Assert.Equal([episode, movie], items.Select(i => i.FileId).ToArray());
+        Assert.Equal(new[] { episode, movie }, items.Select(i => i.FileId).ToArray());
         Assert.Equal("S01E08 - Dirt and Stars", items[0].Subtitle);
         Assert.Equal("Resume from 15:00", items[0].ResumeLabel);
         Assert.Equal(poster, items[1].PosterMatchId);

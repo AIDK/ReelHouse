@@ -68,7 +68,7 @@ public sealed class WatchProgressStoreTests : IAsyncLifetime
 
         var rows = await store.ListInProgressAsync(_ann, 60, 10, CancellationToken.None);
 
-        Assert.Equal([newer, older], rows.Select(r => r.MediaFileId).ToArray());
+        Assert.Equal(new[] { newer, older }, rows.Select(r => r.MediaFileId).ToArray());
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class WatchProgressStoreTests : IAsyncLifetime
         await store.SaveAsync(_ann, two, 100, 3600, false, Now, CancellationToken.None);
         await store.SaveAsync(_bob, one, 100, 3600, false, Now, CancellationToken.None);
 
-        var rows = await store.ListForFilesAsync(_ann, [one], CancellationToken.None);
+        var rows = await store.ListForFilesAsync(_ann, new[] { one }, CancellationToken.None);
 
         Assert.Equal(one, Assert.Single(rows).MediaFileId);
     }
