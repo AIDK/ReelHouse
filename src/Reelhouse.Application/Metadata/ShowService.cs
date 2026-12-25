@@ -73,14 +73,32 @@ public sealed class ShowService(
         ArgumentNullException.ThrowIfNull(library);
 
         var entries = await ReadEntriesAsync(library, cancellationToken);
-        return entries
-            .Where(e => e.Key == showKey)
-            .OrderBy(e => e.Season ?? int.MaxValue)
-            .ThenBy(e => e.Episode ?? int.MaxValue)
-            .ThenBy(e => e.EpisodeTitle, StringComparer.OrdinalIgnoreCase)
+        return InOrder(entries.Where(e => e.Key == showKey))
             .Select(e => new EpisodeEntry(e.Season, e.Episode, e.EpisodeEnd, e.EpisodeTitle, e.FileId))
             .ToList();
     }
+
+    /// <summary>The episode file that follows the given one in its show, or null for the last episode or an unknown file.</summary>
+    public async Task<Guid?> FindNextEpisodeAsync(MediaLibrary library, Guid fileId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+
+        var entries = await ReadEntriesAsync(library, cancellationToken);
+        var current = entries.FirstOrDefault(e => e.FileId == fileId);
+        if (current is null)
+        {
+            return null;
+        }
+
+        var ordered = InOrder(entries.Where(e => e.Key == current.Key)).Select(e => e.FileId).ToList();
+        var index = ordered.IndexOf(fileId);
+        return index >= 0 && index + 1 < ordered.Count ? ordered[index + 1] : null;
+    }
+
+    private static IEnumerable<Entry> InOrder(IEnumerable<Entry> entries) => entries
+        .OrderBy(e => e.Season ?? int.MaxValue)
+        .ThenBy(e => e.Episode ?? int.MaxValue)
+        .ThenBy(e => e.EpisodeTitle, StringComparer.OrdinalIgnoreCase);
 
     private sealed record Entry(
         string Key,

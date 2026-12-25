@@ -92,6 +92,24 @@ public sealed class ShowServiceTests
     }
 
     [Fact]
+    public async Task FindNextEpisode_FollowsSeasonAndEpisodeOrder_AcrossSeasons_AndStaysInOneShow()
+    {
+        var env = new ShowEnv();
+        var library = env.AddLibrary();
+        var s2e1 = env.AddFile(library, "Harbor Show - S02E01 - Return.mkv");
+        var s1e2 = env.AddFile(library, "Harbor Show - S01E02 - Tide.mkv");
+        var s1e1 = env.AddFile(library, "Harbor Show - S01E01 - Pilot.mkv");
+        var other = env.AddFile(library, "Copper Field - S01E01.mkv");
+        env.AddFile(library, "Copper Field - S01E02.mkv");
+
+        Assert.Equal(s1e2.Id, await env.Service.FindNextEpisodeAsync(library, s1e1.Id, CancellationToken.None));
+        Assert.Equal(s2e1.Id, await env.Service.FindNextEpisodeAsync(library, s1e2.Id, CancellationToken.None));
+        Assert.Null(await env.Service.FindNextEpisodeAsync(library, s2e1.Id, CancellationToken.None));
+        Assert.NotEqual(s1e1.Id, await env.Service.FindNextEpisodeAsync(library, other.Id, CancellationToken.None));
+        Assert.Null(await env.Service.FindNextEpisodeAsync(library, Guid.NewGuid(), CancellationToken.None));
+    }
+
+    [Fact]
     public async Task ListShows_FlagsAShowThatHasABackdrop()
     {
         var env = new ShowEnv();

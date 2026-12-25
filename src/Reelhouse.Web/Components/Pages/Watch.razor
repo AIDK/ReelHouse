@@ -7,6 +7,8 @@
 @using Reelhouse.Application.Playback.Progress
 @inject PlaybackService Playback
 @inject WatchProgressService Progress
+@inject NextEpisodeService Episodes
+@inject NavigationManager Nav
 @inject LiveStreamService Live
 @inject IJSRuntime Js
 
@@ -60,6 +62,13 @@ else if (_info is not null)
                 </div>
             }
 
+            @if (_next is { } nextId)
+            {
+                <p class="next-episode">
+                    <button type="button" class="@(_ended ? "play-button" : "link")" @onclick="PlayNext">@(_ended ? "Up next" : "Next episode")@(string.IsNullOrWhiteSpace(_nextLabel) ? string.Empty : ": " + _nextLabel)</button>
+                </p>
+            }
+
             @if (_mode == WatchMode.Live)
             {
                 <p class="player-note" role="note">Streaming live, converted for this browser (it starts at once; nothing is saved). <button type="button" class="link" @onclick="PlayOriginal">Play the original anyway</button></p>
@@ -107,6 +116,9 @@ else if (_info is not null)
     private double _liveStart;
     private bool _autoSwitched;
     private string? _userId;
+    private Guid? _next;
+    private string? _nextLabel;
+    private bool _ended;
     private bool _awaitingChoice;
     private double _resumePoint;
     private double _resumeAt;
@@ -139,6 +151,12 @@ else if (_info is not null)
             }
 
             return;
+        }
+
+        _next = await Episodes.FindAsync(FileId, CancellationToken.None);
+        if (_next is { } nextFile)
+        {
+            _nextLabel = (await Playback.GetInfoAsync(nextFile, CancellationToken.None))?.Subtitle;
         }
 
         _userId = await UserIds.FromAsync(AuthState);
@@ -235,6 +253,23 @@ else if (_info is not null)
             }
         }
     }
+
+    private void PlayNext()
+    {
+        if (_next is { } next)
+        {
+            // A full page load, so the new episode starts with a clean player and its own resume prompt.
+            Nav.NavigateTo($"/watch/{next:D}", forceLoad: true);
+        }
+    }
+
+    /// <summary>Called by the page script when the film or episode plays to its end.</summary>
+    [JSInvokable]
+    public async Task OnEndedAsync() => await InvokeAsync(() =>
+    {
+        _ended = true;
+        StateHasChanged();
+    });
 
     private void Resume()
     {
