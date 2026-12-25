@@ -272,6 +272,58 @@ namespace Reelhouse.Infrastructure.Migrations
                     b.ToTable("ArtworkRecords", (string)null);
                 });
 
+            modelBuilder.Entity("Reelhouse.Domain.Metadata.EpisodeInfo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AirDate")
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Episode")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Overview")
+                        .HasMaxLength(1500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProviderId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Season")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ShowMatchId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StillFileName")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StillPath")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShowMatchId", "Season", "Episode")
+                        .IsUnique();
+
+                    b.ToTable("EpisodeInfos", (string)null);
+                });
+
             modelBuilder.Entity("Reelhouse.Domain.Metadata.MetadataMatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -628,6 +680,15 @@ namespace Reelhouse.Infrastructure.Migrations
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Reelhouse.Domain.Metadata.EpisodeInfo", b =>
+                {
+                    b.HasOne("Reelhouse.Domain.Metadata.ShowMatch", null)
+                        .WithMany()
+                        .HasForeignKey("ShowMatchId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
