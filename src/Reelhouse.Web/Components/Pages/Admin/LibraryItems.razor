@@ -282,8 +282,10 @@
         _error = null;
         _activeFileId = item.File.Id;
         _panel = Panel.Match;
-        _searchTitle = item.ParsedTitle;
-        _searchYear = item.ParsedYear?.ToString() ?? string.Empty;
+        // For an unmatched, uncorrected item the title is the NFO title when there is one, else the file name's.
+        var plain = item.Match is null && !item.Corrected;
+        _searchTitle = plain ? item.Title : item.ParsedTitle;
+        _searchYear = (plain ? item.Year : item.ParsedYear)?.ToString() ?? string.Empty;
         _candidates = null;
     }
 
