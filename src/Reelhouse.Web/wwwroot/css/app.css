@@ -1835,3 +1835,38 @@ select {
     padding: 0.3rem 0.7rem;
   }
 }
+
+/* Fixes after the first visual check. */
+.site-header {
+  z-index: 50;
+}
+
+/* The home banner sticker sits low, clear of the fixed header and its nav. */
+.hero .starburst {
+  top: auto;
+  bottom: 190px;
+  right: min(230px, 20%);
+}
+
+/* On title pages the arch is a quiet backdrop so it never competes with the overview text. */
+.title-arch {
+  --arch: 220px;
+  opacity: 0.4;
+}
+
+@media (max-width: 960px) {
+  .title-arch {
+    --arch: 160px;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero .starburst {
+    display: none;
+  }
+
+  .title-arch {
+    --arch: 110px;
+    opacity: 0.3;
+  }
+}
