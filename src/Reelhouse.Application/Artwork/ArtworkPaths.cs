@@ -9,6 +9,7 @@ public static partial class ArtworkPaths
 {
     public const string PosterSize = "w500";
     public const string BackdropSize = "w780";
+    public const string StillSize = "w300";
 
     /// <summary>A TMDB picture path such as "/abc123.jpg". Anything else is refused before any request is made.</summary>
     [GeneratedRegex("^/[A-Za-z0-9]{1,64}\\.(jpg|png)$", RegexOptions.CultureInvariant)]

@@ -4,6 +4,8 @@
 @using Reelhouse.Domain.Libraries
 @inject LibraryService LibraryService
 @inject ShowService ShowService
+@inject EpisodeInfoService Episodes
+@inject AutoMatchQueue AutoMatch
 
 <PageTitle>Shows - Reelhouse</PageTitle>
 
@@ -246,6 +248,9 @@
         _error = null;
         var result = await ShowService.ConfirmAsync(_library!, show.ShowKey, candidate, CancellationToken.None);
         _message = $"Matched to {candidate.Title}." + (result.ArtworkWarning is null ? string.Empty : " " + result.ArtworkWarning);
+
+        // Episode titles, summaries and stills are fetched in the background.
+        AutoMatch.Enqueue(_library!.Id);
         ClosePanel();
         await ReloadAsync();
     }
@@ -257,9 +262,17 @@
         try
         {
             var result = await ShowService.RefreshAsync(_library!, show.ShowKey, CancellationToken.None);
-            _message = result.Changed
-                ? "Details refreshed." + (result.ArtworkWarning is null ? string.Empty : " " + result.ArtworkWarning)
-                : "This show has no match to refresh.";
+            if (result.Changed)
+            {
+                var episodes = await Episodes.SyncShowAsync(_library!, show.ShowKey, refresh: true, CancellationToken.None);
+                AutoMatch.Enqueue(_library!.Id);
+                _message = "Details refreshed" + (episodes.Episodes > 0 ? $", with {episodes.Episodes} episodes." : ".")
+                    + (result.ArtworkWarning is null ? string.Empty : " " + result.ArtworkWarning);
+            }
+            else
+            {
+                _message = "This show has no match to refresh.";
+            }
         }
         catch (MetadataProviderException ex)
         {
@@ -272,6 +285,11 @@
     private async Task UnmatchAsync(ShowGroup show)
     {
         _error = null;
+        if (show.Match is not null)
+        {
+            await Episodes.RemoveForShowAsync(show.Match.Id, CancellationToken.None);
+        }
+
         await ShowService.UnmatchAsync(_library!, show.ShowKey, CancellationToken.None);
         _message = "Match removed. The show needs a match again.";
         ClosePanel();

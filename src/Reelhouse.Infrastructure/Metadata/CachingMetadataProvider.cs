@@ -28,6 +28,29 @@ public sealed class CachingMetadataProvider(IMetadataProvider inner, ProviderRes
         return results;
     }
 
+    public static readonly TimeSpan SeasonLifetime = TimeSpan.FromDays(7);
+
+    public async Task<IReadOnlyList<EpisodeCandidate>?> GetSeasonAsync(
+        string showProviderId,
+        int season,
+        bool bypassCache,
+        CancellationToken cancellationToken)
+    {
+        var key = $"season|{showProviderId}|{season}";
+        if (!bypassCache && cache.TryGet<List<EpisodeCandidate>>(key, out var cached))
+        {
+            return cached;
+        }
+
+        var episodes = await inner.GetSeasonAsync(showProviderId, season, bypassCache, cancellationToken);
+        if (episodes is not null)
+        {
+            cache.Set(key, episodes.ToList(), SeasonLifetime);
+        }
+
+        return episodes;
+    }
+
     public async Task<MetadataCandidate?> GetDetailsAsync(
         MetadataKind kind,
         string providerId,

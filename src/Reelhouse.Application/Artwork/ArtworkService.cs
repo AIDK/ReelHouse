@@ -15,6 +15,7 @@ public sealed class ArtworkService(
 {
     public const int PosterWidth = 300;
     public const int BackdropWidth = 780;
+    public const int StillWidth = 400;
 
     /// <summary>
     /// Fetches the poster and backdrop of a confirmed match. Returns a message for the user when something was
@@ -27,6 +28,34 @@ public sealed class ArtworkService(
         await FetchKindAsync(metadataMatchId, ArtworkKind.Backdrop, backdropPath, ArtworkPaths.BackdropSize, BackdropWidth, problems, cancellationToken);
         return problems.Count == 0 ? null : string.Join(" ", problems);
     }
+
+    /// <summary>
+    /// Downloads an episode still and stores it as a thumbnail. Returns the generated file name, or null when the
+    /// provider has no such picture or the path is not valid. Throws ArtworkException for other failures.
+    /// </summary>
+    public async Task<string?> StoreStillAsync(string? providerPath, CancellationToken cancellationToken)
+    {
+        if (!ArtworkPaths.IsValidProviderPath(providerPath))
+        {
+            return null;
+        }
+
+        var image = await images.DownloadAsync(providerPath!, ArtworkPaths.StillSize, cancellationToken);
+        if (image is null)
+        {
+            return null;
+        }
+
+        var fileName = Guid.NewGuid().ToString("N") + ".jpg";
+        await folder.WriteAsync(fileName, thumbnails.MakeJpeg(image.Bytes, StillWidth), cancellationToken);
+        return fileName;
+    }
+
+    public Task<byte[]?> ReadStillAsync(string fileName, CancellationToken cancellationToken) =>
+        ArtworkRecord.IsValidFileName(fileName) ? folder.ReadAsync(fileName, cancellationToken) : Task.FromResult<byte[]?>(null);
+
+    public Task DeleteStillAsync(string fileName, CancellationToken cancellationToken) =>
+        ArtworkRecord.IsValidFileName(fileName) ? folder.DeleteAsync(fileName, cancellationToken) : Task.CompletedTask;
 
     /// <summary>The stored thumbnail of a match, or null when there is none.</summary>
     public async Task<byte[]?> GetMatchArtAsync(Guid metadataMatchId, ArtworkKind kind, CancellationToken cancellationToken)

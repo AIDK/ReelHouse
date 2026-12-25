@@ -18,7 +18,8 @@ public sealed record ShowGroup(
     bool HasBackdrop = false);
 
 /// <summary>One episode file of a show, with the numbers and title read from its name or the user's correction. No file path.</summary>
-public sealed record EpisodeEntry(int? Season, int? Episode, int? EpisodeEnd, string? Title, Guid FileId = default);
+/// <remarks>Overview, InfoId and HasStill come from the provider's episode details when the show is matched and they were fetched.</remarks>
+public sealed record EpisodeEntry(int? Season, int? Episode, int? EpisodeEnd, string? Title, Guid FileId = default, string? Overview = null, Guid? InfoId = null, bool HasStill = false);
 
 /// <summary>
 /// Per-show matching for TV libraries. Episode files are grouped by the normalised show title read from the

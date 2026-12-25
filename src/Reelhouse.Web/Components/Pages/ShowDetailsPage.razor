@@ -53,7 +53,17 @@
                     {
                         <li>
                             <span class="episode-number">@EpisodeNumber(episode)</span>
-                            <span class="episode-title">@(string.IsNullOrWhiteSpace(episode.Title) ? "Episode" + (episode.Episode is int n ? " " + n : string.Empty) : episode.Title)</span>
+                            @if (episode.HasStill && episode.InfoId is { } infoId)
+                            {
+                                <img class="episode-still" src="/artwork/episode/@(infoId)/still" alt="" width="160" height="90" loading="lazy" />
+                            }
+                            <span class="episode-title">
+                                @(string.IsNullOrWhiteSpace(episode.Title) ? "Episode" + (episode.Episode is int n ? " " + n : string.Empty) : episode.Title)
+                                @if (!string.IsNullOrWhiteSpace(episode.Overview))
+                                {
+                                    <span class="episode-overview">@episode.Overview</span>
+                                }
+                            </span>
                             @if (episode.FileId != Guid.Empty && _userId is not null)
                             {
                                 var mark = _marks.GetValueOrDefault(episode.FileId);

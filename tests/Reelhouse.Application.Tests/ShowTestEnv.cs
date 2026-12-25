@@ -31,6 +31,16 @@ internal sealed class StubProvider : IMetadataProvider
 
     public MetadataKind? LastSearchKind { get; private set; }
 
+    public Dictionary<int, IReadOnlyList<EpisodeCandidate>> Seasons { get; } = [];
+
+    public List<(int Season, bool Bypass)> SeasonCalls { get; } = [];
+
+    public Task<IReadOnlyList<EpisodeCandidate>?> GetSeasonAsync(string showProviderId, int season, bool bypassCache, CancellationToken cancellationToken)
+    {
+        SeasonCalls.Add((season, bypassCache));
+        return Task.FromResult(Seasons.TryGetValue(season, out var list) ? list : null);
+    }
+
     public Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataKind kind, string title, int? year, CancellationToken cancellationToken)
     {
         LastSearchKind = kind;
@@ -72,6 +82,14 @@ internal sealed class ShowEnv
 
     public ShowCatalogService Catalog { get; }
 
+    public List<EpisodeInfo> EpisodeRows { get; } = [];
+
+    public EpisodeInfoService Episodes { get; }
+
+    public FakeImages Images { get; } = new();
+
+    public FakeFolder StillFolder { get; } = new();
+
     public List<MediaLibrary> LibraryRows { get; } = [];
 
     public static readonly string Root = Path.Combine(Path.GetTempPath(), "reelhouse-tests", "shows");
@@ -83,13 +101,15 @@ internal sealed class ShowEnv
     public ShowEnv()
     {
         var clock = new FakeClock(Now);
-        var artwork = new ArtworkService(new FakeImages(), new FakeThumbs(), new FakeFolder(), _art, clock);
+        var artwork = new ArtworkService(Images, new FakeThumbs(), StillFolder, _art, clock);
         var items = new FakeItems(_files);
         var corrections = new FakeCorrections(CorrectionRows);
         var matching = new MatchService(Provider, new FakeMatchStore(MatchRows), corrections, items, artwork, clock);
         Matching = matching;
         Service = new ShowService(Provider, matching, new FakeShows(ShowRows), corrections, items, artwork, clock);
-        Catalog = new ShowCatalogService(new FakeLibraries(LibraryRows), Service);
+        var episodeStore = new FakeEpisodeStore(EpisodeRows);
+        Catalog = new ShowCatalogService(new FakeLibraries(LibraryRows), Service, episodeStore);
+        Episodes = new EpisodeInfoService(Provider, episodeStore, artwork, Service, clock);
     }
 
     public MediaLibrary AddLibrary(string name = "Shows", LibraryKind kind = LibraryKind.TvShows)
@@ -105,6 +125,34 @@ internal sealed class ShowEnv
         var file = MediaFile.Discover(Guid.NewGuid(), library.Id, path, 100, Now, Now);
         _files.Add(file);
         return file;
+    }
+}
+
+internal sealed class FakeEpisodeStore(List<EpisodeInfo> rows) : IEpisodeInfoStore
+{
+    public Task<IReadOnlyList<EpisodeInfo>> ListAsync(Guid showMatchId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<EpisodeInfo>>(rows.Where(r => r.ShowMatchId == showMatchId).ToList());
+
+    public Task<EpisodeInfo?> FindAsync(Guid showMatchId, int season, int episode, CancellationToken cancellationToken) =>
+        Task.FromResult(rows.FirstOrDefault(r => r.ShowMatchId == showMatchId && r.Season == season && r.Episode == episode));
+
+    public Task<EpisodeInfo?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(rows.FirstOrDefault(r => r.Id == id));
+
+    public Task SaveAsync(EpisodeInfo info, CancellationToken cancellationToken)
+    {
+        if (!rows.Contains(info))
+        {
+            rows.Add(info);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveAsync(IReadOnlyCollection<EpisodeInfo> infos, CancellationToken cancellationToken)
+    {
+        rows.RemoveAll(infos.Contains);
+        return Task.CompletedTask;
     }
 }
 

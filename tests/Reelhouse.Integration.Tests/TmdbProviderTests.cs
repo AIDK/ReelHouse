@@ -97,4 +97,43 @@ public sealed class TmdbProviderTests
         await Assert.ThrowsAsync<MetadataProviderException>(() =>
             provider.SearchAsync(MetadataKind.Movie, "x", null, CancellationToken.None));
     }
+
+    [Fact]
+    public async Task SeasonEpisodesAreRead_AndBadFieldsAreDropped()
+    {
+        HttpRequestMessage? seen = null;
+        const string body = "{\"episodes\":[" +
+            "{\"episode_number\":1,\"name\":\"Arrival\",\"overview\":\"A boat.\",\"air_date\":\"2018-01-05\",\"still_path\":\"/a.jpg\"}," +
+            "{\"episode_number\":2,\"name\":\"Tide\",\"air_date\":\"not a date\"}," +
+            "{\"episode_number\":3,\"name\":\"\"}," +
+            "{\"name\":\"No number\"}]}";
+        using var client = ClientFor(new CannedHandler(HttpStatusCode.OK, body, r => seen = r));
+        var provider = new TmdbMetadataProvider(client, new FixedKey(Token));
+
+        var episodes = await provider.GetSeasonAsync("1399", 2, bypassCache: false, CancellationToken.None);
+
+        Assert.Equal("/3/tv/1399/season/2", seen!.RequestUri!.AbsolutePath);
+        Assert.NotNull(episodes);
+        Assert.Equal(2, episodes.Count);
+        Assert.Equal(new EpisodeCandidate(1, "Arrival", "A boat.", "2018-01-05", "/a.jpg"), episodes[0]);
+        Assert.Null(episodes[1].AirDate);
+    }
+
+    [Fact]
+    public async Task SeasonNotFound_ReturnsNull()
+    {
+        using var client = ClientFor(new CannedHandler(HttpStatusCode.NotFound, "{}"));
+        var provider = new TmdbMetadataProvider(client, new FixedKey(Token));
+
+        Assert.Null(await provider.GetSeasonAsync("1399", 9, bypassCache: false, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SeasonWithANonNumericShowId_IsRejected()
+    {
+        using var client = ClientFor(new CannedHandler(HttpStatusCode.OK, "{}"));
+        var provider = new TmdbMetadataProvider(client, new FixedKey(Token));
+
+        await Assert.ThrowsAsync<MetadataProviderException>(() => provider.GetSeasonAsync("../1", 1, false, CancellationToken.None));
+    }
 }

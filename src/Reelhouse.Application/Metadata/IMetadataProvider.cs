@@ -26,6 +26,13 @@ public interface IMetadataProvider
     /// bypassCache asks a caching provider to call the service anyway.
     /// </summary>
     Task<MetadataCandidate?> GetDetailsAsync(MetadataKind kind, string providerId, bool bypassCache, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The episodes of one season of a show, or null when the provider has no such season or cannot give episode
+    /// details. Providers that do not support it keep this default.
+    /// </summary>
+    Task<IReadOnlyList<EpisodeCandidate>?> GetSeasonAsync(string showProviderId, int season, bool bypassCache, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<EpisodeCandidate>?>(null);
 }
 
 /// <summary>Reads the user's provider key. Implemented in Infrastructure; the key never leaves the server.</summary>
