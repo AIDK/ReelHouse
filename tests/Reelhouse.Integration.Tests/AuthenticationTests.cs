@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Reelhouse.Application.Security;
 using Xunit;
@@ -22,6 +23,27 @@ public sealed class AuthenticationTests : IDisposable
         {
             // Best effort: SQLite may still hold the file briefly on Windows.
         }
+    }
+
+    [Fact]
+    public async Task Login_FormLoadedBeforeSigningIn_StillWorksAfterTheBrowserBecameSignedIn()
+    {
+        await using var factory = new ReelhouseWebFactory(_dataFolder);
+        await AuthTestHelpers.CreateAdminAsync(factory);
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        // The phone loads the form while signed out, then its sign-in state changes before the form is sent.
+        var staleForm = AuthTestHelpers.ReadHiddenFields(await client.GetStringAsync("/login"));
+        var freshForm = AuthTestHelpers.ReadHiddenFields(await client.GetStringAsync("/login"));
+        freshForm["Input.UserName"] = AuthTestHelpers.AdminUser;
+        freshForm["Input.Password"] = AuthTestHelpers.AdminPassword;
+        Assert.Equal(HttpStatusCode.Redirect, (await client.PostAsync("/login", new FormUrlEncodedContent(freshForm))).StatusCode);
+
+        staleForm["Input.UserName"] = AuthTestHelpers.AdminUser;
+        staleForm["Input.Password"] = AuthTestHelpers.AdminPassword;
+        var response = await client.PostAsync("/login", new FormUrlEncodedContent(staleForm));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     }
 
     [Fact]
