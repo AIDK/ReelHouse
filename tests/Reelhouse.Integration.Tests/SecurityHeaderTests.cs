@@ -49,6 +49,21 @@ public sealed class SecurityHeaderTests : IDisposable
     }
 
     [Fact]
+    public async Task TheContentSecurityPolicy_NamesThisServerForWebSockets_ForSafariAndIphones()
+    {
+        await using var factory = new ReelhouseWebFactory(_dataFolder);
+        using var client = factory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/login");
+        request.Headers.Host = "localhost:7420";
+
+        var response = await client.SendAsync(request);
+
+        var csp = Assert.Single(response.Headers.GetValues("Content-Security-Policy"), v => v.Contains("default-src", StringComparison.Ordinal));
+        Assert.Contains("connect-src 'self' ws://localhost:7420 wss://localhost:7420;", csp);
+        Assert.DoesNotContain("ws: ", csp);
+    }
+
+    [Fact]
     public async Task TheContentSecurityPolicy_CanBeSwitchedOff()
     {
         await using var factory = new ReelhouseWebFactory(_dataFolder, new Dictionary<string, string?> { ["Reelhouse:SendContentSecurityPolicy"] = "false" });
