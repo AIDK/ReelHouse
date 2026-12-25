@@ -66,7 +66,9 @@ builder.Services.AddSingleton<ILoggerProvider>(provider => new RollingFileLogger
 
 builder.Services.AddReelhouseInfrastructure();
 builder.Services.AddReelhouseSecurity();
-builder.Services.AddAntiforgery();
+// Lax instead of the default Strict: the form check still needs its token, and iPhone browsers have been seen to
+// post the sign-in form without a Strict anti-forgery cookie, which the server answers with a bare 400.
+builder.Services.AddAntiforgery(options => options.Cookie.SameSite = SameSiteMode.Lax);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
@@ -113,10 +115,12 @@ app.Use(async (context, next) =>
         var origin = HttpMethods.IsPost(context.Request.Method)
             ? context.Request.Headers.Origin.ToString() is { Length: > 0 } sent ? sent[..Math.Min(sent.Length, 100)] : "none"
             : "-";
+        // Names of the cookies that came with a form post (never their values).
+        var cookies = HttpMethods.IsPost(context.Request.Method) ? string.Join(',', context.Request.Cookies.Keys) : "-";
         requestLog.LogInformation(
-            "{Method} {Path} {Status} {Elapsed}ms from {Client} {Device} origin {Origin}",
+            "{Method} {Path} {Status} {Elapsed}ms from {Client} {Device} origin {Origin} cookies {Cookies}",
             context.Request.Method, path, context.Response.StatusCode, clock.ElapsedMilliseconds,
-            context.Connection.RemoteIpAddress, device, origin);
+            context.Connection.RemoteIpAddress, device, origin, cookies.Length == 0 ? "none" : cookies);
     }
 });
 
