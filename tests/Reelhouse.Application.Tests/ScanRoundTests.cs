@@ -60,10 +60,11 @@ public sealed class ScanRoundTests
     public async Task GivesUpOnALibraryThatStaysBusy_AndSkipsOneThatIsGone()
     {
         var waits = 0;
+        var gone = Guid.NewGuid();
 
         var started = await ScanRound.RunAsync(
-            new[] { Guid.NewGuid(), Guid.NewGuid() },
-            (_, _) => Task.FromResult(waits == 0 ? new ScanStartResult(ScanStartKind.LibraryNotFound, null) : Busy()),
+            new[] { gone, Guid.NewGuid() },
+            (id, _) => Task.FromResult(id == gone ? new ScanStartResult(ScanStartKind.LibraryNotFound, null) : Busy()),
             _ => Task.FromResult(false),
             (_, _) =>
             {
