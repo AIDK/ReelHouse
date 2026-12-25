@@ -27,6 +27,8 @@ public sealed record ParsedMedia(
 /// </summary>
 public static class FilenameParser
 {
+    private static readonly char[] PathSeparators = ['\\', '/'];
+
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
     private static readonly Regex EpisodeMarker = new(
@@ -72,7 +74,7 @@ public static class FilenameParser
     {
         ArgumentNullException.ThrowIfNull(relativePath);
 
-        var segments = relativePath.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+        var segments = relativePath.Split(PathSeparators, StringSplitOptions.RemoveEmptyEntries);
         if (segments.Length == 0)
         {
             return NeedsMatch("The path is empty.");

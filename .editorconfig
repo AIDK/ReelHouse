@@ -6,3 +6,23 @@ charset = utf-8
 # Test method names use underscores on purpose (Method_Condition_Result), which reads better in test reports.
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+
+# Analyzer rules that were reviewed and deliberately switched off for the app code. Each has a reason.
+[src/**.cs]
+# DPAPI (the TMDB key) and System.Drawing (thumbnails) are Windows-only on purpose: ReelHouse is a Windows 11 app.
+dotnet_diagnostic.CA1416.severity = none
+# Names such as ScanQueue really are queues; renaming them to avoid the word gains nothing.
+dotnet_diagnostic.CA1711.severity = none
+# ILiveJob.Stop is a clear name inside this app; the rule is about cross-language library naming.
+dotnet_diagnostic.CA1716.severity = none
+# Log calls are infrequent (scan rounds, startup, errors), so source-generated LoggerMessage delegates add code without a measurable gain.
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1873.severity = none
+# Private helpers return interface types on purpose so callers do not depend on the concrete class.
+dotnet_diagnostic.CA1859.severity = none
+# Kept as instance members so they can be replaced by a fake in tests.
+dotnet_diagnostic.CA1822.severity = none
+
+# EF Core generates migrations; they are not edited by hand.
+[src/Reelhouse.Infrastructure/Migrations/**.cs]
+dotnet_diagnostic.CA1861.severity = none

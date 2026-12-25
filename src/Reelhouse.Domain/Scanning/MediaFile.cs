@@ -74,10 +74,7 @@ public sealed class MediaFile
             throw new ArgumentException("A media file path must be a full path.", nameof(path));
         }
 
-        if (sizeBytes < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(sizeBytes));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(sizeBytes);
 
         return new MediaFile(id, libraryId, path, sizeBytes, lastWriteUtc, nowUtc);
     }

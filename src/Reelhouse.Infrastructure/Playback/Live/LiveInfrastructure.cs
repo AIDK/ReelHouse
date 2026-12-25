@@ -157,10 +157,7 @@ public sealed class LiveStorage(IOptions<ReelhouseOptions> options) : ILiveStora
 
     public string SegmentPath(Guid sessionId, int index)
     {
-        if (index < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(index));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
 
         return Path.Combine(FolderFor(sessionId), LivePlan.SegmentName(index));
     }

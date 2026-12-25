@@ -54,13 +54,14 @@ else
     public HttpContext? HttpContext { get; set; }
 
     [SupplyParameterFromForm]
-    public SetupInput Input { get; set; } = new();
+    public SetupInput Input { get; set; } = default!;
 
     private bool _closed;
     private List<string> _errors = new();
 
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new();
         if (!await AdministratorSetup.IsSetupRequiredAsync(CancellationToken.None))
         {
             _closed = true;

@@ -32,9 +32,9 @@ public sealed class ReelhouseDbContext(DbContextOptions<ReelhouseDbContext> opti
 
     public DbSet<EpisodeInfo> EpisodeInfos => Set<EpisodeInfo>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ReelhouseDbContext).Assembly);
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(ReelhouseDbContext).Assembly);
     }
 }

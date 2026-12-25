@@ -40,7 +40,7 @@
 
 @code {
     [SupplyParameterFromForm]
-    public LoginInput Input { get; set; } = new();
+    public LoginInput Input { get; set; } = default!;
 
     private static readonly TimeSpan RememberMeLifetime = TimeSpan.FromDays(30);
 
@@ -48,6 +48,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new();
         if (await Setup.IsSetupRequiredAsync(CancellationToken.None))
         {
             Navigation.NavigateTo("/setup");
