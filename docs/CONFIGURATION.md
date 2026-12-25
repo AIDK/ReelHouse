@@ -24,9 +24,7 @@ Reelhouse reads settings from `appsettings.json`, environment variables (prefix 
 Use the default (loopback, port 7420):
     (no changes needed)
 
-Allow other devices on the home network:
-    Reelhouse__BindAddress=192.168.1.50
-    AllowedHosts=localhost;127.0.0.1;[::1];192.168.1.50
+Allow other devices on the home network: use **Settings > Home network access** (see `docs/HOME_SETUP.md`). It listens on all adapters and answers only private addresses and names. Setting `Reelhouse__BindAddress` to a non-loopback address does the same from configuration.
 
 Choose another port:
     Reelhouse__Port=7430
