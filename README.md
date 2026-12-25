@@ -36,7 +36,7 @@ Then open http://127.0.0.1:7420 in a browser on the same PC.
 If you forget the administrator password, run `dotnet run --project src\Reelhouse.Web -- reset-admin` on the PC.
 
 ## Local network access
-Reelhouse is LAN-first, but the default is loopback only. To open it to other devices on your home network, set `Reelhouse:BindAddress` to your PC's LAN IP address, and add that address or machine name to `AllowedHosts`. Logins over plain HTTP are visible to other devices on the same network. See `docs/decisions/0003-local-accounts-lan-http.md`. Do not forward ports or expose Reelhouse to the internet.
+Reelhouse answers on this PC only by default. To use it from a tablet or phone at home, turn on **Settings > Home network access** and follow "Open Reelhouse to your tablet or phone" in `docs/HOME_SETUP.md` (a one-time Windows Firewall rule for Private networks, then a restart). Only devices on your home network are answered. Logins over plain HTTP are visible to other devices on the same network. See `docs/decisions/0003-local-accounts-lan-http.md`. Do not forward ports or expose Reelhouse to the internet.
 
 ## Home setup
 Start at sign-in, nightly backups, restore and logs: see `docs/HOME_SETUP.md`. Security notes: `docs/SECURITY_REVIEW.md`.

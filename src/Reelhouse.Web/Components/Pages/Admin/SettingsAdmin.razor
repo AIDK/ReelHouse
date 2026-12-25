@@ -1,6 +1,9 @@
 @page "/admin/settings"
 @attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
+@using Microsoft.Extensions.Options
+@using Reelhouse.Application.Configuration
 @using Reelhouse.Application.Scanning
+@using Reelhouse.Infrastructure.Network
 @using Reelhouse.Infrastructure.Metadata
 @using Reelhouse.Application.Playback.Live
 @using Reelhouse.Infrastructure.Playback
@@ -10,6 +13,8 @@
 @inject FfmpegSettings Ffmpeg
 @inject FfmpegBuildInspector Inspector
 @inject TmdbKeyStore TmdbKeys
+@inject HomeNetworkState HomeNet
+@inject IOptions<ReelhouseOptions> ServerOptions
 
 <PageTitle>Settings - Reelhouse</PageTitle>
 
@@ -69,6 +74,50 @@
         <button type="button" class="danger" @onclick="ClearTmdbAsync">Remove TMDB token</button>
     }
 
+    <h2>Home network access</h2>
+    <p class="muted">Lets your tablet, phone or TV on the same home network open Reelhouse. It never opens Reelhouse to the internet: devices outside your home network are refused, and so are web addresses that are not private. Do not forward a port on your router. Passwords travel unencrypted on your Wi-Fi (plain HTTP), so use it only on a network you trust.</p>
+
+    @if (_networkMessage is not null)
+    {
+        <p role="status">@_networkMessage</p>
+    }
+
+    <p>Now: @(HomeNet.ListeningOnHomeNetwork ? "Reelhouse is listening on your home network." : "Reelhouse answers on this PC only.")</p>
+    <p>Setting: <strong>@(_homeNetworkOn ? "on" : "off")</strong>.
+        @if (_homeNetworkOn != HomeNet.ListeningOnHomeNetwork)
+        {
+            <span> Restart Reelhouse for this to take effect (close it and start it again, or sign out of Windows and in again if it starts at sign-in).</span>
+        }
+    </p>
+    <button type="button" class="primary" @onclick="ToggleHomeNetwork">@(_homeNetworkOn ? "Turn off home network access" : "Turn on home network access")</button>
+
+    @if (_homeNetworkOn)
+    {
+        <h3>On your tablet</h3>
+        @if (_addresses.Count == 0)
+        {
+            <p class="muted">No home network address was found on this PC. Check that the PC is connected to your router.</p>
+        }
+        else
+        {
+            <p>Open one of these on the tablet (same Wi-Fi):</p>
+            <ul>
+                @foreach (var ip in _addresses)
+                {
+                    <li><code>http://@ip:@HomeNet.Port</code></li>
+                }
+                <li><code>http://@Environment.MachineName.ToLowerInvariant():@HomeNet.Port</code> (works on some networks)</li>
+            </ul>
+        }
+
+        <h3>Windows Firewall</h3>
+        <p class="muted">Reelhouse cannot change the firewall itself. Once, open PowerShell as administrator in the Reelhouse folder and run the line below. It allows port @HomeNet.Port on Private networks only, so it stays closed on public Wi-Fi. If the tablet cannot connect, check that Windows calls your home Wi-Fi a Private network.</p>
+        <p><code>.\scripts\windows\Enable-ReelhouseLanAccess.ps1 -Port @HomeNet.Port</code></p>
+
+        <h3>A fixed address</h3>
+        <p class="muted">Routers can hand your PC a different address after a restart, which breaks the tablet bookmark. In your router's settings, find "DHCP reservation" (or "address reservation"), pick this PC, and keep its current address. The exact steps depend on the router.</p>
+    }
+
     <h2>Live video streaming</h2>
     <p class="muted">When a browser cannot play a video or its sound (for example 10-bit HEVC in Firefox-based browsers, or Dolby audio in Chrome), Reelhouse converts it while you watch, using FFmpeg, and sends it to the browser in short pieces. If only the sound needs converting, the picture is copied unchanged. Temporary pieces are deleted when you leave the page. The graphics card (NVIDIA NVENC) is used when it works; otherwise the CPU.</p>
 
@@ -92,6 +141,10 @@
     private VideoEncoderMode _encoder = VideoEncoderMode.Auto;
     private string? _videoMessage;
 
+    private bool _homeNetworkOn;
+    private string? _networkMessage;
+    private IReadOnlyList<string> _addresses = [];
+
     private string? _current;
     private FfmpegBuildInfo? _build;
     private string? _message;
@@ -113,6 +166,15 @@
 
         _tmdbKeySet = await TmdbKeys.HasKeyAsync(CancellationToken.None);
         _encoder = await LiveSettingsStore.GetEncoderAsync(CancellationToken.None);
+        _homeNetworkOn = NetworkSettings.ReadHomeNetworkAccess(ServerOptions.Value.ResolveDataFolder());
+        _addresses = HomeNetworkState.PrivateAddresses();
+    }
+
+    private void ToggleHomeNetwork()
+    {
+        _homeNetworkOn = !_homeNetworkOn;
+        NetworkSettings.WriteHomeNetworkAccess(ServerOptions.Value.ResolveDataFolder(), _homeNetworkOn);
+        _networkMessage = _homeNetworkOn ? "Saved: home network access is on." : "Saved: home network access is off.";
     }
 
     private async Task SaveEncoderAsync()

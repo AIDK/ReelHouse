@@ -12,7 +12,8 @@ Scope: the running server as of the hardening milestone. Reelhouse is a LAN-firs
 | Cross-site request protection | Forms use antiforgery tokens. Sign-out is a GET but the cookie is `SameSite=Strict`, so another site cannot trigger it. |
 | Browser hardening | **New:** a Content-Security-Policy (scripts, styles, images, media, fonts and connections only from Reelhouse itself; no framing; no plugins), `Permissions-Policy`, `Cross-Origin-Opener-Policy`. Existing `nosniff`, `X-Frame-Options: DENY`, `no-referrer` kept. `Reelhouse:SendContentSecurityPolicy=false` turns the policy off if a browser breaks. |
 | Request size | **New:** request bodies are limited to 1 MB (the forms are tiny). |
-| Host header | `AllowedHosts` limits which names the server answers to (set when opening it to the LAN). |
+| Host header | `AllowedHosts` limits which names the server answers to (this PC only by default). With home network access on, a check answers only `localhost`, private IP addresses, `.local` names and single-word machine names, which blocks DNS rebinding through public names. |
+| Client address | With home network access on, requests from any non-private address get 403, so a port forwarded by mistake does not expose Reelhouse. Windows Firewall is opened for the Private profile only (`Enable-ReelhouseLanAccess.ps1`). |
 | External processes | FFmpeg and FFprobe are started with argument lists, never a shell string; paths come from the database. |
 | Files on disk | Media files are only read. The only deletion is the administrator's Remove, which refuses paths outside the library folder and anything reached through a link, and deletes folders only when empty. |
 | Secrets | The TMDB key is protected with Windows DPAPI for the current account and never sent to the browser or logged. Logs hold no passwords. |
