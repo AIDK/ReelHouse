@@ -88,6 +88,10 @@
                                 else
                                 {
                                     <span class="badge matched">Matched</span>
+                                    @if (show.Match.Hidden)
+                                    {
+                                        <span class="badge">Hidden</span>
+                                    }
                                 }
                             </td>
                             <td class="actions">
@@ -96,6 +100,7 @@
                                 {
                                     <button type="button" @onclick="() => RefreshAsync(show)">Refresh</button>
                                     <button type="button" @onclick="() => UnmatchAsync(show)">Unmatch</button>
+                                    <button type="button" @onclick="() => SetHiddenAsync(show, !show.Match.Hidden)">@(show.Match.Hidden ? "Unhide" : "Hide")</button>
                                 }
                                 <button type="button" class="danger" @onclick="() => OpenRemove(show)">Remove</button>
                             </td>
@@ -328,6 +333,14 @@
             _error = ex.Message;
         }
 
+        await ReloadAsync();
+    }
+
+    private async Task SetHiddenAsync(ShowGroup show, bool hidden)
+    {
+        _error = null;
+        await ShowService.SetHiddenAsync(_library!, show.ShowKey, hidden, CancellationToken.None);
+        _message = hidden ? "Hidden from Shows and Home. It can still be opened from its link." : "Visible again.";
         await ReloadAsync();
     }
 

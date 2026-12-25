@@ -76,6 +76,24 @@ public sealed class CatalogQueryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task HiddenMovies_AreLeftOutOfLists_ButTheirPageStillOpens()
+    {
+        var shown = AddMatchedMovie("Shown Film", 2019, MediaKind.Movie, Now, poster: false, backdrop: false, genres: new[] { "Drama" });
+        var hidden = AddMatchedMovie("Hidden Film", 2020, MediaKind.Movie, Now, poster: false, backdrop: false, genres: new[] { "Comedy" }, hidden: true);
+        await _db.SaveChangesAsync();
+        var catalog = new CatalogService(new EfCatalogStore(_db));
+
+        var page = await catalog.ListMoviesAsync(1, CancellationToken.None);
+        var dashboard = await catalog.GetDashboardAsync(includeUnmatched: false, CancellationToken.None);
+
+        Assert.Equal(shown, Assert.Single(page.Items).MatchId);
+        Assert.Equal(shown, Assert.Single(dashboard.RecentlyAdded).MatchId);
+        Assert.Equal(new[] { "Drama" }, (await catalog.ListMovieGenresAsync(CancellationToken.None)).ToArray());
+        Assert.Equal(new[] { 2019 }, (await catalog.ListMovieYearsAsync(CancellationToken.None)).ToArray());
+        Assert.NotNull(await catalog.FindMovieAsync(hidden, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Dashboard_RecentlyAdded_NewestFirst_AndUnmatchedCount()
     {
         var older = AddMatchedMovie("Older Film", 2010, MediaKind.Movie, Now.AddDays(-5), poster: false, backdrop: false);
@@ -153,12 +171,13 @@ public sealed class CatalogQueryTests : IAsyncLifetime
     }
 
     /// <summary>Adds a file and its confirmed match. Returns the match id.</summary>
-    private Guid AddMatchedMovie(string title, int year, MediaKind kind, DateTime confirmed, bool poster, bool backdrop, bool present = true, string? overview = null, string[]? genres = null)
+    private Guid AddMatchedMovie(string title, int year, MediaKind kind, DateTime confirmed, bool poster, bool backdrop, bool present = true, string? overview = null, string[]? genres = null, bool hidden = false)
     {
         var file = AddFile($"{title} ({year}).mkv", present);
         var matchId = Guid.NewGuid();
         var created = MetadataMatch.Create(matchId, file.Id, "tmdb", "100", kind, title, year, confirmed, overview);
         created.SetGenres(genres);
+        created.SetHidden(hidden);
         _db.MetadataMatches.Add(created);
         if (poster)
         {

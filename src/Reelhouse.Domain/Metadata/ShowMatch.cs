@@ -72,6 +72,11 @@ public sealed class ShowMatch
         }
     }
 
+    /// <summary>True when an administrator hid this title from the Movies, Shows and Home lists. Its page still opens by link.</summary>
+    public bool Hidden { get; private set; }
+
+    public void SetHidden(bool hidden) => Hidden = hidden;
+
     public DateTime ConfirmedUtc { get; private set; }
 
     public DateTime RefreshedUtc { get; private set; }

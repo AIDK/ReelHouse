@@ -235,6 +235,22 @@ public sealed class ShowService(
         return filled;
     }
 
+    /// <summary>Hides a matched show from the browse lists, or shows it again. False when the show has no match.</summary>
+    public async Task<bool> SetHiddenAsync(MediaLibrary library, string showKey, bool hidden, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+
+        var match = await shows.FindAsync(library.Id, showKey, cancellationToken);
+        if (match is null)
+        {
+            return false;
+        }
+
+        match.SetHidden(hidden);
+        await shows.SaveAsync(match, cancellationToken);
+        return true;
+    }
+
     /// <summary>Removes the match and its stored thumbnails.</summary>
     public async Task<bool> UnmatchAsync(MediaLibrary library, string showKey, CancellationToken cancellationToken)
     {

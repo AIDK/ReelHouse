@@ -1142,3 +1142,52 @@ button.play-button {
   font-size: 0.85rem;
   text-decoration: none;
 }
+
+.maintenance-list {
+  padding-left: 1.2rem;
+}
+
+.maintenance-list ul {
+  margin: 0.2rem 0 0.8rem;
+  color: var(--rh-muted, inherit);
+}
+
+/* Phones and small tablets: nothing may make the page wider than the screen, and controls are easy to tap. */
+.content,
+.panel {
+  min-width: 0;
+}
+
+.table-wrap {
+  max-width: 100%;
+}
+
+.panel-inline {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .content {
+    padding: 1.25rem 1rem;
+  }
+
+  button,
+  .play-button,
+  select,
+  input[type="search"],
+  input[type="text"] {
+    min-height: 44px;
+  }
+
+  .browse-controls .field {
+    flex: 1 1 100%;
+  }
+
+  .browse-controls input[type="search"] {
+    width: 100%;
+  }
+
+  .pager a {
+    padding: 0.6rem 0.4rem;
+  }
+}

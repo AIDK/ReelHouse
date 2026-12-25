@@ -60,6 +60,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ScanJobReader>();
         services.AddSingleton<FfmpegBuildInspector>();
         services.AddHostedService<ScanBackgroundService>();
+        services.AddHostedService<ScheduledScanService>();
         services.AddScoped<IMetadataOverrideStore, EfMetadataOverrideStore>();
         services.AddSingleton<LocalMetadataReader>();
         services.AddScoped<TmdbKeyStore>();
@@ -74,6 +75,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<MatchService>();
         services.AddScoped<IShowMatchStore, EfShowMatchStore>();
         services.AddScoped<ShowService>();
+        services.AddScoped<LibraryMaintenanceService>();
         services.AddScoped<IEpisodeInfoStore, EfEpisodeInfoStore>();
         services.AddSingleton<Application.Removal.IMediaFileRemover, Libraries.DiskMediaFileRemover>();
         services.AddScoped<Application.Removal.IMediaRemovalStore, Libraries.EfMediaRemovalStore>();

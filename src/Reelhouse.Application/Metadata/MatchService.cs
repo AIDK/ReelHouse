@@ -173,6 +173,20 @@ public sealed class MatchService(
         return filled;
     }
 
+    /// <summary>Hides a matched movie from the browse lists, or shows it again. False when the file has no match.</summary>
+    public async Task<bool> SetHiddenAsync(Guid mediaFileId, bool hidden, CancellationToken cancellationToken)
+    {
+        var match = await matches.FindAsync(mediaFileId, cancellationToken);
+        if (match is null)
+        {
+            return false;
+        }
+
+        match.SetHidden(hidden);
+        await matches.SaveAsync(match, cancellationToken);
+        return true;
+    }
+
     /// <summary>Removes the match and its stored thumbnails.</summary>
     public async Task<bool> UnmatchAsync(Guid mediaFileId, CancellationToken cancellationToken)
     {

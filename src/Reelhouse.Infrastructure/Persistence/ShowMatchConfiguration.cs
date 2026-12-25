@@ -20,6 +20,7 @@ internal sealed class ShowMatchConfiguration : IEntityTypeConfiguration<ShowMatc
         builder.Property(m => m.ProviderId).HasMaxLength(ShowMatch.MaxProviderIdLength).IsRequired();
         builder.Property(m => m.Title).HasMaxLength(ShowMatch.MaxTitleLength).IsRequired();
         builder.Property(m => m.Overview).HasMaxLength(ShowMatch.MaxOverviewLength);
+        builder.Property(m => m.Hidden).IsRequired();
         builder.Property(m => m.Genres).HasMaxLength(GenreList.MaxStoredLength);
         builder.Property(m => m.ConfirmedUtc).IsRequired();
         builder.Property(m => m.RefreshedUtc).IsRequired();
