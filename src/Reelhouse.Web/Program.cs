@@ -110,18 +110,10 @@ app.Use(async (context, next) =>
         var device = agent.Contains("Mobile", StringComparison.OrdinalIgnoreCase) || agent.Contains("iPad", StringComparison.OrdinalIgnoreCase)
             ? agent[..Math.Min(agent.Length, 160)]
             : "-";
-        // Form posts also log which Origin the browser sent (just scheme and host, never a token), because the
-        // anti-forgery check compares it with the address that was used and a mismatch is a plain 400.
-        var origin = HttpMethods.IsPost(context.Request.Method)
-            ? context.Request.Headers.Origin.ToString() is { Length: > 0 } sent ? sent[..Math.Min(sent.Length, 100)] : "none"
-            : "-";
-        // Names of the cookies that came with a form post (never their values).
-        var cookies = HttpMethods.IsPost(context.Request.Method) ? string.Join(',', context.Request.Cookies.Keys) : "-";
         requestLog.LogInformation(
-            "{Method} {Path} {Status} {Elapsed}ms from {Client} {Device} origin {Origin} cookies {Cookies} signedIn {SignedIn}",
+            "{Method} {Path} {Status} {Elapsed}ms from {Client} {Device}",
             context.Request.Method, path, context.Response.StatusCode, clock.ElapsedMilliseconds,
-            context.Connection.RemoteIpAddress, device, origin, cookies.Length == 0 ? "none" : cookies,
-            context.Items.TryGetValue("Reelhouse.SignedInBeforeLogin", out var before) ? before : context.User.Identity?.IsAuthenticated == true);
+            context.Connection.RemoteIpAddress, device);
     }
 });
 
@@ -187,7 +179,6 @@ app.Use(async (context, next) =>
 {
     if (context.Request.Path.Equals("/login", StringComparison.OrdinalIgnoreCase))
     {
-        context.Items["Reelhouse.SignedInBeforeLogin"] = context.User.Identity?.IsAuthenticated == true;
         context.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity());
     }
 
