@@ -1,6 +1,7 @@
 using Reelhouse.Application.Artwork;
 using Reelhouse.Application.Catalog;
 using Reelhouse.Application.Metadata;
+using Reelhouse.Application.Removal;
 using Reelhouse.Application.Tests.Artwork;
 using Reelhouse.Domain.Libraries;
 using Reelhouse.Domain.Metadata;
@@ -90,6 +91,12 @@ internal sealed class ShowEnv
 
     public FakeFolder StillFolder { get; } = new();
 
+    public MediaRemovalService Removal { get; }
+
+    public FakeRemover Remover { get; } = new();
+
+    public List<Guid> RemovedRecordIds { get; } = [];
+
     public List<MediaLibrary> LibraryRows { get; } = [];
 
     public static readonly string Root = Path.Combine(Path.GetTempPath(), "reelhouse-tests", "shows");
@@ -110,6 +117,7 @@ internal sealed class ShowEnv
         var episodeStore = new FakeEpisodeStore(EpisodeRows);
         Catalog = new ShowCatalogService(new FakeLibraries(LibraryRows), Service, episodeStore);
         Episodes = new EpisodeInfoService(Provider, episodeStore, artwork, Service, clock);
+        Removal = new MediaRemovalService(items, Remover, new FakeRemovalStore(_files, RemovedRecordIds), new FakeMatchStore(MatchRows), artwork, Service, Episodes);
     }
 
     public MediaLibrary AddLibrary(string name = "Shows", LibraryKind kind = LibraryKind.TvShows)
@@ -152,6 +160,34 @@ internal sealed class FakeEpisodeStore(List<EpisodeInfo> rows) : IEpisodeInfoSto
     public Task RemoveAsync(IReadOnlyCollection<EpisodeInfo> infos, CancellationToken cancellationToken)
     {
         rows.RemoveAll(infos.Contains);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeRemover : IMediaFileRemover
+{
+    public List<string> Deleted { get; } = [];
+
+    public HashSet<string> Locked { get; } = [];
+
+    public FileRemoval Delete(string libraryRoot, string videoPath)
+    {
+        if (Locked.Contains(videoPath))
+        {
+            return FileRemoval.Failed("A file could not be deleted.");
+        }
+
+        Deleted.Add(videoPath);
+        return new FileRemoval(true, false, 1, null);
+    }
+}
+
+internal sealed class FakeRemovalStore(List<MediaFile> files, List<Guid> removed) : IMediaRemovalStore
+{
+    public Task RemoveRecordsAsync(IReadOnlyCollection<Guid> mediaFileIds, CancellationToken cancellationToken)
+    {
+        removed.AddRange(mediaFileIds);
+        files.RemoveAll(f => mediaFileIds.Contains(f.Id));
         return Task.CompletedTask;
     }
 }

@@ -5,6 +5,7 @@
 @inject LibraryService LibraryService
 @inject ShowService ShowService
 @inject EpisodeInfoService Episodes
+@inject Reelhouse.Application.Removal.MediaRemovalService Removal
 @inject AutoMatchQueue AutoMatch
 
 <PageTitle>Shows - Reelhouse</PageTitle>
@@ -22,7 +23,7 @@
     else
     {
         <h1 id="shows-title">@_library.Name</h1>
-        <p class="muted">Match each show once, and every episode of it is covered. Clear matches are accepted automatically; for the rest, nothing is matched until you choose a result. Your files are never changed. To fix a show's name or an episode's numbers, use a correction on the <a href="/admin/libraries/@_library.Id/items">Items</a> page.</p>
+        <p class="muted">Match each show once, and every episode of it is covered. Clear matches are accepted automatically; for the rest, nothing is matched until you choose a result. Files are only changed when you use Remove, which deletes the show's episode files from disk after you confirm. To fix a show's name or an episode's numbers, use a correction on the <a href="/admin/libraries/@_library.Id/items">Items</a> page.</p>
         <p><a href="/admin/libraries">Back to libraries</a></p>
         <AutoMatchPanel LibraryId="LibraryId" OnFinished="ReloadAsync" />
 
@@ -96,8 +97,19 @@
                                     <button type="button" @onclick="() => RefreshAsync(show)">Refresh</button>
                                     <button type="button" @onclick="() => UnmatchAsync(show)">Unmatch</button>
                                 }
+                                <button type="button" class="danger" @onclick="() => OpenRemove(show)">Remove</button>
                             </td>
                         </tr>
+
+                        @if (_removeKey == show.ShowKey)
+                        {
+                            <tr>
+                                <td colspan="6">
+                                    <RemoveConfirm Summary="@Describe(show)" FileCount="@show.EpisodeCount" Busy="_removing"
+                                                   OnConfirm="() => RemoveAsync(show)" OnCancel="() => _removeKey = null" />
+                                </td>
+                            </tr>
+                        }
 
                         @if (_activeKey == show.ShowKey)
                         {
@@ -183,6 +195,43 @@
     private string? _error;
 
     private string? _activeKey;
+    private string? _removeKey;
+    private bool _removing;
+
+    private static string Describe(ShowGroup show) =>
+        $"\"{show.Match?.Title ?? show.Title}\" with {show.EpisodeCount} episode file{(show.EpisodeCount == 1 ? "" : "s")}";
+
+    private void OpenRemove(ShowGroup show)
+    {
+        _message = null;
+        _error = null;
+        ClosePanel();
+        _removeKey = show.ShowKey;
+    }
+
+    private async Task RemoveAsync(ShowGroup show)
+    {
+        _removing = true;
+        try
+        {
+            var result = await Removal.RemoveShowAsync(_library!, show.ShowKey, CancellationToken.None);
+            if (result.Complete)
+            {
+                _message = $"Removed {result.Removed} episode file{(result.Removed == 1 ? "" : "s")} from disk and from the library.";
+            }
+            else
+            {
+                _error = $"{result.Removed} removed, {result.Failed} could not be deleted. " + (result.Problem ?? string.Empty);
+            }
+        }
+        finally
+        {
+            _removing = false;
+        }
+
+        _removeKey = null;
+        await ReloadAsync();
+    }
     private string _searchTitle = string.Empty;
     private string _searchYear = string.Empty;
     private IReadOnlyList<RankedCandidate>? _candidates;
