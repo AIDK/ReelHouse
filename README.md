@@ -32,7 +32,9 @@ You need Windows 11 and about 15 minutes. Reelhouse runs only on your home netwo
 - **Start at sign-in:** `.\scripts\windows\Install-ReelhouseStartup.ps1 -PublishFolder C:\Reelhouse\app`
 - **Tablet or phone on the same Wi-Fi:** turn on **Settings > Home network access**, run the firewall script once as administrator, restart Reelhouse, and open the address Settings shows. Details are in `docs/HOME_SETUP.md`.
 - **Backups:** `docs/HOME_SETUP.md` also covers nightly backups, restoring, and logs.
-- **Update later:** pull the latest code and run `.\scripts\windows\Publish-Reelhouse.ps1 -Restart`. Your data is kept.
+- **Stop and start:** `.\scripts\windows\Stop-Reelhouse.ps1` turns it off and `.\scripts\windows\Start-Reelhouse.ps1` starts it again in the background (or double-click `Stop-Reelhouse.cmd` and `Start-Reelhouse.cmd` in the same folder). Use `Start-Reelhouse.ps1 -Visible` to see its messages in the window.
+- **Double-clicking `Reelhouse.Web.exe`** in `C:\Reelhouse\app` also works. It opens a console window that must stay open, and closing it stops Reelhouse. Run only one copy at a time: if the sign-in task is already running it, stop that first with `Stop-Reelhouse.ps1`.
+- **Update later:** pull the latest code and run `.\scripts\windows\Publish-Reelhouse.ps1 -Restart` (it stops, publishes and starts again). Your data is kept.
 - **Forgot the administrator password:** in `C:\Reelhouse\app` run `dotnet .\Reelhouse.Web.dll reset-admin` on the PC.
 
 ### Something not working?

@@ -10,6 +10,11 @@ From the repository root, in PowerShell:
 
 This builds Reelhouse in Release mode into `C:\Reelhouse\app` (use `-PublishFolder D:\Apps\Reelhouse` for another folder). Run it again any time to update. If Reelhouse is running from that folder, add `-Restart` to stop it, publish and start it again (through the sign-in task if you made one), or `-StopRunning` to only stop it. The script refuses folders inside the repository, a drive root, the data folder, or a folder that holds other files. Your data lives in `%LOCALAPPDATA%\Reelhouse`, not in that folder, so updating never touches it. The plain equivalent is `dotnet publish src\Reelhouse.Web -c Release -o C:\Reelhouse\app`.
 
+## 1b. Stop and start Reelhouse by hand
+- `.\scripts\windows\Stop-Reelhouse.ps1` stops Reelhouse (the sign-in task and any copy running from the publish folder, however it was started). `.\scripts\windows\Start-Reelhouse.ps1` starts it again, through the sign-in task if you made one, otherwise hidden with `dotnet`, and waits until `/health` answers. Both take `-PublishFolder` and `-WhatIf`. `Start-Reelhouse.ps1 -Visible` runs it in the window. The `.cmd` files next to them do the same when double-clicked.
+- Stopping does not remove the sign-in task: Reelhouse starts again at the next sign-in. To stop that, run `Uninstall-ReelhouseStartup.ps1`.
+- Double-clicking `Reelhouse.Web.exe` in the publish folder works too, but it keeps a console window open (closing it stops Reelhouse). Do not run it while the sign-in task is running; stop that first.
+
 ## 2. Start Reelhouse when you sign in
 In PowerShell, from the repository root (no administrator rights needed):
 
