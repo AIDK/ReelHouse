@@ -2,7 +2,9 @@
 @using Reelhouse.Application.Catalog
 @using Microsoft.AspNetCore.Components.Authorization
 @using Reelhouse.Application.Security
+@using Reelhouse.Application.Playback.Progress
 @inject ShowCatalogService Catalog
+@inject WatchProgressService Progress
 
 <PageTitle>Show - Reelhouse</PageTitle>
 
@@ -52,6 +54,19 @@
                         <li>
                             <span class="episode-number">@EpisodeNumber(episode)</span>
                             <span class="episode-title">@(string.IsNullOrWhiteSpace(episode.Title) ? "Episode" + (episode.Episode is int n ? " " + n : string.Empty) : episode.Title)</span>
+                            @if (episode.FileId != Guid.Empty && _userId is not null)
+                            {
+                                var mark = _marks.GetValueOrDefault(episode.FileId);
+                                @if (mark is { Watched: true })
+                                {
+                                    <span class="watched-state">&#10003; Watched</span>
+                                }
+                                else if (mark is { Fraction: > 0 })
+                                {
+                                    <span class="muted">@((int)Math.Round(mark.Fraction * 100))%</span>
+                                }
+                                <button type="button" class="link" @onclick="() => ToggleWatched(episode.FileId)">@(mark is { Watched: true } ? "Mark unwatched" : "Mark watched")</button>
+                            }
                             @if (episode.FileId != Guid.Empty)
                             {
                                 <a class="episode-play" href="/watch/@episode.FileId" aria-label="Play @(string.IsNullOrWhiteSpace(episode.Title) ? "episode" : episode.Title)">Play</a>
@@ -70,11 +85,36 @@
 
     private ShowDetails? _details;
     private bool _notFound;
+    private string? _userId;
+    private IReadOnlyDictionary<Guid, ProgressMark> _marks = new Dictionary<Guid, ProgressMark>();
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
         _details = await Catalog.FindShowAsync(MatchId, CancellationToken.None);
         _notFound = _details is null;
+        _userId = await UserIds.FromAsync(AuthState);
+        await LoadMarksAsync();
+    }
+
+    private async Task LoadMarksAsync()
+    {
+        _marks = _userId is null || _details is null
+            ? new Dictionary<Guid, ProgressMark>()
+            : await Progress.GetMarksAsync(_userId, _details.Seasons.SelectMany(s => s.Episodes).Select(e => e.FileId), CancellationToken.None);
+    }
+
+    private async Task ToggleWatched(Guid fileId)
+    {
+        if (_userId is null)
+        {
+            return;
+        }
+
+        await Progress.SetWatchedAsync(_userId, fileId, _marks.GetValueOrDefault(fileId)?.Watched != true, CancellationToken.None);
+        await LoadMarksAsync();
     }
 
     private static string SeasonLabel(int? number) => number switch

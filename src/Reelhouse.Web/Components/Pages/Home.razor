@@ -2,7 +2,9 @@
 @using Reelhouse.Application.Catalog
 @using Microsoft.AspNetCore.Components.Authorization
 @using Reelhouse.Application.Security
+@using Reelhouse.Application.Playback.Progress
 @inject CatalogService Catalog
+@inject WatchProgressService Progress
 @inject ShowCatalogService ShowCatalog
 
 <PageTitle>Reelhouse</PageTitle>
@@ -54,6 +56,21 @@ else
     }
 
     <div class="browse-rows@(featured is null ? " browse-rows-flat" : string.Empty)">
+    @if (_continue.Count > 0)
+    {
+        <div class="row-head">
+            <h2 class="section-title">Continue watching</h2>
+        </div>
+        <ul class="poster-row" aria-label="Continue watching">
+            @foreach (var item in _continue)
+            {
+                <li>
+                    <ContinueCard Item="item" />
+                </li>
+            }
+        </ul>
+    }
+
     @if (hasMovies)
     {
         <div class="row-head">
@@ -66,7 +83,7 @@ else
                 @foreach (var title in rest)
                 {
                     <li>
-                        <PosterCard Item="title" Href="@($"/movies/{title.MatchId}")" />
+                        <PosterCard Item="title" Href="@($"/movies/{title.MatchId}")" Mark="@_marks.GetValueOrDefault(title.MediaFileId)" />
                     </li>
                 }
             </ul>
@@ -109,6 +126,8 @@ else
 
     private Dashboard? _dashboard;
     private IReadOnlyList<ShowTitle>? _recentShows;
+    private IReadOnlyList<ContinueItem> _continue = Array.Empty<ContinueItem>();
+    private IReadOnlyDictionary<Guid, ProgressMark> _marks = new Dictionary<Guid, ProgressMark>();
 
     protected override async Task OnInitializedAsync()
     {
@@ -120,5 +139,12 @@ else
 
         _dashboard = await Catalog.GetDashboardAsync(isAdmin, CancellationToken.None);
         _recentShows = await ShowCatalog.RecentShowsAsync(ShowCatalogService.RecentCount, CancellationToken.None);
+
+        var userId = await UserIds.FromAsync(AuthState);
+        if (userId is not null)
+        {
+            _continue = await Progress.ContinueWatchingAsync(userId, CancellationToken.None);
+            _marks = await Progress.GetMarksAsync(userId, _dashboard.RecentlyAdded.Select(t => t.MediaFileId), CancellationToken.None);
+        }
     }
 }

@@ -1,0 +1,24 @@
+@using Reelhouse.Application.Playback.Progress
+
+<a class="poster-card" href="/watch/@Item.FileId">
+    @if (Item.PosterMatchId is { } posterId)
+    {
+        <img src="/artwork/match/@(posterId)/poster" alt="" width="180" height="270" loading="lazy" />
+    }
+    else
+    {
+        <span class="poster-placeholder" aria-hidden="true">@(Item.Title.Length > 0 ? Item.Title[0].ToString().ToUpperInvariant() : "?")</span>
+    }
+    <span class="progress-bar" role="img" aria-label="@((int)Math.Round(Item.Fraction * 100)) percent watched"><span style="width: @((int)Math.Round(Item.Fraction * 100))%"></span></span>
+    <span class="poster-title">@Item.Title</span>
+    @if (!string.IsNullOrWhiteSpace(Item.Subtitle))
+    {
+        <span class="muted">@Item.Subtitle</span>
+    }
+    <span class="muted">@Item.ResumeLabel</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public ContinueItem Item { get; set; } = default!;
+}

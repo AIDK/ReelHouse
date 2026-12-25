@@ -1,4 +1,5 @@
 @using Reelhouse.Application.Catalog
+@using Reelhouse.Application.Playback.Progress
 
 <a class="poster-card" href="@Href">
     @if (Item.HasPoster)
@@ -9,16 +10,28 @@
     {
         <span class="poster-placeholder" aria-hidden="true">@(Item.Title.Length > 0 ? Item.Title[0].ToString().ToUpperInvariant() : "?")</span>
     }
+    @if (Mark is { Watched: false, Fraction: > 0 })
+    {
+        <span class="progress-bar" role="img" aria-label="@((int)Math.Round(Mark.Fraction * 100)) percent watched"><span style="width: @((int)Math.Round(Mark.Fraction * 100))%"></span></span>
+    }
     <span class="poster-title">@Item.Title</span>
     @if (Item.Year is int year)
     {
         <span class="muted">@year</span>
+    }
+    @if (Mark is { Watched: true })
+    {
+        <span class="watched-state">&#10003; Watched</span>
     }
 </a>
 
 @code {
     [Parameter, EditorRequired]
     public CatalogTitle Item { get; set; } = default!;
+
+    /// <summary>This account's progress on the movie, when there is any.</summary>
+    [Parameter]
+    public ProgressMark? Mark { get; set; }
 
     [Parameter, EditorRequired]
     public string Href { get; set; } = string.Empty;

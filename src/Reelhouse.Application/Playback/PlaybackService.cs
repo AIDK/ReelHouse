@@ -21,7 +21,8 @@ public sealed record PlaybackInfo(
     string? AudioCodec = null,
     int AudioStreamCount = 0,
     string? Container = null,
-    string? VideoCodec = null);
+    string? VideoCodec = null,
+    Guid? PosterMatchId = null);
 
 /// <summary>
 /// Resolves a file id to something playable. The id is the only thing a browser supplies: the path comes
@@ -32,7 +33,7 @@ public sealed class PlaybackService(
     ILibraryRepository libraries,
     IMetadataMatchStore matches,
     IMetadataOverrideStore corrections,
-    IShowMatchStore shows)
+    IShowMatchStore shows) : Progress.IPlaybackInfoLookup
 {
     public async Task<PlaybackSource?> ResolveSourceAsync(Guid fileId, CancellationToken cancellationToken)
     {
@@ -68,7 +69,8 @@ public sealed class PlaybackService(
                 file.AudioCodec,
                 file.AudioStreamCount,
                 file.Container,
-                file.VideoCodec);
+                file.VideoCodec,
+                match?.Id);
         }
 
         var episode = FilenameParser.Parse(relative, isTvLibrary: true);
@@ -89,7 +91,8 @@ public sealed class PlaybackService(
             file.AudioCodec,
             file.AudioStreamCount,
             file.Container,
-            file.VideoCodec);
+            file.VideoCodec,
+            show?.Id);
     }
 
     internal static string ContentTypeFor(string path) => Path.GetExtension(path).ToLowerInvariant() switch

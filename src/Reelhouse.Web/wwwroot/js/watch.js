@@ -137,7 +137,64 @@ window.reelhouseWatch = (function () {
         }
     }
 
+    // Reports the position to the page every 15 seconds while playing, and when playback pauses, ends or the
+    // tab is hidden. Positions under a second are never sent, so a player that has not started yet cannot
+    // overwrite saved progress.
+    const tracked = new WeakSet();
+
+    function trackProgress(video, dotnetRef) {
+        if (!video || tracked.has(video)) {
+            return;
+        }
+        tracked.add(video);
+        const send = function (ended) {
+            const duration = isFinite(video.duration) ? video.duration : 0;
+            const position = ended && duration > 0 ? duration : video.currentTime;
+            if (!isFinite(position) || position < 1) {
+                return;
+            }
+            dotnetRef.invokeMethodAsync('SaveProgressAsync', position, duration).catch(function () { });
+        };
+        const timer = setInterval(function () {
+            if (!video.isConnected) {
+                clearInterval(timer);
+            } else if (!video.paused && !video.ended) {
+                send(false);
+            }
+        }, 15000);
+        video.addEventListener('pause', function () {
+            if (!video.ended) {
+                send(false);
+            }
+        });
+        video.addEventListener('ended', function () { send(true); });
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden && video.isConnected && !video.paused && !video.ended) {
+                send(false);
+            }
+        });
+    }
+
+    // Moves a direct-play video to a saved position as soon as the browser knows its length.
+    function seekWhenReady(video, seconds) {
+        if (!video || !(seconds > 0)) {
+            return;
+        }
+        const seek = function () {
+            if (video.currentTime < 1) {
+                video.currentTime = seconds;
+            }
+        };
+        if (video.readyState >= 1) {
+            seek();
+        } else {
+            video.addEventListener('loadedmetadata', seek, { once: true });
+        }
+    }
+
     return {
+        trackProgress: trackProgress,
+        seekWhenReady: seekWhenReady,
         currentTime: currentTime,
         pause: pause,
         audioSupported: audioSupported,

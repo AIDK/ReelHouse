@@ -83,6 +83,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICatalogStore, Catalog.EfCatalogStore>();
         services.AddScoped<CatalogService>();
         services.AddScoped<Application.Playback.PlaybackService>();
+        services.AddScoped<Application.Playback.Progress.IPlaybackInfoLookup>(provider => provider.GetRequiredService<Application.Playback.PlaybackService>());
+        services.AddScoped<Application.Playback.Progress.IWatchProgressStore, Playback.EfWatchProgressStore>();
+        services.AddScoped<Application.Playback.Progress.WatchProgressService>();
         services.AddSingleton<Application.Playback.Live.IStreamInspector, Playback.Live.FfprobeStreamInspector>();
         services.AddSingleton<Application.Playback.Live.ILiveSourceLookup, Playback.Live.LiveSourceLookup>();
         services.AddSingleton<Application.Playback.Live.ILiveJobStarter, Playback.Live.FfmpegLiveJobStarter>();
