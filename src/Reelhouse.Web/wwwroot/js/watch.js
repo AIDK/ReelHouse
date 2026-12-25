@@ -195,7 +195,20 @@ window.reelhouseWatch = (function () {
         }
     }
 
+    // Shows one subtitle track (by its element id, "sub-s0") and hides the others. Null turns subtitles off.
+    function setSubtitle(video, id) {
+        if (!video || !video.textTracks) {
+            return;
+        }
+        const wanted = id ? 'sub-' + id : null;
+        for (let i = 0; i < video.textTracks.length; i++) {
+            const track = video.textTracks[i];
+            track.mode = wanted !== null && track.id === wanted ? 'showing' : 'disabled';
+        }
+    }
+
     return {
+        setSubtitle: setSubtitle,
         trackProgress: trackProgress,
         seekWhenReady: seekWhenReady,
         currentTime: currentTime,

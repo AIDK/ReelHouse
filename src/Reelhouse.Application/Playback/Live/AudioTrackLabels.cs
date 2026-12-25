@@ -31,6 +31,13 @@ public static class AudioTrackLabels
         ["mp3"] = "MP3", ["opus"] = "Opus", ["flac"] = "FLAC", ["vorbis"] = "Vorbis", ["pcm_s16le"] = "PCM", ["pcm_s24le"] = "PCM",
     };
 
+    /// <summary>True for a language code or a full language name that this app knows, such as "eng" or "English".</summary>
+    public static bool IsLanguage(string? text) =>
+        !string.IsNullOrWhiteSpace(text)
+        && text.Trim() is var trimmed
+        && !string.Equals(trimmed, "und", StringComparison.OrdinalIgnoreCase)
+        && (Languages.ContainsKey(trimmed) || Languages.Values.Contains(trimmed, StringComparer.OrdinalIgnoreCase));
+
     public static string LanguageName(string? code)
     {
         if (string.IsNullOrWhiteSpace(code))
