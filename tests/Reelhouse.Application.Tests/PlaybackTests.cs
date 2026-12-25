@@ -42,6 +42,13 @@ public sealed class PlaybackHintTests
     }
 
     [Fact]
+    public void Hints_NoLongerSayConvertingIsPlanned()
+    {
+        Assert.DoesNotContain("planned", PlaybackHint.For("matroska,webm", "hevc", "aac", 1)!);
+        Assert.DoesNotContain("planned", PlaybackHint.For("matroska,webm", "h264", "ac3", 1)!);
+    }
+
+    [Fact]
     public void AudioCodecIsIgnored_WhenThereIsNoAudioStream()
     {
         Assert.Null(PlaybackHint.For("matroska,webm", "h264", "ac3", audioStreamCount: 0));

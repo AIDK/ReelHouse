@@ -76,6 +76,33 @@ window.reelhouseWatch = (function () {
                 timer = setTimeout(check, 2500);
             }
         });
+        // A phone can say it plays a codec and then refuse the actual file (profile, level or bit depth), which
+        // ends in a media error or a video with no picture size, and never reaches "playing". Switch to live
+        // streaming at once instead of leaving a black or broken player.
+        let switched = false;
+        const switchNow = function () {
+            if (switched) {
+                return;
+            }
+            switched = true;
+            dotnetRef.invokeMethodAsync(checkPicture ? 'OnNoPictureAsync' : 'OnSilentAsync').catch(function () { });
+        };
+        video.addEventListener('error', function () {
+            if (checkPicture || checkAudio) {
+                switchNow();
+            }
+        });
+        video.addEventListener('loadedmetadata', function () {
+            if (checkPicture && video.videoWidth === 0) {
+                switchNow();
+            }
+        });
+        if (video.error && (checkPicture || checkAudio)) {
+            switchNow(); // the error happened before this script attached
+        }
+        if (video.readyState >= 1 && checkPicture && video.videoWidth === 0) {
+            switchNow();
+        }
         video.addEventListener('pause', function () {
             if (timer !== null) {
                 clearTimeout(timer);
