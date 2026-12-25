@@ -28,6 +28,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Load the CIM module once with -WhatIf switched off, so a -WhatIf run does not print a line for every alias the module defines.
+& { $WhatIfPreference = $false; $null = Get-CimInstance -ClassName Win32_OperatingSystem }
+
 if (-not [System.IO.Path]::IsPathRooted($PublishFolder)) {
     throw 'PublishFolder must be a full path such as C:\Reelhouse\app.'
 }
