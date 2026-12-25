@@ -1072,6 +1072,8 @@ button.play-button {
 
 .episode-title {
   flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .episode-play {
@@ -1109,6 +1111,19 @@ button.play-button {
 }
 
 @media (max-width: 560px) {
+  .episodes li {
+    flex-wrap: wrap;
+  }
+
+  .episode-title {
+    flex: 1 1 8rem;
+  }
+
+  .episodes li .link,
+  .episode-play {
+    white-space: nowrap;
+  }
+
   .episode-still {
     width: 110px;
   }
