@@ -39,7 +39,12 @@ public sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
                 x.Match.MediaFileId,
                 x.Match.Genres));
 
+    /// <summary>Movies that appear in lists: hidden ones are left out.</summary>
     private IQueryable<MetadataMatch> Movies() =>
+        db.MetadataMatches.Where(m => m.Kind == MediaKind.Movie && !m.Hidden);
+
+    /// <summary>Every matched movie, hidden or not, for opening a title by its link.</summary>
+    private IQueryable<MetadataMatch> AllMovies() =>
         db.MetadataMatches.Where(m => m.Kind == MediaKind.Movie);
 
     private IQueryable<MediaFile> PresentFiles() =>
@@ -141,7 +146,7 @@ public sealed class EfCatalogStore(ReelhouseDbContext db) : ICatalogStore
 
     public async Task<CatalogTitle?> FindMovieAsync(Guid matchId, CancellationToken cancellationToken)
     {
-        var rows = await Movies()
+        var rows = await AllMovies()
             .Where(m => m.Id == matchId)
             .Join(PresentFiles(), m => m.MediaFileId, f => f.Id, (m, f) => new { Match = m, f.LibraryId })
             .Select(x => new MovieRow(

@@ -26,6 +26,9 @@ public sealed class ReelhouseOptions
     /// </summary>
     public bool SendContentSecurityPolicy { get; set; } = true;
 
+    /// <summary>Hours between automatic rescans of every library. 0 turns them off. Default 12.</summary>
+    public int ScanIntervalHours { get; set; } = 12;
+
     /// <summary>Returns the effective data folder.</summary>
     public string ResolveDataFolder() =>
         string.IsNullOrWhiteSpace(DataFolder)

@@ -95,6 +95,10 @@
                                 {
                                     <span class="badge">Corrected</span>
                                 }
+                                @if (item.Match is { Hidden: true })
+                                {
+                                    <span class="badge">Hidden</span>
+                                }
                             </td>
                             <td class="actions">
                                 @if (_library.Kind != LibraryKind.TvShows)
@@ -105,6 +109,7 @@
                                 {
                                     <button type="button" @onclick="() => RefreshAsync(item)">Refresh</button>
                                     <button type="button" @onclick="() => UnmatchAsync(item)">Unmatch</button>
+                                    <button type="button" @onclick="() => SetHiddenAsync(item, !item.Match.Hidden)">@(item.Match.Hidden ? "Unhide" : "Hide")</button>
                                 }
                                 <button type="button" @onclick="() => OpenCorrection(item)">Correct</button>
                                 <button type="button" class="danger" @onclick="() => OpenRemove(item)">Remove</button>
@@ -382,6 +387,14 @@
             _error = ex.Message;
         }
 
+        await ReloadAsync();
+    }
+
+    private async Task SetHiddenAsync(LibraryItem item, bool hidden)
+    {
+        _error = null;
+        await MatchService.SetHiddenAsync(item.File.Id, hidden, CancellationToken.None);
+        _message = hidden ? "Hidden from Movies and Home. It can still be opened from its link." : "Visible again.";
         await ReloadAsync();
     }
 

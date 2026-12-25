@@ -9,6 +9,7 @@ Reelhouse reads settings from `appsettings.json`, environment variables (prefix 
 | `Reelhouse:BindAddress` | `127.0.0.1` | Yes (loopback only) | IP address to listen on. Use `127.0.0.1` for this PC only, or your LAN IP to allow home devices. Must be an IP address. |
 | `Reelhouse:Port` | `7420` | Yes | TCP port. Must be 1024 to 65535 and not one of 80, 443, 5000, 5001, 8080. |
 | `Reelhouse:DataFolder` | empty (`%LOCALAPPDATA%\Reelhouse`) | Yes | Folder for the database, pictures, logs and backups. If set, it must be an absolute path and must not be a media folder. |
+| `Reelhouse:ScanIntervalHours` | `12` | Yes | Hours between automatic rescans of all libraries, so new files appear without pressing Scan. `0` turns it off. The first pass runs five minutes after start-up. |
 | `Reelhouse:SendContentSecurityPolicy` | `true` | Yes | Sends a Content-Security-Policy header limiting pages to content from Reelhouse itself. Set to `false` only if a browser breaks. |
 
 ## Other keys

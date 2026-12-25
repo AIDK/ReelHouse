@@ -102,7 +102,7 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
     /// <summary>A show with its episodes grouped by season, or null when there is no such matched show.</summary>
     public async Task<ShowDetails?> FindShowAsync(Guid matchId, CancellationToken cancellationToken)
     {
-        foreach (var (library, group) in await LoadMatchedAsync(cancellationToken))
+        foreach (var (library, group) in await LoadMatchedAsync(cancellationToken, includeHidden: true))
         {
             if (group.Match!.Id != matchId)
             {
@@ -140,7 +140,7 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
             .ToList();
     }
 
-    private async Task<List<(MediaLibrary Library, ShowGroup Group)>> LoadMatchedAsync(CancellationToken cancellationToken)
+    private async Task<List<(MediaLibrary Library, ShowGroup Group)>> LoadMatchedAsync(CancellationToken cancellationToken, bool includeHidden = false)
     {
         var result = new List<(MediaLibrary, ShowGroup)>();
         foreach (var library in await libraries.ListAsync(cancellationToken))
@@ -152,7 +152,7 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
 
             foreach (var group in await shows.ListShowsAsync(library, cancellationToken))
             {
-                if (group.Match is not null)
+                if (group.Match is not null && (includeHidden || !group.Match.Hidden))
                 {
                     result.Add((library, group));
                 }

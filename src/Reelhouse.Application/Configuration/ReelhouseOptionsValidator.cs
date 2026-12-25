@@ -36,6 +36,11 @@ public sealed class ReelhouseOptionsValidator : IValidateOptions<ReelhouseOption
             failures.Add($"{ReelhouseOptions.SectionName}:DataFolder must be an absolute path.");
         }
 
+        if (options.ScanIntervalHours is < 0 or > 168)
+        {
+            failures.Add($"{ReelhouseOptions.SectionName}:ScanIntervalHours must be between 0 (off) and 168.");
+        }
+
         return failures.Count == 0
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail(failures);

@@ -20,6 +20,22 @@ public sealed class ReelhouseOptionsValidatorTests
         Assert.True(result.Succeeded);
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(12, true)]
+    [InlineData(168, true)]
+    [InlineData(-1, false)]
+    [InlineData(169, false)]
+    public void ScanIntervalHours_MustBeBetweenZeroAndAWeek(int hours, bool valid)
+    {
+        var options = ValidOptions();
+        options.ScanIntervalHours = hours;
+
+        var result = new ReelhouseOptionsValidator().Validate(null, options);
+
+        Assert.Equal(valid, result.Succeeded);
+    }
+
     [Fact]
     public void BindAddress_NotAnIp_Fails()
     {

@@ -337,6 +337,9 @@ namespace Reelhouse.Infrastructure.Migrations
                         .HasMaxLength(520)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Hidden")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
 
@@ -421,6 +424,9 @@ namespace Reelhouse.Infrastructure.Migrations
                     b.Property<string>("Genres")
                         .HasMaxLength(520)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("Hidden")
+                        .HasColumnType("INTEGER");
 
                     b.Property<Guid>("LibraryId")
                         .HasColumnType("TEXT");

@@ -1,0 +1,85 @@
+@page "/admin/maintenance"
+@attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
+@using Reelhouse.Application.Metadata
+@inject LibraryMaintenanceService Report
+
+<PageTitle>Maintenance - Reelhouse</PageTitle>
+
+<section class="panel" aria-labelledby="maint-title">
+    <h1 id="maint-title">Maintenance</h1>
+    <p class="muted">What needs a look across all libraries. Nothing here changes your files; use the links to fix things on the Items and Shows pages.</p>
+
+    @if (_report is null)
+    {
+        <p role="status">Loading...</p>
+    }
+    else
+    {
+        <h2>Needs a match (@_report.Unmatched.Count@(_report.Unmatched.Count >= LibraryMaintenanceService.MaxEntries ? "+" : ""))</h2>
+        @if (_report.Unmatched.Count == 0)
+        {
+            <p>Everything is matched.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data">
+                    <caption class="visually-hidden">Titles without a match</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Title</th>
+                            <th scope="col">Year</th>
+                            <th scope="col">Library</th>
+                            <th scope="col"><span class="visually-hidden">Open</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in _report.Unmatched)
+                        {
+                            <tr>
+                                <td>@entry.Title@(entry.IsShow ? $" ({entry.Files} episode{(entry.Files == 1 ? "" : "s")})" : "")</td>
+                                <td>@(entry.Year?.ToString() ?? "-")</td>
+                                <td>@entry.LibraryName</td>
+                                <td class="actions"><a href="/admin/libraries/@entry.LibraryId/@(entry.IsShow ? "shows" : "items")">Match</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <h2>Possible duplicates (@_report.Duplicates.Count)</h2>
+        @if (_report.Duplicates.Count == 0)
+        {
+            <p>No title is matched more than once.</p>
+        }
+        else
+        {
+            <p class="muted">These are matched to the same TMDB title more than once. Remove the extra copy from its library page, or ignore it if you keep two versions on purpose.</p>
+            <ul class="maintenance-list">
+                @foreach (var entry in _report.Duplicates)
+                {
+                    <li>
+                        <strong>@entry.Title@(entry.Year is int year ? $" ({year})" : "")</strong>
+                        <ul>
+                            @foreach (var where in entry.Locations)
+                            {
+                                <li>@where</li>
+                            }
+                        </ul>
+                    </li>
+                }
+            </ul>
+        }
+
+        <h2>Hidden titles</h2>
+        <p>@(_report.HiddenCount == 0 ? "None." : $"{_report.HiddenCount} hidden. They are marked Hidden on the Items and Shows pages, where you can unhide them.")</p>
+    }
+</section>
+
+@code {
+    private MaintenanceReport? _report;
+
+    protected override async Task OnInitializedAsync() =>
+        _report = await Report.BuildAsync(CancellationToken.None);
+}
