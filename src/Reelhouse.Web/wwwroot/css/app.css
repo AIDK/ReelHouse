@@ -1231,6 +1231,7 @@ button.play-button {
   justify-content: center;
   width: 44px;
   height: 44px;
+  min-width: 0;
   padding: 0;
   color: var(--rh-light);
   background: var(--rh-line-soft);
@@ -1373,6 +1374,8 @@ button.play-button {
   justify-content: center;
   width: 32px;
   height: 32px;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   color: var(--rh-light);
   background: rgba(11, 13, 16, 0.7);
@@ -1432,6 +1435,7 @@ button.play-button {
 
 @media (max-width: 640px) {
   .title-hero-body {
+    padding-top: 2.5rem;
     flex-wrap: wrap;
     align-items: flex-end;
     gap: 1rem;
