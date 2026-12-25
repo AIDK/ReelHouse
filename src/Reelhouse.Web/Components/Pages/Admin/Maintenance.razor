@@ -1,7 +1,7 @@
 @page "/admin/maintenance"
 @attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
 @using Reelhouse.Application.Metadata
-@inject LibraryMaintenanceService Maintenance
+@inject LibraryMaintenanceService Report
 
 <PageTitle>Maintenance - Reelhouse</PageTitle>
 
@@ -81,5 +81,5 @@
     private MaintenanceReport? _report;
 
     protected override async Task OnInitializedAsync() =>
-        _report = await Maintenance.BuildAsync(CancellationToken.None);
+        _report = await Report.BuildAsync(CancellationToken.None);
 }
