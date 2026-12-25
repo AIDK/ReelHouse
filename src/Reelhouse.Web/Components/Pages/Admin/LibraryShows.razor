@@ -20,8 +20,9 @@
     else
     {
         <h1 id="shows-title">@_library.Name</h1>
-        <p class="muted">Match each show once, and every episode of it is covered. Nothing is matched until you choose a result. Your files are never changed. To fix a show's name or an episode's numbers, use a correction on the <a href="/admin/libraries/@_library.Id/items">Items</a> page.</p>
+        <p class="muted">Match each show once, and every episode of it is covered. Clear matches are accepted automatically; for the rest, nothing is matched until you choose a result. Your files are never changed. To fix a show's name or an episode's numbers, use a correction on the <a href="/admin/libraries/@_library.Id/items">Items</a> page.</p>
         <p><a href="/admin/libraries">Back to libraries</a></p>
+        <AutoMatchPanel LibraryId="LibraryId" OnFinished="ReloadAsync" />
 
         @if (_message is not null)
         {

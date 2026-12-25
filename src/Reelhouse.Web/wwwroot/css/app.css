@@ -1078,3 +1078,11 @@ button.play-button {
   margin-left: 1rem;
   font-weight: 700;
 }
+
+.auto-match {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.75rem 0 1rem;
+}
