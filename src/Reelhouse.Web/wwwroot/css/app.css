@@ -959,11 +959,18 @@ img.backdrop {
 }
 
 .player-note {
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--rh-muted);
+}
+
+.player-note.error {
+  padding: 0.6rem 0.9rem;
+  color: var(--rh-light);
+  background: var(--rh-panel);
   border: 1px solid var(--rh-amber);
   border-radius: 6px;
-  color: var(--rh-light);
 }
 
 .audio-picker {
@@ -977,8 +984,8 @@ img.backdrop {
   max-width: 100%;
   padding: 0.35rem 0.6rem;
   color: var(--rh-light);
-  background: var(--rh-midnight);
-  border: 1px solid var(--rh-amber);
+  background: var(--rh-panel);
+  border: 1px solid var(--rh-line);
   border-radius: 6px;
 }
 
