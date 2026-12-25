@@ -153,7 +153,7 @@ public sealed class RememberMeAndResetTests : IDisposable
         var users = scope.ServiceProvider.GetRequiredService<IUserAdministration>();
         var issued = await users.IssueResetTokenAsync(ViewerName, CancellationToken.None);
 
-        var weak = await users.ResetPasswordAsync(ViewerName, issued.Token!, "short", CancellationToken.None);
+        var weak = await users.ResetPasswordAsync(ViewerName, issued.Token!, "abc", CancellationToken.None);
         var strong = await users.ResetPasswordAsync(ViewerName, issued.Token!, NewPassword, CancellationToken.None);
 
         Assert.False(weak.Succeeded);

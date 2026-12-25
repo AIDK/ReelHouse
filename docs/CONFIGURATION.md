@@ -31,7 +31,7 @@ Choose another port:
 
 ## Accounts and passwords
 - The first administrator is created once, at `/setup`, on first run. After that, `/setup` returns 404.
-- Passwords need at least 12 characters, with upper-case, lower-case, a digit and a symbol.
+- Passwords need at least 4 characters and nothing else (no upper-case, digit or symbol rule), so they are easy to type on a phone. Five wrong attempts still lock the account for five minutes. Use a longer password if other people share your Wi-Fi.
 - Five failed sign-in attempts lock the account for five minutes.
 - The session lasts eight hours from the last activity. Sign-out clears it.
 - Cookies are `HttpOnly` and `SameSite=Strict`. The `Secure` flag is off because the server uses plain HTTP on the LAN (ADR 0003).
