@@ -74,6 +74,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<MatchService>();
         services.AddScoped<IShowMatchStore, EfShowMatchStore>();
         services.AddScoped<ShowService>();
+        services.AddSingleton<AutoMatchQueue>();
+        services.AddScoped<AutoMatchService>();
+        services.AddHostedService<Metadata.AutoMatchBackgroundService>();
         services.AddScoped<IArtworkStore, EfArtworkStore>();
         services.AddSingleton<IArtworkFolder, ArtworkFolder>();
         services.AddSingleton<IThumbnailMaker, SystemDrawingThumbnailMaker>();

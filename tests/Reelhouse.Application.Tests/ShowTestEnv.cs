@@ -17,6 +17,10 @@ internal sealed class StubProvider : IMetadataProvider
 {
     public IReadOnlyList<MetadataCandidate> Candidates { get; set; } = [];
 
+    public Exception? SearchThrows { get; set; }
+
+    public int SearchCalls { get; private set; }
+
     public MetadataCandidate? Details { get; set; }
 
     public int DetailsCalls { get; private set; }
@@ -30,6 +34,12 @@ internal sealed class StubProvider : IMetadataProvider
     public Task<IReadOnlyList<MetadataCandidate>> SearchAsync(MetadataKind kind, string title, int? year, CancellationToken cancellationToken)
     {
         LastSearchKind = kind;
+        SearchCalls++;
+        if (SearchThrows is not null)
+        {
+            throw SearchThrows;
+        }
+
         return Task.FromResult(Candidates);
     }
 
@@ -56,6 +66,10 @@ internal sealed class ShowEnv
 
     public ShowService Service { get; }
 
+    public MatchService Matching { get; }
+
+    public List<MetadataMatch> MatchRows { get; } = [];
+
     public ShowCatalogService Catalog { get; }
 
     public List<MediaLibrary> LibraryRows { get; } = [];
@@ -72,7 +86,8 @@ internal sealed class ShowEnv
         var artwork = new ArtworkService(new FakeImages(), new FakeThumbs(), new FakeFolder(), _art, clock);
         var items = new FakeItems(_files);
         var corrections = new FakeCorrections(CorrectionRows);
-        var matching = new MatchService(Provider, new EmptyMatches(), corrections, items, artwork, clock);
+        var matching = new MatchService(Provider, new FakeMatchStore(MatchRows), corrections, items, artwork, clock);
+        Matching = matching;
         Service = new ShowService(Provider, matching, new FakeShows(ShowRows), corrections, items, artwork, clock);
         Catalog = new ShowCatalogService(new FakeLibraries(LibraryRows), Service);
     }
@@ -100,6 +115,28 @@ internal sealed class FakeItems(List<MediaFile> files) : IMediaItemStore
 
     public Task<MediaFile?> FindAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
         Task.FromResult(files.FirstOrDefault(f => f.Id == mediaFileId));
+}
+
+internal sealed class FakeMatchStore(List<MetadataMatch> rows) : IMetadataMatchStore
+{
+    public Task<MetadataMatch?> FindAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
+        Task.FromResult(rows.FirstOrDefault(m => m.MediaFileId == mediaFileId));
+
+    public Task<IReadOnlyList<MetadataMatch>> ListAsync(Guid libraryId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<MetadataMatch>>(rows.ToList());
+
+    public Task SaveAsync(MetadataMatch match, CancellationToken cancellationToken)
+    {
+        if (!rows.Contains(match))
+        {
+            rows.Add(match);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> RemoveAsync(Guid mediaFileId, CancellationToken cancellationToken) =>
+        Task.FromResult(rows.RemoveAll(m => m.MediaFileId == mediaFileId) > 0);
 }
 
 internal sealed class EmptyMatches : IMetadataMatchStore

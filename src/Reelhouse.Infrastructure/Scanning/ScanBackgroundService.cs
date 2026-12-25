@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Reelhouse.Application.Metadata;
 using Reelhouse.Application.Scanning;
 using Reelhouse.Domain.Scanning;
 
@@ -10,6 +11,7 @@ namespace Reelhouse.Infrastructure.Scanning;
 public sealed class ScanBackgroundService(
     IServiceScopeFactory scopes,
     ScanQueue queue,
+    AutoMatchQueue autoMatch,
     ILogger<ScanBackgroundService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -65,6 +67,9 @@ public sealed class ScanBackgroundService(
         try
         {
             await services.GetRequiredService<ScanRunner>().RunAsync(jobId, target, linked.Token);
+
+            // New files are matched automatically where the answer is clear; the rest wait for a person.
+            autoMatch.Enqueue(job.LibraryId);
         }
         finally
         {

@@ -22,9 +22,13 @@
         }
         else
         {
-            <p class="muted">Match a file to a TMDB title, or enter a correction. Nothing is matched until you choose a result. Your files are never changed.</p>
+            <p class="muted">Match a file to a TMDB title, or enter a correction. Clear matches are accepted automatically; for the rest, nothing is matched until you choose a result. Your files are never changed.</p>
         }
         <p><a href="/admin/libraries">Back to libraries</a></p>
+        @if (_library.Kind != LibraryKind.TvShows)
+        {
+            <AutoMatchPanel LibraryId="LibraryId" OnFinished="ReloadAsync" />
+        }
 
         @if (_message is not null)
         {

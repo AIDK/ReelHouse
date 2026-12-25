@@ -1,0 +1,78 @@
+@implements IDisposable
+@using Reelhouse.Application.Metadata
+@inject AutoMatchQueue Queue
+
+<div class="auto-match" aria-live="polite">
+    <button type="button" @onclick="Start" disabled="@(_status.Running || _status.Queued)">Match automatically</button>
+    <span class="muted">
+        @if (_status.Running)
+        {
+            <text>Matching titles with TMDB...</text>
+        }
+        else if (_status.Queued)
+        {
+            <text>Waiting to start...</text>
+        }
+        else if (_status.Last is { } last)
+        {
+            @if (last.Stopped is not null)
+            {
+                <text>Stopped: @last.Stopped Matched @last.Matched before it stopped.</text>
+            }
+            else
+            {
+                <text>Matched @last.Matched automatically. @(last.NeedLook == 0 ? "Nothing needs a look." : $"{last.NeedLook} still need a look.")</text>
+            }
+        }
+        else
+        {
+            <text>Clear matches are accepted for you; unclear ones stay for you to choose. This also runs after each scan.</text>
+        }
+    </span>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Guid LibraryId { get; set; }
+
+    /// <summary>Called when a run has finished, so the page can reload its list.</summary>
+    [Parameter]
+    public EventCallback OnFinished { get; set; }
+
+    private AutoMatchStatus _status = new(false, false, null, null);
+    private Timer? _timer;
+    private bool _wasActive;
+
+    protected override void OnInitialized()
+    {
+        _status = Queue.StatusOf(LibraryId);
+        _wasActive = _status.Running || _status.Queued;
+        _timer = new Timer(_ => _ = InvokeAsync(PollAsync), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
+    }
+
+    private void Start()
+    {
+        Queue.Enqueue(LibraryId);
+        _status = Queue.StatusOf(LibraryId);
+        _wasActive = true;
+    }
+
+    private async Task PollAsync()
+    {
+        var next = Queue.StatusOf(LibraryId);
+        var active = next.Running || next.Queued;
+        var finished = _wasActive && !active;
+        if (next != _status || finished)
+        {
+            _status = next;
+            _wasActive = active;
+            StateHasChanged();
+            if (finished)
+            {
+                await OnFinished.InvokeAsync();
+            }
+        }
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}
