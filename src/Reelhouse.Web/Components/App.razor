@@ -1,5 +1,6 @@
 @using Microsoft.AspNetCore.Components.Web
 @using Microsoft.AspNetCore.Http
+@inject IWebHostEnvironment Environment
 
 <!DOCTYPE html>
 <html lang="en">
@@ -9,17 +10,17 @@
     <base href="/" />
     <title>Reelhouse</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="css/app.css" />
-    <script src="js/page-diagnostics.js"></script>
+    <link rel="stylesheet" href="@Versioned("css/app.css")" />
+    <script src="@Versioned("js/page-diagnostics.js")"></script>
     <HeadOutlet @rendermode="RenderModeForPage" />
 </head>
 <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <Routes @rendermode="RenderModeForPage" />
     <script src="_framework/blazor.web.js"></script>
-    <script src="js/vendor/hls.light.min.js"></script>
-    <script src="js/watch.js"></script>
-    <script src="js/select-on-focus.js"></script>
+    <script src="@Versioned("js/vendor/hls.light.min.js")"></script>
+    <script src="@Versioned("js/watch.js")"></script>
+    <script src="@Versioned("js/select-on-focus.js")"></script>
 </body>
 </html>
 
@@ -31,4 +32,15 @@
     // server pages. Without this, the interactive router would replace them with "Page not found".
     private IComponentRenderMode? RenderModeForPage =>
         HttpContext.AcceptsInteractiveRouting() ? RenderMode.InteractiveServer : null;
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> VersionedPaths = new();
+
+    // Adds the file's last-write time as a query string so a browser fetches the new stylesheet or
+    // script after an update instead of reusing a cached copy. Computed once per path per process.
+    private string Versioned(string path) =>
+        VersionedPaths.GetOrAdd(path, p =>
+        {
+            var file = Environment.WebRootFileProvider.GetFileInfo(p);
+            return file.Exists ? $"{p}?v={file.LastModified.UtcTicks:x}" : p;
+        });
 }
