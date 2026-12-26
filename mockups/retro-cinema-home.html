@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reelhouse: Retro Cinema, Modern Experience (home page mockup)</title>
+<meta name="claude:search" content="A design mockup of a home media-library page for a self-hosted movie and TV server, shown at desktop, tablet and phone widths. It uses an espresso and mustard 1970s cinema look with a woodgrain header, a cinematic hero banner, wide Continue Watching cards and poster carousels, all with invented titles and generated artwork. Also known as a home screen concept or streaming dashboard mockup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=Shrikhand&display=swap" rel="stylesheet">
+<style>
+:root{
+  --espresso:#1C1109; --tobacco:#2E1B10; --line-soft:#47291A; --line:#7A4E2B;
+  --ivory:#F7ECD3; --muted:#CDB28A; --mustard:#E9A92B; --orange:#C8501B; --amber:#F0C65A; --olive:#7F8B35;
+  --display:"Fraunces",Georgia,serif; --sans:"Inter",system-ui,sans-serif; --label:"Barlow Condensed","Arial Narrow",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#120a05;color:var(--ivory);font-family:var(--sans)}
+.bar{position:sticky;top:0;z-index:100;display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;padding:.7rem 1rem;background:#0c0603;border-bottom:1px solid #3a2415}
+.bar b{font-family:var(--label);letter-spacing:.08em;text-transform:uppercase;font-size:.95rem;color:var(--mustard)}
+.bar button{font:600 .85rem var(--sans);color:var(--ivory);background:#2E1B10;border:1px solid #7A4E2B;border-radius:999px;padding:.4rem .9rem;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--mustard);color:var(--espresso);border-color:var(--mustard)}
+.bar button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.bar small{color:var(--muted);font-size:.8rem}
+.stage{padding:1.2rem 1rem 3rem;display:flex;flex-direction:column;gap:2.2rem;align-items:flex-start}
+.slot{width:100%}
+.slot>h2{margin:0 0 .5rem;font:600 .9rem var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.slot[hidden]{display:none}
+.fit{position:relative;overflow:hidden}
+.device{transform-origin:0 0;container-type:inline-size;container-name:rh;background:var(--espresso);box-shadow:0 0 0 1px #47291A,0 18px 50px #000a;position:relative}
+
+/* ---------- the proposed design ---------- */
+.page{background:var(--espresso);color:var(--ivory);font-family:var(--sans);min-height:100%;padding-bottom:2rem}
+.page a{color:inherit;text-decoration:none}
+.page button{font-family:inherit}
+.page :focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+
+/* header: woodgrain strip plus one marquee line */
+.hdr{position:relative;display:flex;align-items:center;gap:1.4rem;height:64px;padding:0 clamp(1rem,3vw,2.5rem);
+  background:repeating-linear-gradient(90deg,#8d5a2b 0 6px,#744622 6px 10px,#9a6430 10px 13px,#7f4f26 13px 19px);box-shadow:inset 0 -18px 24px -18px #0007}
+.hdr::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:7px;background:radial-gradient(circle at 7px 3.5px,var(--amber) 2.4px,transparent 3px) 0 0/16px 7px repeat-x,var(--espresso);z-index:3}
+.logo{display:flex;align-items:center;gap:.5rem;flex:0 0 auto}
+.logo span{font:400 1.7rem/1 "Shrikhand",Georgia,serif;color:var(--ivory);-webkit-text-stroke:1px var(--orange);paint-order:stroke fill;text-shadow:2px 2px 0 var(--orange)}
+.nav{display:flex;gap:.3rem;margin:0;padding:0;list-style:none}
+.nav a{display:block;padding:.45rem .95rem;border-radius:999px;font:600 .95rem var(--label);letter-spacing:.09em;text-transform:uppercase;color:var(--ivory);background:#1C110940}
+.nav a:hover{background:#1C110970}
+.nav a[aria-current=page]{background:var(--mustard);color:var(--espresso);box-shadow:0 2px 0 #7a4a10}
+.hdr-end{margin-left:auto;display:flex;gap:.6rem;align-items:center}
+.search{display:flex;align-items:center;gap:.5rem;background:#1C1109cc;border:1px solid #5b3720;border-radius:999px;padding:.4rem .9rem;color:var(--muted);font-size:.88rem;min-width:11rem}
+.who{width:36px;height:36px;border-radius:50%;background:var(--tobacco);border:2px solid var(--mustard);display:grid;place-items:center;font:700 .85rem var(--label);letter-spacing:.05em}
+
+/* hero */
+.hero{position:relative;height:clamp(360px,52vh,540px);overflow:hidden;display:flex;align-items:flex-end;isolation:isolate}
+.hero-art{position:absolute;inset:0 0 0 28%;z-index:-3}
+.hero-art svg{width:100%;height:100%;display:block}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,var(--espresso) 0,var(--espresso) 32%,#1C1109ee 44%,#1C110900 78%),linear-gradient(0deg,var(--espresso),#1C110900 38%)}
+.rays{position:absolute;inset:0;z-index:-1;background:repeating-conic-gradient(from 0deg at 82% 112%,#F0C65A1c 0 4deg,#0000 4deg 9deg);mask:linear-gradient(90deg,#0000 35%,#000 70%);-webkit-mask:linear-gradient(90deg,#0000 35%,#000 70%)}
+.hero-body{padding:0 clamp(1rem,3vw,2.5rem) clamp(1.4rem,3vw,2.4rem);max-width:min(40rem,62%)}
+.ticket{display:inline-flex;align-items:center;gap:.5rem;font:700 .8rem var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--espresso);background:var(--amber);padding:.28rem .8rem .28rem .7rem;position:relative;border-radius:3px;
+  -webkit-mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.hero h1{margin:.7rem 0 .5rem;font:800 clamp(2.1rem,5.2cqi,3.8rem)/1.02 var(--display);letter-spacing:-.01em;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:.3rem .9rem;font:600 .95rem var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.meta i{font-style:normal;color:var(--mustard)}
+.blurb{margin:.7rem 0 1.1rem;max-width:34rem;line-height:1.5;color:#EAD9B6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.btns{display:flex;gap:.7rem;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.55rem;min-height:48px;padding:0 1.4rem;border-radius:999px;font:700 1rem var(--sans);cursor:pointer;border:2px solid transparent}
+.btn-play{background:var(--mustard);color:var(--espresso);box-shadow:0 4px 0 #8a5a12}
+.btn-play:hover{background:#F2BA4A}
+.btn-ghost{background:#1C1109aa;color:var(--ivory);border-color:var(--line)}
+.btn-ghost:hover{border-color:var(--mustard)}
+.btn svg{width:18px;height:18px}
+
+/* rows */
+.rows{padding:1.6rem 0 0}
+.row{margin:0 0 1.5rem}
+.row-head{display:flex;align-items:baseline;gap:1rem;padding:0 clamp(1rem,3vw,2.5rem);margin-bottom:.6rem}
+.row-head h2{margin:0;font:700 clamp(1.25rem,2.6cqi,1.65rem) var(--display)}
+.row-head a{font:600 .9rem var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--mustard);margin-left:auto}
+.arrows{display:flex;gap:.4rem}
+.arrows button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--tobacco);color:var(--ivory);cursor:pointer;display:grid;place-items:center;padding:0}
+.arrows button:hover{border-color:var(--mustard);color:var(--mustard)}
+.arrows svg{width:16px;height:16px}
+.track{display:flex;gap:clamp(.7rem,1.3cqi,1.1rem);list-style:none;margin:0;padding:.4rem clamp(1rem,3vw,2.5rem) .8rem;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:clamp(1rem,3vw,2.5rem);scrollbar-width:thin;scrollbar-color:var(--line) transparent;min-width:0}
+.track>li{flex:0 0 auto;scroll-snap-align:start;min-width:0}
+
+/* poster card: 2:3, fixed widths per breakpoint */
+.card{display:block;width:var(--pw,176px);position:relative}
+.poster{position:relative;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--tobacco);box-shadow:0 0 0 1px #47291A;transition:transform .18s ease,box-shadow .18s ease}
+.poster svg{width:100%;height:100%;display:block}
+.card:hover .poster,.card:focus-visible .poster{transform:translateY(-4px);box-shadow:0 0 0 2px var(--mustard),0 14px 24px #000a}
+.playhover{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(0deg,#1C1109cc,#1C110933 60%);opacity:0;transition:opacity .18s}
+.playhover span{width:54px;height:54px;border-radius:50%;background:var(--mustard);color:var(--espresso);display:grid;place-items:center;box-shadow:0 4px 0 #8a5a12}
+.playhover svg{width:22px;height:22px;margin-left:3px}
+.card:hover .playhover,.card:focus-visible .playhover{opacity:1}
+.tag{position:absolute;left:8px;top:8px;font:700 .72rem var(--label);letter-spacing:.12em;text-transform:uppercase;padding:.2rem .55rem;border-radius:3px;background:var(--olive);color:#13180a;display:flex;gap:.3rem;align-items:center}
+.tag.resume{background:var(--amber);color:var(--espresso)}
+.tag svg{width:11px;height:11px}
+.cap{padding:.55rem .1rem 0}
+.cap b{display:block;font:600 .95rem/1.25 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cap small{font:600 .85rem var(--label);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.mini{position:absolute;left:0;right:0;bottom:0;height:5px;background:#0008}
+.mini i{display:block;height:100%;background:var(--mustard)}
+
+/* continue watching: wide 16:9 */
+.wide{width:var(--ww,320px)}
+.wide .poster{aspect-ratio:16/9;border-radius:10px}
+.wide .playhover span{width:46px;height:46px}
+.bar-prog{position:absolute;left:0;right:0;bottom:0;height:7px;background:#000a}
+.bar-prog i{display:block;height:100%;background:var(--mustard);border-radius:0 4px 4px 0}
+.left{position:absolute;right:8px;top:8px;font:700 .75rem var(--label);letter-spacing:.1em;text-transform:uppercase;background:#1C1109d9;border:1px solid var(--line);padding:.18rem .5rem;border-radius:3px}
+
+.foot{padding:0 clamp(1rem,3vw,2.5rem);color:var(--muted);font:600 .85rem var(--label);letter-spacing:.1em;text-transform:uppercase;display:flex;gap:1rem}
+
+/* container-driven responsiveness (the three frames) */
+@container rh (max-width:900px){
+  .hero{height:clamp(340px,50vh,440px)}
+  .hero-body{max-width:70%}
+  .search{display:none}
+  .card{--pw:150px}.wide{--ww:290px}
+}
+@container rh (max-width:600px){
+  .hdr{height:auto;flex-wrap:wrap;padding:.7rem 1rem .9rem;gap:.55rem}
+  .logo span{font-size:1.45rem}
+  .hdr-end{order:2}
+  .nav{order:3;width:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:.1rem}
+  .nav a{white-space:nowrap;padding:.4rem .8rem}
+  .hero{height:auto;min-height:0;flex-direction:column;justify-content:flex-end;padding-top:230px}
+  .hero-art{inset:0 0 auto 0;height:300px}
+  .hero::before{background:linear-gradient(0deg,var(--espresso) 34%,#1C110900 62%)}
+  .rays{display:none}
+  .hero-body{max-width:none;width:100%}
+  .btn{flex:1 1 0;justify-content:center}
+  .arrows{display:none}
+  .card{--pw:128px}.wide{--ww:236px}
+  .tag{font-size:.66rem}
+}
+@media (prefers-reduced-motion:reduce){.poster,.playhover{transition:none}.card:hover .poster{transform:none}}
+
+/* notes below the mockup */
+.notes{max-width:78rem;color:var(--muted);line-height:1.55;font-size:.92rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.4rem}
+.notes h3{margin:0 0 .4rem;font:700 1rem var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--mustard)}
+.notes p{margin:0}
+.sw{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+.sw span{font:600 .72rem var(--label);letter-spacing:.06em;padding:.5rem .6rem;border-radius:4px;border:1px solid #0004;min-width:92px}
+.spec b{display:block;color:var(--ivory)}
+</style>
+</head>
+<body>
+<div class="bar" role="toolbar" aria-label="Preview width">
+  <b>Reelhouse home page mockup</b>
+  <button type="button" data-show="all" aria-pressed="true">All three</button>
+  <button type="button" data-show="desktop" aria-pressed="false">Desktop 1280</button>
+  <button type="button" data-show="tablet" aria-pressed="false">Tablet 820</button>
+  <button type="button" data-show="mobile" aria-pressed="false">Phone 390</button>
+  <small>Invented titles and generated artwork. Hover or tab onto a poster to see the interaction; arrows scroll the rows.</small>
+</div>
+
+<main class="stage">
+  <section class="slot" data-dev="desktop"><h2>Desktop, 1280 px</h2><div class="fit"><div class="device" data-w="1280"></div></div></section>
+  <section class="slot" data-dev="tablet"><h2>Tablet, 820 px</h2><div class="fit"><div class="device" data-w="820"></div></div></section>
+  <section class="slot" data-dev="mobile"><h2>Phone, 390 px</h2><div class="fit"><div class="device" data-w="390"></div></div></section>
+
+  <section class="notes" aria-label="Design notes">
+    <div><h3>Palette</h3><p>Espresso base, tobacco panels, ivory text. Mustard is the one action colour; burnt orange stays in the logo and fills; olive marks watched.</p>
+      <div class="sw"><span style="background:#1C1109;color:#F7ECD3">#1C1109 espresso</span><span style="background:#2E1B10;color:#F7ECD3">#2E1B10 tobacco</span><span style="background:#F7ECD3;color:#1C1109">#F7ECD3 ivory</span><span style="background:#E9A92B;color:#1C1109">#E9A92B mustard</span><span style="background:#C8501B;color:#F7ECD3">#C8501B orange</span><span style="background:#7F8B35;color:#13180a">#7F8B35 olive</span></div></div>
+    <div class="spec"><h3>Type</h3><p><b style="font:800 1.5rem var(--display)">Fraunces, headings</b><b style="font:500 1rem var(--sans)">Inter, interface and body text</b><b style="font:600 1.05rem var(--label);letter-spacing:.1em;text-transform:uppercase">Barlow Condensed, labels</b>The logo keeps Shrikhand and is unchanged.</p></div>
+    <div><h3>Three decorations per screen</h3><p>Woodgrain header with its marquee dot line, the sunburst behind the hero art, and ticket-shaped labels. No grain on posters, no frames around them.</p></div>
+    <div><h3>Wording</h3><p>New Arrivals and The Collection are used for the movie and TV rows here. "Recently Screened" would suit a watch-history row, which Reelhouse does not have yet, so it is not shown. Admin pages keep plain wording.</p></div>
+    <div><h3>Not in this mockup</h3><p>The video player page, movie and show pages and admin pages. The player keeps its layout and controls; only colours and fonts follow the new tokens.</p></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  // Invented titles only. Artwork is generated here so it looks like posters without being any real film.
+  var MOVIES=[["Harbour Lights",2021,0],["The Velvet Hour",2019,1],["Copper Canyon",2023,2],["Neon Diner Nights",2018,3],["Static Bloom",2022,4],["Orchard Road",2017,5],["Paper Lanterns",2020,6],["Quiet Engines",2024,7],["Saffron Skies",2016,8],["Sunday Reel",2015,9]];
+  var SHOWS=[["Lantern Street",3,1],["Brass and Bramble",2,2],["The Night Shift Club",5,3],["Kestrel Bay",4,4],["Dusty Roads",1,5],["Fern and Co",6,6],["Tin Cup Valley",2,7],["Salt Marsh",3,8]];
+  var CONT=[["Copper Canyon","1h 12m left",62,2],["Lantern Street","S2 E4 · 31m left",35,1],["Harbour Lights","48m left",78,0],["The Night Shift Club","S1 E7 · 12m left",90,3],["Quiet Engines","1h 40m left",12,7]];
+  var PAL=[["#E9A92B","#C8501B","#2E1B10"],["#C8501B","#5a1e0a","#F0C65A"],["#7F8B35","#1f2a12","#F0C65A"],["#E9A92B","#6b2f1a","#1C1109"],["#F0C65A","#7a3b17","#2E1B10"],["#B8693A","#2E1B10","#E9A92B"],["#9AA64A","#33280f","#F7ECD3"],["#C8501B","#1C1109","#F0C65A"],["#E9A92B","#3d1f12","#C8501B"],["#D98A2B","#47291A","#F7ECD3"]];
+  function art(i,w,h,id,seed){
+    var p=PAL[i%PAL.length],k=(i*37+seed)%7,s='';
+    s+='<defs><linearGradient id="g'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+p[0]+'"/><stop offset=".62" stop-color="'+p[1]+'"/><stop offset="1" stop-color="'+p[2]+'"/></linearGradient></defs>';
+    s+='<rect width="'+w+'" height="'+h+'" fill="url(#g'+id+')"/>';
+    var cx=w*(0.3+0.4*((i*13%10)/10)),cy=h*0.38,r=Math.min(w,h)*0.2;
+    s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+p[2]+'" opacity=".55"/><circle cx="'+cx+'" cy="'+cy+'" r="'+r*0.62+'" fill="#F7ECD3" opacity=".85"/>';
+    var x=0,bh,n=0;
+    s+='<g fill="#1C1109" opacity=".92">';
+    while(x<w){var bw=w*(0.05+((i+n*3)%5)*0.018);bh=h*(0.16+(((i*7+n*5+k)%6)/6)*0.28);s+='<rect x="'+x.toFixed(1)+'" y="'+(h-bh).toFixed(1)+'" width="'+(bw+1).toFixed(1)+'" height="'+bh.toFixed(1)+'"/>';x+=bw;n++}
+    s+='</g>';
+    return s;
+  }
+  function poster(t,i,n){var id='p'+n+'_'+i;return '<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+art(i,200,300,id,1)+'</svg>'}
+  function still(t,i,n){var id='w'+n+'_'+i;return '<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+art(i+3,320,180,id,5)+'</svg>'}
+  var PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+  var CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+  var CHEV_L='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  var CHEV_R='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  function row(title,link,body,label){return '<section class="row" aria-label="'+label+'"><div class="row-head"><h2>'+title+'</h2><div class="arrows"><button type="button" data-dir="-1" aria-label="Scroll '+label+' left">'+CHEV_L+'</button><button type="button" data-dir="1" aria-label="Scroll '+label+' right">'+CHEV_R+'</button></div><a href="#" onclick="return false">'+link+'</a></div><ul class="track">'+body+'</ul></section>'}
+  function build(n){
+    var cont=CONT.map(function(c,j){return '<li><a class="card wide" href="#" onclick="return false"><div class="poster">'+still(c[0],c[3],n)+'<span class="left">'+c[1]+'</span><span class="playhover"><span>'+PLAY+'</span></span><span class="bar-prog" role="img" aria-label="'+c[2]+' percent watched"><i style="width:'+c[2]+'%"></i></span></div><div class="cap"><b>'+c[0]+'</b></div></a></li>'}).join('');
+    var mov=MOVIES.map(function(m,j){var tag=j==1||j==5?'<span class="tag">'+CHECK+'Watched</span>':(j==3?'<span class="tag resume">Resume</span>':'');
+      return '<li><a class="card" href="#" onclick="return false"><div class="poster">'+poster(m[0],m[2],n)+tag+'<span class="playhover"><span>'+PLAY+'</span></span></div><div class="cap"><b>'+m[0]+'</b><small>'+m[1]+'</small></div></a></li>'}).join('');
+    var sh=SHOWS.map(function(m,j){return '<li><a class="card" href="#" onclick="return false"><div class="poster">'+poster(m[0],m[2]+2,n)+'<span class="playhover"><span>'+PLAY+'</span></span></div><div class="cap"><b>'+m[0]+'</b><small>'+m[1]+(m[1]==1?' season':' seasons')+'</small></div></a></li>'}).join('');
+    var logo='<svg width="40" height="40" viewBox="40 10 112 112" aria-hidden="true"><defs><linearGradient id="lg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2C94C"/><stop offset=".5" stop-color="#F2A02B"/><stop offset="1" stop-color="#D9531E"/></linearGradient></defs><path d="M48 18 H91 L137 47 Q145 52 145 61 V75 Q145 84 137 89 L91 116 H67 V88 L112 62 L67 36 H48 Z" fill="url(#lg'+n+')" stroke="url(#lg'+n+')" stroke-linejoin="round"/><path d="M76 45 L111 62 L76 80 Z" fill="#2B170C"/></svg>';
+    var hero='<svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+art(8,800,460,'h'+n,3)+'</svg>';
+    return '<div class="page">'+
+     '<header class="hdr"><a class="logo" href="#" onclick="return false" aria-label="Reelhouse home">'+logo+'<span>Reelhouse</span></a>'+
+     '<nav aria-label="Main"><ul class="nav"><li><a href="#" onclick="return false" aria-current="page">Home</a></li><li><a href="#" onclick="return false">Movies</a></li><li><a href="#" onclick="return false">TV Shows</a></li><li><a href="#" onclick="return false">Libraries</a></li></ul></nav>'+
+     '<div class="hdr-end"><div class="search" role="search">Search</div><span class="who" aria-label="Signed in as an example user">AB</span></div></header>'+
+     '<section class="hero" aria-label="Featured"><div class="hero-art">'+hero+'</div><div class="rays" aria-hidden="true"></div><div class="hero-body"><span class="ticket">Continue watching</span><h1>Copper Canyon</h1><div class="meta"><span>2023</span><i>/</i><span>Western</span><i>/</i><span>Drama</span></div><p class="blurb">A surveyor and a retired sheriff cross a drought-struck valley to settle one last land dispute before the rains arrive.</p><div class="btns"><a class="btn btn-play" href="#" onclick="return false">'+PLAY+'Resume</a><a class="btn btn-ghost" href="#" onclick="return false">Details</a></div></div></section>'+
+     '<div class="rows">'+row('Continue Watching','View all',cont,'Continue Watching')+row('New Arrivals','All movies',mov,'New Arrivals')+row('The Collection','All TV shows',sh,'The Collection')+'</div>'+
+     '<div class="foot"><span>Manage libraries</span></div></div>';
+  }
+  var devs=document.querySelectorAll('.device');
+  devs.forEach(function(d,i){d.innerHTML=build(i);d.style.width=d.dataset.w+'px'});
+  document.addEventListener('click',function(e){var b=e.target.closest('.arrows button');if(!b)return;var tr=b.closest('.row').querySelector('.track');var rm=matchMedia('(prefers-reduced-motion:reduce)').matches;tr.scrollBy({left:(+b.dataset.dir)*tr.clientWidth*0.85,behavior:rm?'auto':'smooth'})});
+  function fit(){document.querySelectorAll('.fit').forEach(function(f){var d=f.firstElementChild;if(!f.offsetParent&&!f.parentElement.offsetParent)return;var w=+d.dataset.w,avail=f.parentElement.clientWidth,sc=Math.min(1,avail/w);d.style.transform='scale('+sc+')';f.style.width=(w*sc)+'px';f.style.height=(d.offsetHeight*sc)+'px'})}
+  document.querySelectorAll('.bar button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.bar button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});var s=b.dataset.show;document.querySelectorAll('.slot[data-dev]').forEach(function(sl){sl.hidden=!(s==='all'||sl.dataset.dev===s)});fit()})});
+  addEventListener('resize',fit);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+  fit();setTimeout(fit,400);
+})();
+</script>
+</body>
+</html>
