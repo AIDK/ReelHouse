@@ -1635,6 +1635,12 @@ select {
   border-width: 1.5px;
 }
 
+.genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 .genre-chip {
   border-color: var(--rh-line);
   color: var(--rh-teal);
@@ -2046,13 +2052,27 @@ select {
   box-shadow: none;
 }
 
+.wide-backdrop {
+  position: absolute;
+  inset: 0;
+  background-position: center 20%;
+  background-size: cover;
+}
+
 .wide-art img.wide-fallback {
   object-position: center 20%;
   filter: blur(6px) brightness(0.7);
   transform: scale(1.15);
 }
 
-.poster-card:hover .wide-art img.wide-fallback {
+.poster-card:hover .wide-backdrop {
+  position: absolute;
+  inset: 0;
+  background-position: center 20%;
+  background-size: cover;
+}
+
+.wide-art img.wide-fallback {
   transform: scale(1.15);
 }
 
