@@ -34,21 +34,41 @@ else
 
     @if (featured is not null)
     {
+        var featuredMark = _marks.GetValueOrDefault(featured.MediaFileId);
+        var resuming = featuredMark is { Watched: false, Fraction: > 0 };
         <section class="hero" aria-labelledby="home-title">
-            @if (featured.HasBackdrop)
-            {
-                <img src="/artwork/match/@(featured.MatchId)/backdrop" alt="" />
-            }
-            <div class="hero-arch" aria-hidden="true"></div>
-            <div class="starburst" aria-hidden="true">Tonight!</div>
-            <div class="hero-copy">
-                <div>
-                    <p class="hero-kicker">Recently added</p>
-                    <h1 id="home-title">@featured.Title@(featured.Year is int year ? $" ({year})" : "")</h1>
-                    <p><a class="btn-link" href="/movies/@featured.MatchId">View details</a></p>
+            <div class="hero-art">
+                @if (featured.HasBackdrop)
+                {
+                    <img src="/artwork/match/@(featured.MatchId)/backdrop" alt="" />
+                }
+            </div>
+            <div class="rays" aria-hidden="true"></div>
+            <div class="hero-body">
+                <span class="ticket">@(resuming ? "Continue watching" : "New arrival")</span>
+                <h1 id="home-title">@featured.Title</h1>
+                @if (featured.Year is not null || featured.Genres is { Count: > 0 })
+                {
+                    <p class="meta">
+                        @if (featured.Year is int year)
+                        {
+                            <span>@year</span>
+                        }
+                        @if (featured.Genres is { Count: > 0 })
+                        {
+                            <span>@string.Join(" / ", featured.Genres.Take(2))</span>
+                        }
+                    </p>
+                }
+                @if (!string.IsNullOrWhiteSpace(featured.Overview))
+                {
+                    <p class="blurb">@featured.Overview</p>
+                }
+                <div class="btns">
+                    <a class="btn btn-play" href="/watch/@featured.MediaFileId"><Icon Name="play" Size="18" />@(resuming ? "Resume" : "Play")</a>
+                    <a class="btn btn-ghost" href="/movies/@featured.MatchId">Details</a>
                 </div>
             </div>
-            <div class="hero-stripes" aria-hidden="true"></div>
         </section>
     }
     else
@@ -61,10 +81,12 @@ else
     <div class="browse-rows@(featured is null ? " browse-rows-flat" : string.Empty)">
     @if (_continue.Count > 0)
     {
+        <section class="row" aria-label="Continue Watching">
         <div class="row-head">
-            <h2 class="section-title">Continue watching</h2>
+            <h2 class="section-title">Continue Watching</h2>
+            <Arrows Label="Continue Watching" />
         </div>
-        <ul class="poster-row" aria-label="Continue watching">
+        <ul class="poster-row" aria-label="Continue Watching">
             @foreach (var item in _continue)
             {
                 <li>
@@ -72,16 +94,19 @@ else
                 </li>
             }
         </ul>
+        </section>
     }
 
     @if (hasMovies)
     {
-        <div class="row-head">
-            <h2 class="section-title">Recently added</h2>
-            <a class="section-link" href="/movies">All movies</a>
-        </div>
         @if (rest.Count > 0)
         {
+        <section class="row" aria-label="New Arrivals">
+        <div class="row-head">
+            <h2 class="section-title">New Arrivals</h2>
+            <Arrows Label="New Arrivals" />
+            <a class="section-link" href="/movies">All movies</a>
+        </div>
             <ul class="poster-row" aria-label="Recently added movies">
                 @foreach (var title in rest)
                 {
@@ -90,13 +115,16 @@ else
                     </li>
                 }
             </ul>
+        </section>
         }
     }
 
     @if (_recentShows.Count > 0)
     {
+        <section class="row" aria-label="The Collection">
         <div class="row-head">
-            <h2 class="section-title">Shows</h2>
+            <h2 class="section-title">The Collection</h2>
+            <Arrows Label="The Collection" />
             <a class="section-link" href="/shows">All shows</a>
         </div>
         <ul class="poster-row" aria-label="Recently matched shows">
@@ -107,6 +135,7 @@ else
                 </li>
             }
         </ul>
+        </section>
     }
 
     <AuthorizeView Roles="@Roles.Administrator">

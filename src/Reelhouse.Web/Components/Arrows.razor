@@ -1,0 +1,11 @@
+@* Previous and next buttons for the poster row after them. Hidden on touch screens, where people swipe.
+   wwwroot/js/carousel.js scrolls the row; without script the row still scrolls by swipe, wheel and keyboard. *@
+<div class="arrows">
+    <button type="button" data-carousel-dir="-1" aria-label="Scroll @Label left"><Icon Name="chevron-left" Size="16" /></button>
+    <button type="button" data-carousel-dir="1" aria-label="Scroll @Label right"><Icon Name="chevron-right" Size="16" /></button>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+}

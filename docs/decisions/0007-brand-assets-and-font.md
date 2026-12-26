@@ -18,3 +18,7 @@ The logo SVGs use live text set in Manrope with fallbacks. Without Manrope, the 
 ## Update 2026-12-25: 70s theme
 
 The UI moved to a 70s theme (approved from mockups). Manrope is replaced by Shrikhand (logo, headings, big buttons) and Nunito (body text), both SIL OFL 1.1 and bundled in `wwwroot/fonts/` with their licence texts. The logo is inlined in `Brand.razor` with the theme colours; the source files in `branding/Logo` are unchanged.
+
+## Update 2026-12-26: Retro Cinema refresh
+
+Headings now use Fraunces, interface text Inter and labels Barlow Condensed (all SIL OFL 1.1, bundled in `wwwroot/fonts/` with licence texts). Shrikhand stays, but only inside the logo, which is unchanged. Nunito is no longer bundled.

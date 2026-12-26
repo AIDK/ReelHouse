@@ -10,6 +10,15 @@
     {
         <span class="poster-placeholder" aria-hidden="true">@(Item.Title.Length > 0 ? Item.Title[0].ToString().ToUpperInvariant() : "?")</span>
     }
+    <span class="play-hover" aria-hidden="true"><span><Icon Name="play" Size="22" /></span></span>
+    @if (Mark is { Watched: true })
+    {
+        <span class="tag"><Icon Name="check" Size="11" />Watched</span>
+    }
+    else if (Mark is { Fraction: > 0 })
+    {
+        <span class="tag tag-resume">Resume</span>
+    }
     @if (Mark is { Watched: false, Fraction: > 0 })
     {
         <span class="progress-bar" role="img" aria-label="@((int)Math.Round(Mark.Fraction * 100)) percent watched"><span style="width: @((int)Math.Round(Mark.Fraction * 100))%"></span></span>
@@ -18,10 +27,6 @@
     @if (Item.Year is int year)
     {
         <span class="muted">@year</span>
-    }
-    @if (Mark is { Watched: true })
-    {
-        <span class="watched-state">&#10003; Watched</span>
     }
 </a>
 

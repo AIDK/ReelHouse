@@ -1,36 +1,53 @@
 /* Reelhouse palette, from branding/Documentation/COLOR_PALETTE.md.
-   70s theme (approved 2026-12-25): chocolate-brown base, mustard-orange accent, burnt-orange and avocado stripes.
+   Retro Cinema, Modern Experience: espresso base, tobacco panels, warm ivory text, mustard as the action colour,
+   burnt orange for fills and stickers, olive for watched states.
    The token names come from the earlier teal palette and are kept so every rule that uses them follows the theme:
-   --rh-teal is the main accent (mustard orange), --rh-blue is burnt orange, --rh-amber is yellow. */
+   --rh-teal is the main accent (mustard), --rh-blue is burnt orange, --rh-amber is a light mustard highlight. */
 :root {
-  --rh-teal: #F2A02B;
-  --rh-blue: #D9531E;
-  --rh-amber: #F2C94C;
-  --rh-avocado: #8F9A3A;
-  --rh-light: #FFF0D2;
-  --rh-midnight: #2B170C;
-  --rh-deep-navy: #3E2312;
-  --rh-muted: #DDBF90;
-  --rh-panel: #3E2312;
-  --rh-line: #8A5A2E;
-  --rh-line-soft: #5B3720;
-  --rh-wood: repeating-linear-gradient(90deg, #A9692F 0, #A9692F 6px, #8A5427 6px, #8A5427 10px, #B97A3A 10px, #B97A3A 13px, #96602B 13px, #96602B 19px);
-  --rh-stripes: linear-gradient(180deg, #D9531E 0 33.4%, #F2A02B 33.4% 66.7%, #8F9A3A 66.7% 100%);
-  --rh-display: "Shrikhand", Georgia, "Times New Roman", serif;
+  --rh-teal: #E9A92B;
+  --rh-blue: #C8501B;
+  --rh-amber: #F0C65A;
+  --rh-avocado: #7F8B35;
+  --rh-light: #F7ECD3;
+  --rh-midnight: #1C1109;
+  --rh-deep-navy: #2E1B10;
+  --rh-muted: #CDB28A;
+  --rh-panel: #2E1B10;
+  --rh-line: #7A4E2B;
+  --rh-line-soft: #47291A;
+  --rh-wood: repeating-linear-gradient(90deg, #8D5A2B 0, #8D5A2B 6px, #744622 6px, #744622 10px, #9A6430 10px, #9A6430 13px, #7F4F26 13px, #7F4F26 19px);
+  --rh-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --rh-label: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --rh-pad: clamp(1rem, 3vw, 2.5rem);
 }
 
-/* Shrikhand and Nunito are bundled locally under the SIL OFL 1.1 (wwwroot/fonts/OFL-*.txt). */
+/* Fraunces, Inter and Barlow Condensed are bundled locally, and Shrikhand stays in the logo, all under the
+   SIL OFL 1.1 (wwwroot/fonts/OFL-*.txt). */
 @font-face {
-  font-family: "Shrikhand";
-  src: url("../fonts/Shrikhand.ttf") format("truetype");
-  font-weight: 400;
+  font-family: "Fraunces";
+  src: url("../fonts/Fraunces.ttf") format("truetype");
+  font-weight: 100 900;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Nunito";
-  src: url("../fonts/Nunito.ttf") format("truetype");
-  font-weight: 200 1000;
+  font-family: "Inter";
+  src: url("../fonts/Inter.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../fonts/BarlowCondensed-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Shrikhand";
+  src: url("../fonts/Shrikhand.ttf") format("truetype");
+  font-weight: 400;
   font-display: swap;
 }
 
@@ -49,7 +66,7 @@ body {
 body {
   background: var(--rh-midnight);
   color: var(--rh-light);
-  font-family: "Nunito", "Segoe UI", Arial, sans-serif;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
   font-size: 1rem;
   line-height: 1.55;
 }
@@ -102,7 +119,7 @@ h1[tabindex]:focus-visible {
   display: flex;
   align-items: center;
   padding: 1.25rem 2rem;
-  background: linear-gradient(var(--rh-midnight) 60%, rgba(43, 23, 12, 0));
+  background: linear-gradient(var(--rh-midnight) 60%, rgba(28, 17, 9, 0));
   position: relative;
   z-index: 2;
 }
@@ -294,7 +311,7 @@ button {
 }
 
 button:hover {
-  background: rgba(242, 160, 43, 0.16);
+  background: rgba(233, 169, 43, 0.16);
 }
 
 button.primary {
@@ -304,7 +321,7 @@ button.primary {
 }
 
 button.primary:hover {
-  background: #F7B955;
+  background: #F2BA4A;
 }
 
 button.danger {
@@ -372,7 +389,7 @@ table.data td {
 }
 
 table.data tbody tr:hover td {
-  background: rgba(242, 160, 43, 0.07);
+  background: rgba(233, 169, 43, 0.07);
 }
 
 table.data code {
@@ -614,7 +631,7 @@ td img.poster {
   display: flex;
   align-items: flex-end;
   overflow: hidden;
-  background: linear-gradient(115deg, #5a2f14 0%, #8a3d17 45%, #3a1d0e 100%);
+  background: linear-gradient(115deg, #3a2112 0%, #5a2f14 55%, #1C1109 100%);
 }
 
 .hero > img {
@@ -630,8 +647,8 @@ td img.poster {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, var(--rh-midnight) 0%, rgba(43, 23, 12, 0.55) 40%, rgba(43, 23, 12, 0) 75%),
-    linear-gradient(90deg, rgba(43, 23, 12, 0.9), rgba(43, 23, 12, 0) 65%);
+  background: linear-gradient(0deg, var(--rh-midnight) 0%, rgba(28, 17, 9, 0.55) 40%, rgba(28, 17, 9, 0) 75%),
+    linear-gradient(90deg, rgba(28, 17, 9, 0.9), rgba(28, 17, 9, 0) 65%);
 }
 
 .hero-copy {
@@ -657,7 +674,7 @@ body:has(.browse) .site-header {
   left: 0;
   right: 0;
   padding: 1.25rem 40px;
-  background: linear-gradient(rgba(43, 23, 12, 0.96) 30%, rgba(43, 23, 12, 0));
+  background: linear-gradient(rgba(28, 17, 9, 0.96) 30%, rgba(28, 17, 9, 0));
   border-bottom: 0;
 }
 
@@ -708,7 +725,7 @@ body:has(.browse) .site-header {
 }
 
 .hero p {
-  color: #F0DDB8;
+  color: #EAD9B6;
   margin: 0 0 1.25rem;
 }
 
@@ -1169,8 +1186,8 @@ button.play-button {
 .title-hero-fade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(43, 23, 12, 0.2) 0%, rgba(43, 23, 12, 0.75) 60%, var(--rh-midnight) 100%),
-    linear-gradient(90deg, rgba(43, 23, 12, 0.7) 0%, rgba(43, 23, 12, 0) 70%);
+  background: linear-gradient(180deg, rgba(28, 17, 9, 0.2) 0%, rgba(28, 17, 9, 0.75) 60%, var(--rh-midnight) 100%),
+    linear-gradient(90deg, rgba(28, 17, 9, 0.7) 0%, rgba(28, 17, 9, 0) 70%);
 }
 
 .title-hero-body {
@@ -1217,7 +1234,7 @@ button.play-button {
 .title-overview {
   max-width: 42rem;
   margin: 0.9rem 0 0;
-  color: #F6E6C6;
+  color: #EAD9B6;
 }
 
 .title-actions {
@@ -1355,7 +1372,7 @@ button.play-button {
   justify-content: center;
   width: 44px;
   height: 44px;
-  background: rgba(43, 23, 12, 0.7);
+  background: rgba(28, 17, 9, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 50%;
 }
@@ -1390,7 +1407,7 @@ button.play-button {
   min-height: 0;
   padding: 0;
   color: var(--rh-light);
-  background: rgba(43, 23, 12, 0.7);
+  background: rgba(28, 17, 9, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 50%;
   cursor: pointer;
@@ -1494,41 +1511,51 @@ button.play-button {
 }
 
 /* ------------------------------------------------------------------------------------------------
-   70s theme: wood-panel header with stripes, sunburst heroes with rainbow arches, wood-framed pictures,
-   fat retro headings and pill buttons. Colours come from the tokens at the top of this file.
+   Retro Cinema refresh. Three decorations at most per screen: the woodgrain header with its marquee dots,
+   the sunburst behind the hero art and ticket-shaped labels. Posters stay plain so they remain the focus.
    ------------------------------------------------------------------------------------------------ */
-body {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1.6px, transparent 1.8px);
-  background-size: 24px 24px;
-}
-
 h1,
 h2,
 .section-title,
 .hero h1 {
   font-family: var(--rh-display);
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  text-shadow: 2px 2px 0 var(--rh-blue);
+  font-weight: 700;
+  letter-spacing: -0.005em;
 }
 
-h1 {
-  text-shadow: 3px 3px 0 var(--rh-blue);
+.hero-kicker,
+.ticket,
+.site-nav a,
+.section-link,
+.poster-card .muted,
+.title-meta,
+.episode-number,
+.genre-chip,
+.season-tab,
+.tag {
+  font-family: var(--rh-label);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
 }
 
-/* Header: wood panelling with the three stripes under it. */
+/* Header: a slim woodgrain strip with a row of marquee dots under it. It scrolls away with the page. */
 .site-header,
 body:has(.browse) .site-header {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.4rem;
+  min-height: 64px;
+  padding: 0.55rem var(--rh-pad);
   background: var(--rh-wood);
   border-bottom: 0;
-  padding-bottom: calc(1.25rem + 18px);
-  flex-wrap: wrap;
-  gap: 0.75rem 1.5rem;
-}
-
-body:has(.browse) .site-header {
-  padding-left: 40px;
-  padding-right: 40px;
+  box-shadow: inset 0 -18px 24px -18px rgba(0, 0, 0, 0.45);
 }
 
 .site-header::after {
@@ -1536,55 +1563,51 @@ body:has(.browse) .site-header {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 18px;
-  background: var(--rh-stripes);
+  bottom: -7px;
+  height: 7px;
+  background: radial-gradient(circle at 7px 3.5px, var(--rh-amber) 2.4px, transparent 3px) 0 0 / 16px 7px repeat-x, var(--rh-midnight);
+}
+
+.brand-logo {
+  height: 42px;
 }
 
 .site-nav {
-  gap: 0.5rem;
+  gap: 0.3rem;
+  margin-left: 0;
+  font-size: 0.95rem;
 }
 
 .site-nav a {
-  padding: 0.35rem 1rem;
+  padding: 0.4rem 0.95rem;
   color: var(--rh-light);
-  font-weight: 700;
+  background: rgba(28, 17, 9, 0.25);
   border-radius: 999px;
+  text-decoration: none;
 }
 
 .site-nav a:hover {
   color: var(--rh-light);
-  background: rgba(43, 23, 12, 0.35);
+  background: rgba(28, 17, 9, 0.45);
 }
 
 .site-nav a.active {
   color: var(--rh-midnight);
   background: var(--rh-teal);
+  box-shadow: 0 2px 0 #7A4A10;
 }
 
-/* Buttons: pills with a hard shadow, big ones in the display face. */
+/* Buttons: pills with a hard shadow. */
 button {
   border-radius: 999px;
   border-width: 2px;
 }
 
 button.primary,
-.play-button,
-.hero .btn-link {
-  font-family: var(--rh-display);
-  font-weight: 400;
+.play-button {
+  font-weight: 700;
   border-radius: 999px;
-  box-shadow: 0 4px 0 #A8571A;
-}
-
-.hero .btn-link {
-  color: var(--rh-midnight);
-  background: var(--rh-teal);
-}
-
-.hero .btn-link:hover {
-  color: var(--rh-midnight);
-  background: #F7B955;
+  box-shadow: 0 4px 0 #8A5A12;
 }
 
 button.primary {
@@ -1602,15 +1625,14 @@ select {
 }
 
 .panel {
-  border-width: 2px;
-  border-color: var(--rh-line);
-  border-radius: 18px;
+  border-width: 1px;
+  border-color: var(--rh-line-soft);
+  border-radius: 14px;
 }
 
 .genre-chip,
 .season-tab {
-  border-width: 2px;
-  font-weight: 700;
+  border-width: 1.5px;
 }
 
 .genre-chip {
@@ -1618,132 +1640,10 @@ select {
   color: var(--rh-teal);
 }
 
-/* Pictures sit in wood frames with a burnt-orange offset shadow. */
-.poster-card img,
-.poster-placeholder,
-.episode-thumb,
-.title-poster {
-  border: 6px solid transparent;
-  border-radius: 18px;
-  background: var(--rh-deep-navy) padding-box, var(--rh-wood) border-box;
-  box-shadow: 0 0 0 2px var(--rh-midnight), 6px 6px 0 var(--rh-blue);
-}
-
-.poster-card:hover img,
-.poster-card:hover .poster-placeholder {
-  box-shadow: 0 0 0 2px var(--rh-midnight), 8px 10px 0 var(--rh-blue);
-}
-
-.episode-thumb {
-  border-radius: 18px;
-}
-
-.episode-thumb img {
-  border-radius: 12px;
-}
-
-.title-poster {
-  box-sizing: border-box;
-  object-fit: cover;
-}
-
-.poster-title {
-  font-weight: 800;
-}
-
-/* Hero banners (dashboard and title pages): sunburst rays, a rainbow arch, a sticker and stripes. */
-.hero::before,
-.title-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: repeating-conic-gradient(from 0deg at 85% 115%, rgba(255, 255, 255, 0.11) 0 5deg, transparent 5deg 10deg);
-  pointer-events: none;
-}
-
-.hero::after,
-.title-hero-fade {
-  z-index: 2;
-}
-
-.hero-arch,
-.title-arch {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  width: var(--arch, 300px);
-  height: var(--arch, 300px);
-  border-top-left-radius: 100%;
-  background: repeating-radial-gradient(circle at 100% 100%, #D9531E 0 30px, #F2A02B 30px 60px, #F2C94C 60px 90px, #8F9A3A 90px 120px);
-  opacity: 0.92;
-  pointer-events: none;
-}
-
-.starburst {
-  position: absolute;
-  top: 2rem;
-  right: min(330px, 28%);
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 120px;
-  height: 120px;
-  padding: 0;
-  text-align: center;
-  font-family: var(--rh-display);
-  font-size: 1.1rem;
-  line-height: 1;
-  color: #B23A12;
-  background: var(--rh-amber);
-  clip-path: polygon(50.0% 0.0%, 58.5% 13.0%, 71.7% 5.0%, 73.7% 20.3%, 89.1% 18.8%, 84.2% 33.5%, 98.7% 38.9%, 88.0% 50.0%, 98.7% 61.1%, 84.2% 66.5%, 89.1% 81.2%, 73.7% 79.7%, 71.7% 95.0%, 58.5% 87.0%, 50.0% 100.0%, 41.5% 87.0%, 28.3% 95.0%, 26.3% 79.7%, 10.9% 81.2%, 15.8% 66.5%, 1.3% 61.1%, 12.0% 50.0%, 1.3% 38.9%, 15.8% 33.5%, 10.9% 18.8%, 26.3% 20.3%, 28.3% 5.0%, 41.5% 13.0%);
-  transform: rotate(-10deg);
-  text-shadow: none;
-  pointer-events: none;
-}
-
-.hero::after {
-  z-index: 2;
-}
-
-.hero-copy {
-  z-index: 3;
-}
-
-.hero-stripes,
-.title-hero::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 3;
-  height: 18px;
-  background: var(--rh-stripes);
-}
-
-.hero-stripes {
-  display: block;
-}
-
-.title-hero {
-  border-width: 0;
-  border-radius: 16px;
-}
-
-.title-hero-backdrop {
-  opacity: 0.7;
-}
-
-.title-hero-body {
-  z-index: 3;
-  padding-bottom: calc(clamp(1rem, 3vw, 2rem) + 18px);
-}
-
-.title-hero-plain {
-  background: linear-gradient(135deg, #5a2f14, #8a3d17 60%, #3a1d0e);
+.season-tab-on,
+.icon-button-on,
+.episode-tick-on {
+  color: var(--rh-midnight);
 }
 
 .icon-button,
@@ -1752,13 +1652,485 @@ select {
   border-color: var(--rh-teal);
 }
 
-.icon-button-on,
-.episode-tick-on {
+.episode-tick {
+  background: rgba(28, 17, 9, 0.75);
+}
+
+/* ---- Home hero: about half the window height, title on solid colour, art on the right ---- */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: clamp(360px, 52vh, 540px);
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  background: var(--rh-midnight);
+}
+
+.hero-art {
+  position: absolute;
+  inset: 0 0 0 28%;
+  z-index: -3;
+  background: linear-gradient(135deg, #5a2f14, #8a3d17 60%, #3a1d0e);
+}
+
+.hero-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  display: block;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(90deg, var(--rh-midnight) 0, var(--rh-midnight) 32%, rgba(28, 17, 9, 0.93) 44%, rgba(28, 17, 9, 0) 78%),
+    linear-gradient(0deg, var(--rh-midnight), rgba(28, 17, 9, 0) 38%);
+}
+
+.hero::after {
+  content: none;
+}
+
+.rays {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-conic-gradient(from 0deg at 82% 112%, rgba(240, 198, 90, 0.11) 0 4deg, transparent 4deg 9deg);
+  -webkit-mask: linear-gradient(90deg, transparent 35%, #000 70%);
+  mask: linear-gradient(90deg, transparent 35%, #000 70%);
+  pointer-events: none;
+}
+
+.hero-body {
+  max-width: min(40rem, 62%);
+  padding: 0 var(--rh-pad) clamp(1.4rem, 3vw, 2.4rem);
+}
+
+.ticket {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.9rem;
+  font-size: 0.85rem;
+  color: var(--rh-midnight);
+  background: var(--rh-amber);
+  border-radius: 3px;
+  -webkit-mask: radial-gradient(circle 5px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 5px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+
+.hero h1 {
+  margin: 0.7rem 0 0.5rem;
+  font-size: clamp(2.1rem, 5vw, 3.8rem);
+  font-weight: 800;
+  line-height: 1.02;
+  text-wrap: balance;
+  text-shadow: none;
+}
+
+.hero .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin: 0;
+  font-family: var(--rh-label);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rh-muted);
+}
+
+.hero .blurb {
+  display: -webkit-box;
+  max-width: 34rem;
+  margin: 0.7rem 0 1.1rem;
+  line-height: 1.5;
+  color: #EAD9B6;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 48px;
+  padding: 0 1.4rem;
+  font: 700 1rem var(--rh-body, inherit);
+  text-decoration: none;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+.btn-play {
+  color: var(--rh-midnight);
+  background: var(--rh-teal);
+  box-shadow: 0 4px 0 #8A5A12;
+}
+
+.btn-play:hover {
+  color: var(--rh-midnight);
+  background: #F2BA4A;
+}
+
+.btn-ghost {
+  color: var(--rh-light);
+  background: rgba(28, 17, 9, 0.67);
+  border-color: var(--rh-line);
+}
+
+.btn-ghost:hover {
+  color: var(--rh-light);
   border-color: var(--rh-teal);
 }
 
-.episode-tick {
-  background: rgba(43, 23, 12, 0.75);
+/* ---- Rows and carousels ---- */
+.browse-rows {
+  margin-top: 0;
+  padding: 1.6rem 0 3rem;
+}
+
+.browse-rows-flat {
+  padding-top: 0;
+}
+
+.browse-grid {
+  padding: 2rem var(--rh-pad) 3rem;
+}
+
+.browse .panel {
+  margin: 2rem var(--rh-pad);
+}
+
+.browse-rows > p,
+.browse-rows > .footer-link {
+  padding: 0 var(--rh-pad);
+}
+
+.row {
+  margin: 0 0 1.5rem;
+}
+
+.row-head {
+  align-items: center;
+  gap: 1rem;
+  padding: 0 var(--rh-pad);
+  margin-bottom: 0.4rem;
+}
+
+.row-head .section-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.4vw, 1.65rem);
+  text-shadow: none;
+}
+
+.row-head .section-link {
+  margin-left: auto;
+  color: var(--rh-teal);
+}
+
+.arrows {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.arrows button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  color: var(--rh-light);
+  background: var(--rh-panel);
+  border: 1.5px solid var(--rh-line);
+  border-radius: 50%;
+}
+
+.arrows button:hover {
+  color: var(--rh-teal);
+  border-color: var(--rh-teal);
+}
+
+.arrows svg {
+  width: 16px;
+  height: 16px;
+}
+
+.browse-rows .poster-row,
+.poster-row {
+  gap: clamp(0.7rem, 1.3vw, 1.1rem);
+  margin: 0;
+  padding: 0.4rem var(--rh-pad) 0.8rem;
+  scroll-padding-left: var(--rh-pad);
+}
+
+.poster-row > li {
+  flex: 0 0 auto;
+}
+
+/* ---- Cards: one poster size per breakpoint, wide 16:9 cards for Continue Watching ---- */
+.poster-grid,
+.browse-grid .poster-grid {
+  grid-template-columns: repeat(auto-fill, var(--rh-poster-w));
+  justify-content: start;
+  gap: 1.6rem clamp(0.7rem, 1.3vw, 1.1rem);
+}
+
+:root {
+  --rh-poster-w: 176px;
+  --rh-wide-w: 320px;
+}
+
+.poster-card {
+  position: relative;
+  width: var(--rh-poster-w);
+  color: var(--rh-light);
+}
+
+.poster-row .poster-card.wide {
+  width: var(--rh-wide-w);
+}
+
+.poster-card img,
+.poster-placeholder {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: var(--rh-deep-navy);
+  box-shadow: 0 0 0 1px var(--rh-line-soft);
+  object-fit: cover;
+}
+
+.poster-card:hover img,
+.poster-card:hover .poster-placeholder,
+.poster-card:focus-visible img,
+.poster-card:focus-visible .poster-placeholder {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 2px var(--rh-teal), 0 14px 24px rgba(0, 0, 0, 0.6);
+}
+
+.poster-card:focus-visible {
+  outline: none;
+}
+
+.poster-card .poster-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poster-card:hover .poster-title {
+  color: var(--rh-light);
+}
+
+.poster-card .muted {
+  font-size: 0.85rem;
+}
+
+/* Play icon that fades in over a card on hover or keyboard focus. */
+.poster-card .play-hover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  color: var(--rh-midnight);
+  background: linear-gradient(0deg, rgba(28, 17, 9, 0.8), rgba(28, 17, 9, 0.2) 60%);
+  border-radius: 8px;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+
+.poster-card .play-hover > span {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: var(--rh-teal);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 #8A5A12;
+}
+
+.poster-card:hover .play-hover,
+.poster-card:focus-visible .play-hover {
+  opacity: 1;
+}
+
+.poster-card.wide .play-hover {
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+}
+
+/* Ticket labels on a poster: Watched (olive) and Resume (light mustard). */
+.tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.75rem;
+  color: #13180A;
+  background: var(--rh-avocado);
+  border-radius: 3px;
+}
+
+.tag-resume {
+  color: var(--rh-midnight);
+  background: var(--rh-amber);
+}
+
+.tag .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.watched-state {
+  display: none;
+}
+
+/* Continue Watching card: backdrop (or the poster, blurred, when there is none) and a bold progress bar. */
+.wide-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: linear-gradient(135deg, #5a2f14, #3a1d0e);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--rh-line-soft);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.poster-card:hover .wide-art,
+.poster-card:focus-visible .wide-art {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 2px var(--rh-teal), 0 14px 24px rgba(0, 0, 0, 0.6);
+}
+
+.poster-card .wide-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+
+.poster-card:hover .wide-art img {
+  transform: none;
+  box-shadow: none;
+}
+
+.wide-art img.wide-fallback {
+  object-position: center 20%;
+  filter: blur(6px) brightness(0.7);
+  transform: scale(1.15);
+}
+
+.poster-card:hover .wide-art img.wide-fallback {
+  transform: scale(1.15);
+}
+
+.wide-art .progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  margin: 0;
+  background: rgba(0, 0, 0, 0.65);
+  border-radius: 0;
+}
+
+.wide-art .progress-bar > span {
+  border-radius: 0 4px 4px 0;
+}
+
+.wide-left {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 0.18rem 0.5rem;
+  font-family: var(--rh-label);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: rgba(28, 17, 9, 0.85);
+  border: 1px solid var(--rh-line);
+  border-radius: 3px;
+}
+
+/* ---- Title pages: same hero idea, no stickers; the sunburst is a faint ray pattern ---- */
+.title-hero {
+  border-width: 0;
+  border-radius: 14px;
+}
+
+.title-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: repeating-conic-gradient(from 0deg at 85% 115%, rgba(240, 198, 90, 0.08) 0 5deg, transparent 5deg 10deg);
+  pointer-events: none;
+}
+
+.title-hero-fade {
+  z-index: 2;
+}
+
+.title-hero-body {
+  z-index: 3;
+}
+
+.title-hero-backdrop {
+  opacity: 0.7;
+}
+
+.title-hero-plain {
+  background: linear-gradient(135deg, #3a2112, #5a2f14 60%, #1C1109);
+}
+
+.title-poster {
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--rh-line-soft), 0 12px 28px rgba(0, 0, 0, 0.55);
+  object-fit: cover;
+}
+
+.title-hero-text h1 {
+  font-weight: 800;
+  text-shadow: none;
+}
+
+.episode-thumb {
+  border-radius: 8px;
 }
 
 .episode-heading {
@@ -1774,10 +2146,11 @@ select {
   justify-content: center;
   min-width: 22px;
   height: 22px;
-  padding: 0 4px;
+  padding: 0 5px;
   margin-top: 1px;
   box-sizing: border-box;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
   color: var(--rh-light);
   background: var(--rh-blue);
   border-radius: 999px;
@@ -1787,86 +2160,87 @@ select {
   content: none;
 }
 
-.season-tab-on,
-.icon-button-on,
-.episode-tick-on {
-  color: var(--rh-midnight);
-}
-
-@media (max-width: 960px) {
-  .hero-arch,
-  .title-arch {
-    --arch: 240px;
+@media (max-width: 900px) {
+  :root {
+    --rh-poster-w: 150px;
+    --rh-wide-w: 290px;
   }
 
-  .starburst {
-    width: 104px;
-    height: 104px;
-    right: min(250px, 24%);
-    font-size: 1rem;
+  .hero {
+    height: clamp(340px, 50vh, 440px);
+  }
+
+  .hero-body {
+    max-width: 70%;
   }
 }
 
 @media (max-width: 600px) {
-  .hero-arch,
-  .title-arch {
-    --arch: 150px;
-  }
-
-  .starburst {
-    top: 0.75rem;
-    right: 0.75rem;
-    width: 76px;
-    height: 76px;
-    font-size: 0.75rem;
+  :root {
+    --rh-poster-w: 128px;
+    --rh-wide-w: 236px;
   }
 
   .site-header,
   body:has(.browse) .site-header {
-    padding: 0.8rem 1rem calc(0.8rem + 18px);
+    padding: 0.7rem 1rem 0.9rem;
+  }
+
+  .brand-logo {
+    height: 36px;
   }
 
   .site-nav {
-    gap: 0.25rem;
-    margin-left: 0;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .site-nav a {
-    padding: 0.3rem 0.7rem;
+    white-space: nowrap;
+    padding: 0.4rem 0.8rem;
   }
-}
 
-/* Fixes after the first visual check. */
-.site-header {
-  z-index: 50;
-}
-
-/* The home banner sticker sits low, clear of the fixed header and its nav. */
-.hero .starburst {
-  top: auto;
-  bottom: 190px;
-  right: min(230px, 20%);
-}
-
-/* On title pages the arch is a quiet backdrop so it never competes with the overview text. */
-.title-arch {
-  --arch: 220px;
-  opacity: 0.4;
-}
-
-@media (max-width: 960px) {
-  .title-arch {
-    --arch: 160px;
+  .hero {
+    flex-direction: column;
+    justify-content: flex-end;
+    height: auto;
+    padding-top: 230px;
   }
-}
 
-@media (max-width: 600px) {
-  .hero .starburst {
+  .hero-art {
+    inset: 0 0 auto 0;
+    height: 300px;
+  }
+
+  .hero::before {
+    background: linear-gradient(0deg, var(--rh-midnight) 34%, rgba(28, 17, 9, 0) 62%);
+  }
+
+  .rays {
     display: none;
   }
 
-  .title-arch {
-    --arch: 110px;
-    opacity: 0.3;
+  .hero-body {
+    width: 100%;
+    max-width: none;
+  }
+
+  .btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .arrows {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-card:hover img,
+  .poster-card:hover .poster-placeholder,
+  .poster-card:hover .wide-art {
+    transform: none;
   }
 }

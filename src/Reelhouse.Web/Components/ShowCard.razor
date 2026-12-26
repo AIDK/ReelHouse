@@ -9,6 +9,7 @@
     {
         <span class="poster-placeholder" aria-hidden="true">@(Item.Title.Length > 0 ? Item.Title[0].ToString().ToUpperInvariant() : "?")</span>
     }
+    <span class="play-hover" aria-hidden="true"><span><Icon Name="play" Size="22" /></span></span>
     <span class="poster-title">@Item.Title</span>
     <span class="muted">@(Item.Year is int year ? year.ToString() + " · " : "")@(Item.EpisodeCount == 1 ? "1 episode" : $"{Item.EpisodeCount} episodes")</span>
 </a>
