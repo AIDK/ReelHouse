@@ -41,7 +41,7 @@ internal sealed class ArtworkFolder(IOptions<ReelhouseOptions> options) : IArtwo
 
     private string Resolve(string fileName)
     {
-        if (!ArtworkRecord.IsValidFileName(fileName) && !IsCandidateName(fileName))
+        if (!ArtworkRecord.IsValidFileName(fileName) && !IsCandidateName(fileName) && !FallbackArtwork.IsValidFileName(fileName))
         {
             throw new ArgumentException("Unexpected artwork file name.", nameof(fileName));
         }

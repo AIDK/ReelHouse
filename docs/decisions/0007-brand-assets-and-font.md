@@ -22,3 +22,7 @@ The UI moved to a 70s theme (approved from mockups). Manrope is replaced by Shri
 ## Update 2026-12-26: Retro Cinema refresh
 
 Headings now use Fraunces, interface text Inter and labels Barlow Condensed (all SIL OFL 1.1, bundled in `wwwroot/fonts/` with licence texts). Shrikhand stays, but only inside the logo, which is unchanged. Nunito is no longer bundled.
+
+## Update 2026-12-28: Reelhouse 2049
+
+The Retro Cinema theme is retired. Space Grotesk (headings), Inter (interface text) and JetBrains Mono (technical data and labels) replace Fraunces, Barlow Condensed and Shrikhand; all are SIL OFL 1.1 and bundled in `wwwroot/fonts/` so Reelhouse works offline. The Fraunces, Barlow Condensed and Shrikhand files and the retro mockup are removed. The wordmark is plain text in Space Grotesk (`Brand.razor`).

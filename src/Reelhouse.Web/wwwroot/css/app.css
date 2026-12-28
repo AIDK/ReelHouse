@@ -1,35 +1,28 @@
-/* Reelhouse palette, from branding/Documentation/COLOR_PALETTE.md.
-   Retro Cinema, Modern Experience: espresso base, tobacco panels, warm ivory text, mustard as the action colour,
-   burnt orange for fills and stickers, olive for watched states.
-   The token names come from the earlier teal palette and are kept so every rule that uses them follows the theme:
-   --rh-teal is the main accent (mustard), --rh-blue is burnt orange, --rh-amber is a light mustard highlight. */
+/* Reelhouse base styles. The Reelhouse 2049 palette and type tokens live here; css/theme-2049.css is loaded after
+   this file and restyles the chrome, the home page and the cards.
+   Colour: Void Black, Graphite, Steel Blue, Neon Amber (the action colour), Electric Cyan (new and status), Cold Silver.
+   The token names come from earlier palettes and are kept so every rule that uses them follows the theme:
+   --rh-teal is the main accent (amber) and --rh-blue the secondary accent (cyan). */
 :root {
-  --rh-teal: #E9A92B;
-  --rh-blue: #C8501B;
-  --rh-amber: #F0C65A;
-  --rh-avocado: #7F8B35;
-  --rh-light: #F7ECD3;
-  --rh-midnight: #1C1109;
-  --rh-deep-navy: #2E1B10;
-  --rh-muted: #CDB28A;
-  --rh-panel: #2E1B10;
-  --rh-line: #7A4E2B;
-  --rh-line-soft: #47291A;
-  --rh-wood: repeating-linear-gradient(90deg, #8D5A2B 0, #8D5A2B 6px, #744622 6px, #744622 10px, #9A6430 10px, #9A6430 13px, #7F4F26 13px, #7F4F26 19px);
-  --rh-display: "Fraunces", Georgia, "Times New Roman", serif;
-  --rh-label: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --rh-teal: #F28C45;
+  --rh-blue: #36C7C9;
+  --rh-amber: #FFA566;
+  --rh-avocado: #36C7C9;
+  --rh-light: #C7CDD4;
+  --rh-midnight: #090B0F;
+  --rh-deep-navy: #151A21;
+  --rh-muted: #8590A0;
+  --rh-panel: #151A21;
+  --rh-line: rgba(199, 205, 212, 0.28);
+  --rh-line-soft: #252E38;
+  --rh-wood: none;
+  --rh-display: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+  --rh-label: "JetBrains Mono", Consolas, "Courier New", monospace;
   --rh-pad: clamp(1rem, 3vw, 2.5rem);
 }
 
-/* Fraunces, Inter and Barlow Condensed are bundled locally, and Shrikhand stays in the logo, all under the
-   SIL OFL 1.1 (wwwroot/fonts/OFL-*.txt). */
-@font-face {
-  font-family: "Fraunces";
-  src: url("../fonts/Fraunces.ttf") format("truetype");
-  font-weight: 100 900;
-  font-display: swap;
-}
-
+/* Inter, Space Grotesk and JetBrains Mono are bundled locally, so Reelhouse needs no internet connection to look
+   right. All three are under the SIL OFL 1.1 (wwwroot/fonts/OFL-*.txt). */
 @font-face {
   font-family: "Inter";
   src: url("../fonts/Inter.ttf") format("truetype");
@@ -38,16 +31,16 @@
 }
 
 @font-face {
-  font-family: "Barlow Condensed";
-  src: url("../fonts/BarlowCondensed-SemiBold.ttf") format("truetype");
-  font-weight: 600;
+  font-family: "Space Grotesk";
+  src: url("../fonts/SpaceGrotesk.ttf") format("truetype");
+  font-weight: 300 700;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Shrikhand";
-  src: url("../fonts/Shrikhand.ttf") format("truetype");
-  font-weight: 400;
+  font-family: "JetBrains Mono";
+  src: url("../fonts/JetBrainsMono.ttf") format("truetype");
+  font-weight: 100 800;
   font-display: swap;
 }
 
@@ -1511,7 +1504,7 @@ button.play-button {
 }
 
 /* ------------------------------------------------------------------------------------------------
-   Retro Cinema refresh. Three decorations at most per screen: the woodgrain header with its marquee dots,
+   Earlier decoration layer (superseded by theme-2049.css). Three decorations at most per screen: the woodgrain header with its marquee dots,
    the sunburst behind the hero art and ticket-shaped labels. Posters stay plain so they remain the focus.
    ------------------------------------------------------------------------------------------------ */
 h1,

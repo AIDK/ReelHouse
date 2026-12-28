@@ -189,7 +189,7 @@ app.UseAntiforgery();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 // Sign-out is a GET link. SameSite=Strict stops cross-site requests from carrying the cookie.
-app.MapGet("/artwork/match/{matchId:guid}/{kind}", async (Guid matchId, string kind, ArtworkService artwork, CancellationToken cancellationToken) =>
+app.MapGet("/artwork/match/{matchId:guid}/{kind}", async (Guid matchId, string kind, bool? fallback, ArtworkService artwork, CancellationToken cancellationToken) =>
 {
     if (!Enum.TryParse<ArtworkKind>(kind, ignoreCase: true, out var parsed))
     {
@@ -197,7 +197,20 @@ app.MapGet("/artwork/match/{matchId:guid}/{kind}", async (Guid matchId, string k
     }
 
     var bytes = await artwork.GetMatchArtAsync(matchId, parsed, cancellationToken);
-    return bytes is null ? Results.NotFound() : Results.Bytes(bytes, "image/jpeg");
+    if (bytes is not null)
+    {
+        return Results.Bytes(bytes, "image/jpeg");
+    }
+
+    // A stand-in is served only when asked for (?fallback=true), and only for backdrops. A missing poster stays
+    // missing: we never fabricate a movie poster.
+    if (fallback != true || parsed != ArtworkKind.Backdrop)
+    {
+        return Results.NotFound();
+    }
+
+    var standIn = await artwork.GetFallbackAsync(matchId, parsed, cancellationToken);
+    return Results.Bytes(standIn, "image/svg+xml");
 }).RequireAuthorization();
 
 // Episode stills, by the id of the stored episode details. The id is looked up; the file name never comes from the request.

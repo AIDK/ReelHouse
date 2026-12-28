@@ -26,11 +26,8 @@ else
     var current = CurrentSeason();
     <article class="title-page" aria-labelledby="show-title">
         <p class="title-back"><a href="/shows">Back to shows</a></p>
-        <header class="title-hero@(show.HasBackdrop ? string.Empty : " title-hero-plain")">
-            @if (show.HasBackdrop)
-            {
-                <img class="title-hero-backdrop" src="/artwork/match/@(show.MatchId)/backdrop" alt="" />
-            }
+        <header class="title-hero@(show.HasBackdrop ? string.Empty : " title-hero-generated")">
+            <img class="title-hero-backdrop" src="/artwork/match/@(show.MatchId)/backdrop@(show.HasBackdrop ? "" : "?fallback=true")" alt="" />
             <div class="title-hero-fade" aria-hidden="true"></div>
             <div class="title-hero-body">
                 @if (show.HasPoster)

@@ -1,6 +1,6 @@
 # Design direction: Reelhouse 2049
 
-Status: prototype (home page and shared chrome). Not yet applied to every page.
+Status: approved 2026-12-28 and being applied across the app.
 
 ## Identity
 Routes explored:
@@ -21,12 +21,12 @@ Routes explored:
 - TV: show hero, season tabs, episode rows with progress.
 - Player: edge-to-edge, controls auto-hide, mono timecodes.
 
-## Decisions awaiting approval
-1. Generated fallback artwork when a title has no backdrop (recommended: yes).
-2. Four derived colours beyond the brief's six.
-3. Bundle fonts locally (recommended).
-4. Retire the Retro Cinema fonts and styles once the new theme covers all pages.
-5. Nav shows only what exists today.
-6. Server status for everyone or admins only.
-7. Hero auto-rotation (8s, pause on hover) or manual only.
-8. Player timeline thumbnails deferred; the server does not generate them.
+## Decisions (approved 2026-12-28)
+1. Generated fallback artwork for titles with no backdrop: yes. A deterministic SVG skyline (no lettering, never a fake poster), drawn once and cached in the artwork folder. Served by `/artwork/match/{id}/backdrop?fallback=true`.
+2. All four derived colours are part of the design system.
+3. Space Grotesk, Inter and JetBrains Mono are bundled locally.
+4. Retro Cinema is retired, including Fraunces, Barlow Condensed and Shrikhand.
+5. Navigation shows only what exists today. My List comes later.
+6. Server status is shown to administrators only.
+7. Hero rotates every 8 seconds, with previous/next, pagination bars and a pause button. It pauses on hover, keyboard focus and a hidden tab, and does not rotate under reduced motion.
+8. Player timeline previews are deferred until the player and playback are right.

@@ -24,6 +24,23 @@ public sealed class ArtworkServiceTests
     }
 
     [Fact]
+    public async Task Fallback_IsDrawnOnceThenReadFromTheFolder()
+    {
+        var env = new Env();
+        var matchId = Guid.NewGuid();
+
+        var first = await env.Service.GetFallbackAsync(matchId, ArtworkKind.Backdrop, CancellationToken.None);
+        var key = Assert.Single(env.Folder.Files.Keys);
+        env.Folder.Files[key] = new byte[] { 7 };
+        var second = await env.Service.GetFallbackAsync(matchId, ArtworkKind.Backdrop, CancellationToken.None);
+
+        Assert.True(FallbackArtwork.IsValidFileName(key));
+        Assert.NotEmpty(first);
+        Assert.Equal(new byte[] { 7 }, second);
+        Assert.Empty(env.Store.Rows);
+    }
+
+    [Fact]
     public async Task Fetch_WithTheSamePicture_DoesNotDownloadAgain()
     {
         var env = new Env();
