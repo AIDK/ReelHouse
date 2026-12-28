@@ -6,6 +6,7 @@
 @inject CatalogService Catalog
 @inject WatchProgressService Progress
 @inject ShowCatalogService ShowCatalog
+@inject NavigationManager Nav
 
 <PageTitle>Reelhouse</PageTitle>
 
@@ -44,8 +45,10 @@ else
                 }
             </div>
             <div class="rays" aria-hidden="true"></div>
+            <span class="reticle reticle-tl" aria-hidden="true"></span>
+            <span class="reticle reticle-tr" aria-hidden="true"></span>
             <div class="hero-body">
-                <span class="ticket">@(resuming ? "Continue watching" : "New arrival")</span>
+                <span class="ticket">@(resuming ? "Continue watching" : "New in your library")</span>
                 <h1 id="home-title">@featured.Title</h1>
                 @if (featured.Year is not null || featured.Genres is { Count: > 0 })
                 {
@@ -65,8 +68,8 @@ else
                     <p class="blurb">@featured.Overview</p>
                 }
                 <div class="btns">
-                    <a class="btn btn-play" href="/watch/@featured.MediaFileId"><Icon Name="play" Size="18" />@(resuming ? "Resume" : "Play")</a>
-                    <a class="btn btn-ghost" href="/movies/@featured.MatchId">Details</a>
+                    <a class="btn btn-play" href="/watch/@featured.MediaFileId"><Icon Name="play" Size="16" />@(resuming ? "Resume" : "Play now")</a>
+                    <a class="btn btn-ghost" href="/movies/@featured.MatchId">More info</a>
                 </div>
             </div>
         </section>
@@ -101,40 +104,70 @@ else
     {
         @if (rest.Count > 0)
         {
-        <section class="row" aria-label="New Arrivals">
+        var lead = rest[0];
+        var more = rest.Skip(1).Take(6).ToList();
+        <section class="row" aria-label="Recently Added">
         <div class="row-head">
-            <h2 class="section-title">New Arrivals</h2>
-            <Arrows Label="New Arrivals" />
+            <h2 class="section-title">Recently added</h2>
             <a class="section-link" href="/movies">All movies</a>
         </div>
-            <ul class="poster-row" aria-label="Recently added movies">
-                @foreach (var title in rest)
-                {
-                    <li>
-                        <PosterCard Item="title" Href="@($"/movies/{title.MatchId}")" Mark="@_marks.GetValueOrDefault(title.MediaFileId)" />
-                    </li>
-                }
-            </ul>
+        <div class="feature-split">
+            <a class="feature-card" href="/movies/@lead.MatchId">
+                <span class="feature-art" style="@ArtStyle(lead.MatchId, lead.HasBackdrop, lead.HasPoster)"></span>
+                <span class="feature-text">
+                    <span class="tag-new">New</span>
+                    <strong>@lead.Title</strong>
+                    <span class="feature-meta">@(lead.Year is int ly ? ly.ToString() : "")@(lead.Genres is { Count: > 0 } ? " · " + string.Join(" / ", lead.Genres.Take(2)) : "")</span>
+                    @if (!string.IsNullOrWhiteSpace(lead.Overview))
+                    {
+                        <span class="feature-blurb">@lead.Overview</span>
+                    }
+                </span>
+            </a>
+            @if (more.Count > 0)
+            {
+                <ul class="feature-grid" aria-label="More recently added movies">
+                    @foreach (var title in more)
+                    {
+                        <li><PosterCard Item="title" Href="@($"/movies/{title.MatchId}")" Mark="@_marks.GetValueOrDefault(title.MediaFileId)" /></li>
+                    }
+                </ul>
+            }
+        </div>
         </section>
         }
     }
 
     @if (_recentShows.Count > 0)
     {
-        <section class="row" aria-label="The Collection">
+        var tiles = _recentShows.Take(3).ToList();
+        var others = _recentShows.Skip(3).ToList();
+        <section class="row" aria-label="TV Shows">
         <div class="row-head">
-            <h2 class="section-title">The Collection</h2>
-            <Arrows Label="The Collection" />
+            <h2 class="section-title">TV shows</h2>
             <a class="section-link" href="/shows">All shows</a>
         </div>
-        <ul class="poster-row" aria-label="Recently matched shows">
-            @foreach (var show in _recentShows)
+        <div class="show-strip">
+            @foreach (var (show, i) in tiles.Select((t, i) => (t, i)))
             {
-                <li>
-                    <ShowCard Item="show" Href="@($"/shows/{show.MatchId}")" />
-                </li>
+                <a class="strip-tile@(i == 0 && tiles.Count > 1 ? " strip-wide" : "")" href="/shows/@show.MatchId">
+                    <span class="feature-art" style="@ArtStyle(show.MatchId, show.HasBackdrop, show.HasPoster)"></span>
+                    <span class="feature-text">
+                        <strong>@show.Title</strong>
+                        <span class="feature-meta">@(show.Year is int sy ? sy + " · " : "")@(show.EpisodeCount == 1 ? "1 episode" : $"{show.EpisodeCount} episodes")</span>
+                    </span>
+                </a>
             }
-        </ul>
+        </div>
+        @if (others.Count > 0)
+        {
+            <ul class="poster-row" aria-label="More shows">
+                @foreach (var show in others)
+                {
+                    <li><ShowCard Item="show" Href="@($"/shows/{show.MatchId}")" /></li>
+                }
+            </ul>
+        }
         </section>
     }
 
@@ -145,16 +178,40 @@ else
         }
     </AuthorizeView>
 
-    <AuthorizeView Roles="@Roles.Administrator">
-        <p class="footer-link"><a href="/admin/libraries">Manage libraries</a></p>
-    </AuthorizeView>
+    <footer class="status-line" aria-label="Server status">
+        <span><i class="dot" aria-hidden="true"></i>Server online</span>
+        <span>@Host</span>
+        <AuthorizeView Roles="@Roles.Administrator">
+            <a href="/admin/libraries">Manage libraries</a>
+        </AuthorizeView>
+    </footer>
     </div>
 }
 </div>
 
 @code {
+    // A CSS background that shows the backdrop, or the poster when a title has no backdrop. A title with neither
+    // gets the atmospheric gradient from the theme.
+    private static string ArtStyle(Guid matchId, bool hasBackdrop, bool hasPoster)
+    {
+        var layers = new List<string>();
+        if (hasBackdrop)
+        {
+            layers.Add($"url('/artwork/match/{matchId}/backdrop')");
+        }
+
+        if (hasPoster)
+        {
+            layers.Add($"url('/artwork/match/{matchId}/poster')");
+        }
+
+        return layers.Count == 0 ? string.Empty : "background-image: " + string.Join(", ", layers);
+    }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string Host => new Uri(Nav.Uri).Authority;
 
     private Dashboard? _dashboard;
     private IReadOnlyList<ShowTitle>? _recentShows;

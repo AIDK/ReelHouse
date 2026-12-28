@@ -29,6 +29,9 @@ Status: Milestone 1. Updated with each dependency.
 
 ## Notices
 
+### Space Grotesk and JetBrains Mono (SIL Open Font License 1.1)
+Space Grotesk: copyright 2020 The Space Grotesk Project Authors. JetBrains Mono: copyright 2020 The JetBrains Mono Project Authors. Both are licensed under the SIL Open Font License, Version 1.1. Licence texts: `src/Reelhouse.Web/wwwroot/fonts/OFL-SpaceGrotesk.txt` and `OFL-JetBrainsMono.txt`. They must accompany any distributed copy of the fonts.
+
 ### Shrikhand, Fraunces, Inter and Barlow Condensed (SIL Open Font License 1.1)
 Shrikhand: copyright (c) 2015 Jonny Pinhorn. Fraunces: copyright 2018 The Fraunces Project Authors. Inter: copyright 2020 The Inter Project Authors. Barlow Condensed: copyright 2017 The Barlow Project Authors. All four fonts are licensed under the SIL Open Font License, Version 1.1. The full licence texts are in `src/Reelhouse.Web/wwwroot/fonts/OFL-Shrikhand.txt`, `OFL-Fraunces.txt`, `OFL-Inter.txt` and `OFL-BarlowCondensed.txt` and must accompany any distributed copy of the fonts. Nunito and Manrope, used earlier, are no longer bundled.
 
