@@ -106,10 +106,6 @@ else if (_info is not null)
             {
                 <p class="player-note error" role="alert">@_failure</p>
             }
-            else if (_info.Warning is not null)
-            {
-                <p class="player-note" role="note">@_info.Warning</p>
-            }
             else if (_needsScan)
             {
                 <p class="player-note" role="note">If there is no sound, an administrator can run a library scan so Reelhouse learns this file's audio format, then press play again.</p>
