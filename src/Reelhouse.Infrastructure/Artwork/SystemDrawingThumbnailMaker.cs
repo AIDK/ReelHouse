@@ -16,7 +16,7 @@ public sealed class SystemDrawingThumbnailMaker : IThumbnailMaker
 
     public byte[] MakeJpeg(byte[] image, int width)
     {
-        if (width <= 0 || width > 2000)
+        if (width <= 0 || width > 3000)
         {
             throw new ArgumentOutOfRangeException(nameof(width));
         }
@@ -30,6 +30,8 @@ public sealed class SystemDrawingThumbnailMaker : IThumbnailMaker
                 throw new ArtworkException("The picture is too large to make a thumbnail from.");
             }
 
+            // Never enlarge: a picture smaller than the requested width keeps its own size.
+            width = Math.Min(width, source.Width);
             var height = Math.Max(1, (int)Math.Round(source.Height * (double)width / source.Width));
             using var target = new Bitmap(width, height, PixelFormat.Format24bppRgb);
             using (var graphics = Graphics.FromImage(target))

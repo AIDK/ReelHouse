@@ -24,6 +24,20 @@ public sealed class ThumbnailTests
     }
 
     [Fact]
+    public void MakeJpeg_NeverEnlargesASmallerPicture()
+    {
+        using var source = new Bitmap(400, 200, PixelFormat.Format24bppRgb);
+        using var png = new MemoryStream();
+        source.Save(png, ImageFormat.Png);
+
+        var thumbnail = new SystemDrawingThumbnailMaker().MakeJpeg(png.ToArray(), 2560);
+
+        using var result = Image.FromStream(new MemoryStream(thumbnail));
+        Assert.Equal(400, result.Width);
+        Assert.Equal(200, result.Height);
+    }
+
+    [Fact]
     public void MakeJpeg_RefusesBytesThatAreNotAPicture()
     {
         Assert.Throws<Reelhouse.Application.Artwork.ArtworkException>(() =>

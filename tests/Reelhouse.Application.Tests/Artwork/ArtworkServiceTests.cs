@@ -70,6 +70,21 @@ public sealed class ArtworkServiceTests
     }
 
     [Fact]
+    public async Task Fetch_OfABackdropStoredAt1280_DownloadsTheOriginalSize()
+    {
+        var env = new Env();
+        var matchId = Guid.NewGuid();
+        await env.Service.FetchForMatchAsync(matchId, null, "/back1.jpg", CancellationToken.None);
+        var stored = env.Store.Rows.Single();
+        env.Store.Rows[0] = ArtworkRecord.Create(stored.Id, matchId, ArtworkKind.Backdrop, stored.FileName, ArtworkPaths.SourceHash("/back1.jpg", "w1280"), DateTime.UtcNow);
+
+        await env.Service.FetchForMatchAsync(matchId, null, "/back1.jpg", CancellationToken.None);
+
+        Assert.Equal(2, env.Images.Downloads);
+        Assert.Equal(ArtworkPaths.SourceHash("/back1.jpg", "original"), env.Store.Rows.Single().SourceHash);
+    }
+
+    [Fact]
     public async Task Fetch_WithAChangedPicture_ReplacesTheOldFile()
     {
         var env = new Env();

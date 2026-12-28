@@ -9,7 +9,7 @@ public static partial class ArtworkPaths
 {
     public const string PosterSize = "w780";
     public const string CandidateSize = "w342";
-    public const string BackdropSize = "w1280";
+    public const string BackdropSize = "original";
     public const string StillSize = "w300";
 
     /// <summary>A TMDB picture path such as "/abc123.jpg". Anything else is refused before any request is made.</summary>
