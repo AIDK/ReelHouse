@@ -887,15 +887,18 @@ a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .watch-hud-top h1 { font-size: 1.2rem; margin: 0; }
 .watch-hud-top .muted { margin: 0; font-family: var(--rh-label); font-size: .8rem; }
 .watch-hud-top .watch-back { margin: 0; }
-.watch-hud-bottom {
-  bottom: 4.5rem; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .75rem 1.25rem;
-  padding: 0 var(--rh-pad); pointer-events: none;
-}
-.watch-hud-bottom > * { pointer-events: auto; }
-.watch-hud-bottom .audio-picker { margin: 0; font-family: var(--rh-label); font-size: .8rem; }
-.watch-hud-bottom .next-episode { margin: 0; }
-.watch-stage .player-note, .watch-stage .resume-prompt, .watch-stage > .muted {
+/* The track pickers sit in the top bar so they never cover the browser's own control bar (and its full-screen button). */
+.watch-tools { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem 1.25rem; }
+.watch-tools .audio-picker { margin: 0; font-family: var(--rh-label); font-size: .8rem; }
+.watch-tools .next-episode { margin: 0; }
+.watch-stage .resume-prompt, .watch-stage > .muted {
   position: relative; z-index: 2; margin-inline: var(--rh-pad);
+}
+/* Notes float above the control bar and scroll if they are long, so they are never cut off. */
+.watch-stage .player-note {
+  position: absolute; z-index: 2; left: var(--rh-pad); right: var(--rh-pad); bottom: 5.5rem; margin: 0;
+  max-width: 42rem; max-height: 30vh; overflow-y: auto; padding: .6rem .9rem;
+  background: rgba(9,11,15,.82); border: 1px solid var(--rh-line);
 }
 .watch-stage.is-idle .watch-hud { opacity: 0; pointer-events: none; }
 .watch-stage.is-idle { cursor: none; }
