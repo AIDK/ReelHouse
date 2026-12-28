@@ -1,0 +1,758 @@
+/* Reelhouse 2049. A dark, atmospheric private cinema.
+   Loaded after app.css. It re-points the existing colour tokens, so every page follows the new palette, and it
+   restyles the header, the home hero, the rows and the cards. The mood comes from the artwork; the interface stays
+   flat, almost square and hairline thin. Amber marks where you act or what is live, cyan marks new or status.
+   Space Grotesk, Inter and JetBrains Mono are bundled locally under the SIL OFL 1.1 (wwwroot/fonts/OFL-*.txt). */
+
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("../fonts/SpaceGrotesk.ttf") format("truetype");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../fonts/JetBrainsMono.ttf") format("truetype");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  /* The six brief colours. The old token names stay so every existing rule follows the theme. */
+  --rh-midnight: #090B0F;   /* Void Black: page */
+  --rh-deep-navy: #151A21;  /* Graphite: cards and panels */
+  --rh-panel: #151A21;
+  --rh-line-soft: #252E38;  /* Steel Blue: raised and selected surfaces */
+  --rh-teal: #F28C45;       /* Neon Amber: the action and progress colour */
+  --rh-blue: #36C7C9;       /* Electric Cyan: new and status */
+  --rh-light: #C7CDD4;      /* Cold Silver: text and icons */
+  /* Derived, proposed for approval. */
+  --rh-muted: #8590A0;
+  --rh-line: rgba(199, 205, 212, 0.28);
+  --rh-hair: rgba(199, 205, 212, 0.14);
+  --rh-white: #EEF0F3;
+  --rh-amber: #FFA566;
+  --rh-avocado: #36C7C9;
+  --rh-wood: none;
+  --rh-display: "Space Grotesk", "Inter", "Segoe UI", sans-serif;
+  --rh-label: "JetBrains Mono", Consolas, "Courier New", monospace;
+  --rh-pad: clamp(1.25rem, 4.2vw, 4.5rem);
+  --rh-poster-w: 176px;
+  --rh-wide-w: 340px;
+}
+
+body {
+  background: var(--rh-midnight);
+  color: var(--rh-light);
+}
+
+:focus-visible {
+  outline: 2px solid var(--rh-teal);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+.section-title,
+.hero h1 {
+  font-family: var(--rh-display);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--rh-white);
+}
+
+/* Small technical text is mono, sentence case, not shouted. */
+.hero-kicker,
+.ticket,
+.section-link,
+.poster-card .muted,
+.title-meta,
+.episode-number,
+.genre-chip,
+.season-tab,
+.tag,
+.hero .meta {
+  font-family: var(--rh-label);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+/* ---- Header: a thin bar. On the home page it floats over the hero. ---- */
+.site-header,
+body:has(div.browse) .site-header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 2.2rem;
+  min-height: 72px;
+  padding: 1.1rem var(--rh-pad);
+  background: var(--rh-midnight);
+  border-bottom: 1px solid var(--rh-hair);
+  box-shadow: none;
+}
+
+body:has(div.browse) .site-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: linear-gradient(180deg, rgba(9, 11, 15, 0.85), rgba(9, 11, 15, 0));
+  border-bottom-color: transparent;
+}
+
+.site-header::after {
+  content: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font: 600 0.95rem var(--rh-display);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--rh-white);
+}
+
+.wordmark::before {
+  content: "";
+  width: 3px;
+  height: 1.15rem;
+  background: var(--rh-teal);
+}
+
+.site-nav {
+  gap: 1.6rem;
+  margin-left: 0;
+  font-size: 0.9rem;
+}
+
+.site-nav a {
+  padding: 0.3rem 0;
+  font: 400 0.9rem "Inter", "Segoe UI", sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rh-muted);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+}
+
+.site-nav a:hover {
+  color: var(--rh-light);
+  background: none;
+}
+
+.site-nav a.active {
+  color: var(--rh-white);
+  background: none;
+  border-bottom-color: var(--rh-teal);
+}
+
+/* ---- Buttons: almost square, one amber primary ---- */
+.btn {
+  min-height: 48px;
+  padding: 0 1.7rem;
+  font: 600 0.95rem "Inter", "Segoe UI", sans-serif;
+  border: 1px solid var(--rh-line);
+  border-radius: 2px;
+}
+
+.btn-play {
+  color: #150B04;
+  background: var(--rh-teal);
+  border-color: var(--rh-teal);
+  box-shadow: none;
+}
+
+.btn-play:hover {
+  color: #150B04;
+  background: var(--rh-amber);
+}
+
+.btn-ghost {
+  color: var(--rh-light);
+  background: transparent;
+  border-color: var(--rh-line);
+}
+
+.btn-ghost:hover {
+  color: var(--rh-white);
+  border-color: var(--rh-light);
+}
+
+/* ---- Home hero: full bleed, the artwork carries the mood ---- */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  height: clamp(540px, 86vh, 840px);
+  background: var(--rh-midnight);
+}
+
+.hero-art {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  /* What a title with no backdrop gets: amber haze over a dark skyline. */
+  background:
+    linear-gradient(0deg, rgba(9, 11, 15, 0.6), transparent 55%),
+    radial-gradient(60% 55% at 72% 62%, rgba(242, 140, 69, 0.5), transparent 70%),
+    linear-gradient(180deg, #10151c, #2a1a12 68%, #0b0d11);
+}
+
+.hero-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(90deg, rgba(9, 11, 15, 0.94) 0%, rgba(9, 11, 15, 0.55) 34%, rgba(9, 11, 15, 0) 64%),
+    linear-gradient(0deg, var(--rh-midnight) 0%, rgba(9, 11, 15, 0) 40%),
+    linear-gradient(180deg, rgba(9, 11, 15, 0.7), rgba(9, 11, 15, 0) 22%);
+}
+
+.rays {
+  display: none;
+}
+
+.reticle {
+  position: absolute;
+  z-index: 3;
+  top: 104px;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--rh-line);
+}
+
+.reticle-tl {
+  left: calc(var(--rh-pad) - 14px);
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.reticle-tr {
+  right: calc(var(--rh-pad) - 14px);
+  border-left: 0;
+  border-bottom: 0;
+}
+
+.hero-body {
+  max-width: min(42rem, 92%);
+  padding: 0 var(--rh-pad) clamp(5rem, 13vh, 8.5rem);
+}
+
+.ticket {
+  display: inline-block;
+  padding: 0;
+  margin-bottom: 1.1rem;
+  font-size: 0.8rem;
+  color: var(--rh-teal);
+  background: none;
+  border-radius: 0;
+  -webkit-mask: none;
+  mask: none;
+}
+
+.hero h1 {
+  margin: 0 0 1.1rem;
+  font-size: clamp(3.2rem, 8vw, 7.5rem);
+  font-weight: 500;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.hero .meta {
+  gap: 0.3rem 1.2rem;
+  font-size: 0.78rem;
+  color: var(--rh-muted);
+}
+
+.hero .blurb {
+  max-width: 46ch;
+  margin: 1rem 0 1.6rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #AAB3BE;
+}
+
+/* ---- Signature 1: the light. A slow, faint caustic ripple crosses the hero artwork, like light off water in a
+   Wallace Corporation office. It is the only thing on the page that moves by itself, and only on the hero. ---- */
+.hero-art::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    repeating-radial-gradient(ellipse 140px 90px at 30% 40%, rgba(255, 190, 130, 0.5) 0, rgba(255, 190, 130, 0) 38px, rgba(255, 190, 130, 0.5) 76px),
+    repeating-radial-gradient(ellipse 110px 160px at 70% 60%, rgba(255, 190, 130, 0.45) 0, rgba(255, 190, 130, 0) 30px, rgba(255, 190, 130, 0.45) 60px);
+  background-size: 360px 280px, 300px 340px;
+  mix-blend-mode: soft-light;
+  opacity: 0.4;
+  filter: blur(7px);
+  -webkit-mask: radial-gradient(70% 80% at 78% 30%, #000, transparent 75%);
+  mask: radial-gradient(70% 80% at 78% 30%, #000, transparent 75%);
+  animation: caustic 48s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes caustic {
+  to {
+    background-position: 360px 280px, -300px 340px;
+  }
+}
+
+/* ---- Signature 2: artwork resolves. Backdrops come up from dark and soft to sharp, like a memory being
+   reconstructed. Once, on load. ---- */
+.hero-art img,
+.feature-art,
+.wide-backdrop {
+  animation: resolve 1.1s ease-out both;
+}
+
+@keyframes resolve {
+  from {
+    filter: blur(14px) brightness(0.35) saturate(0.6);
+  }
+
+  to {
+    filter: none;
+  }
+}
+
+/* ---- Rows pull up under the hero so the first row starts inside the artwork ---- */
+.browse-rows {
+  position: relative;
+  z-index: 4;
+  margin-top: -4.5rem;
+  padding: 0 0 3rem;
+}
+
+.browse-rows-flat {
+  margin-top: 0;
+  padding-top: 7rem;
+}
+
+.browse-rows .row {
+  margin-bottom: 3.2rem;
+}
+
+.section-title {
+  font-size: 1.4rem;
+  font-weight: 500;
+  margin: 0;
+}
+
+.row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1.1rem;
+  margin-bottom: 1.1rem;
+  padding: 0 var(--rh-pad);
+}
+
+.arrows button {
+  width: 32px;
+  height: 32px;
+  color: var(--rh-muted);
+  background: transparent;
+  border: 1px solid var(--rh-hair);
+  border-radius: 0;
+}
+
+.arrows button:hover {
+  color: var(--rh-teal);
+  border-color: var(--rh-teal);
+}
+
+.row-head .section-link {
+  margin-left: auto;
+}
+
+.section-link {
+  font-size: 0.78rem;
+  color: var(--rh-muted);
+  text-decoration: none;
+}
+
+.section-link:hover {
+  color: var(--rh-teal);
+  text-decoration: none;
+}
+
+.poster-row,
+.browse-rows .poster-row {
+  padding-left: var(--rh-pad);
+  padding-right: var(--rh-pad);
+}
+
+/* ---- Cards: square-cornered, hairline on hover, amber only on focus ---- */
+.poster-card {
+  color: var(--rh-light);
+}
+
+.poster-card img,
+.poster-placeholder {
+  border-radius: 2px;
+  box-shadow: none;
+  background: var(--rh-deep-navy);
+}
+
+.poster-card:hover img,
+.poster-card:hover .poster-placeholder {
+  transform: none;
+  box-shadow: 0 0 0 1px var(--rh-line);
+}
+
+.poster-card:focus-visible img,
+.poster-card:focus-visible .poster-placeholder,
+.poster-card:focus-visible .wide-art {
+  box-shadow: 0 0 0 2px var(--rh-teal);
+}
+
+.poster-card .poster-title {
+  margin-top: 0.55rem;
+  font: 500 0.95rem var(--rh-display);
+  letter-spacing: -0.01em;
+  color: #E5E8EC;
+}
+
+.poster-card .muted {
+  font-size: 0.74rem;
+  color: var(--rh-muted);
+}
+
+.poster-card .play-hover {
+  border-radius: 2px;
+  color: var(--rh-white);
+  background: linear-gradient(0deg, rgba(9, 11, 15, 0.7), rgba(9, 11, 15, 0) 55%);
+}
+
+.poster-card .play-hover > span {
+  width: 46px;
+  height: 46px;
+  color: var(--rh-white);
+  background: rgba(9, 11, 15, 0.55);
+  border: 1px solid var(--rh-light);
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+.poster-card.wide .play-hover {
+  border-radius: 2px;
+}
+
+/* Tags: mono, outlined. Amber for your progress, cyan for watched and new. */
+.tag {
+  padding: 0.1rem 0.5rem;
+  font-size: 0.7rem;
+  color: var(--rh-blue);
+  background: rgba(9, 11, 15, 0.8);
+  border: 1px solid var(--rh-blue);
+  border-radius: 0;
+}
+
+.tag-resume {
+  color: var(--rh-teal);
+  border-color: var(--rh-teal);
+}
+
+.wide-art {
+  border-radius: 2px;
+  background: var(--rh-deep-navy);
+}
+
+.wide-art img,
+.wide-backdrop {
+  border-radius: 2px;
+}
+
+.progress-bar {
+  height: 3px;
+  background: rgba(199, 205, 212, 0.2);
+  border-radius: 0;
+}
+
+.progress-bar > span {
+  background: var(--rh-teal);
+  border-radius: 0;
+}
+
+/* ---- Recently added: one large feature beside a poster grid ---- */
+.feature-split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(1rem, 2.2vw, 1.8rem);
+  padding: 0 var(--rh-pad);
+}
+
+.feature-card,
+.strip-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 420px;
+  overflow: hidden;
+  color: var(--rh-white);
+  text-decoration: none;
+  background: var(--rh-deep-navy);
+}
+
+.feature-card:hover,
+.strip-tile:hover {
+  outline: 1px solid var(--rh-line);
+}
+
+.feature-card:focus-visible,
+.strip-tile:focus-visible {
+  outline: 2px solid var(--rh-teal);
+  outline-offset: 3px;
+}
+
+.feature-art {
+  position: absolute;
+  inset: 0;
+  background-color: #10151c;
+  background-size: cover;
+  background-position: center 30%;
+  /* A title with no artwork still gets haze and a skyline tone. */
+  background-image: radial-gradient(70% 60% at 65% 60%, rgba(242, 140, 69, 0.35), transparent 70%), linear-gradient(180deg, #10151c, #1d2a30);
+  transition: transform 0.5s ease;
+}
+
+.feature-card:hover .feature-art,
+.strip-tile:hover .feature-art {
+  transform: scale(1.04);
+}
+
+.feature-card::after,
+.strip-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(9, 11, 15, 0.96) 4%, rgba(9, 11, 15, 0.25) 62%);
+}
+
+.feature-text {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 1.6rem;
+}
+
+.feature-text strong {
+  font: 500 clamp(1.6rem, 2.6vw, 2.4rem) var(--rh-display);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.feature-meta {
+  font: 400 0.76rem var(--rh-label);
+  color: var(--rh-muted);
+}
+
+.feature-blurb {
+  display: -webkit-box;
+  max-width: 42ch;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #AAB3BE;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.tag-new {
+  align-self: flex-start;
+  padding: 0.05rem 0.5rem;
+  font: 400 0.7rem var(--rh-label);
+  color: var(--rh-blue);
+  border: 1px solid var(--rh-blue);
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4rem clamp(0.7rem, 1.4vw, 1.2rem);
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature-grid .poster-card {
+  width: 100%;
+}
+
+.feature-grid .poster-card img,
+.feature-grid .poster-placeholder {
+  aspect-ratio: 2 / 3;
+  height: auto;
+}
+
+/* ---- TV shows: an uneven strip of landscape tiles ---- */
+.show-strip {
+  display: flex;
+  gap: clamp(0.8rem, 1.6vw, 1.4rem);
+  padding: 0 var(--rh-pad);
+  margin-bottom: 1.6rem;
+}
+
+.strip-tile {
+  flex: 1 1 0;
+  min-height: 250px;
+  min-width: 0;
+}
+
+.strip-tile.strip-wide {
+  flex: 2 1 0;
+}
+
+/* ---- Status line: the one place the system shows itself ---- */
+.status-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2rem;
+  margin: 3.5rem var(--rh-pad) 0;
+  padding-top: 1.1rem;
+  font: 400 0.76rem var(--rh-label);
+  color: var(--rh-muted);
+  border-top: 1px solid var(--rh-hair);
+}
+
+.status-line a {
+  color: var(--rh-muted);
+  margin-left: auto;
+  text-decoration: none;
+}
+
+.status-line a:hover {
+  color: var(--rh-teal);
+}
+
+.status-line .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 0.55rem;
+  vertical-align: 1px;
+  background: var(--rh-blue);
+  border-radius: 50%;
+}
+
+/* ---- Narrow screens ---- */
+@media (max-width: 960px) {
+  .feature-split {
+    grid-template-columns: 1fr;
+  }
+
+  .feature-card {
+    min-height: 340px;
+  }
+
+  .show-strip {
+    flex-direction: column;
+  }
+
+  .strip-tile {
+    min-height: 200px;
+  }
+
+  .reticle {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    height: clamp(520px, 80vh, 760px);
+  }
+
+  .hero-body {
+    max-width: 92%;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    flex-direction: row;
+    height: clamp(520px, 84vh, 700px);
+    padding-top: 0;
+  }
+
+  .hero-art {
+    inset: 0;
+    height: auto;
+  }
+
+  .hero::before {
+    background:
+      linear-gradient(0deg, var(--rh-midnight) 8%, rgba(9, 11, 15, 0.55) 48%, rgba(9, 11, 15, 0.1) 80%),
+      linear-gradient(180deg, rgba(9, 11, 15, 0.7), rgba(9, 11, 15, 0) 22%);
+  }
+
+  .hero-body {
+    padding-bottom: 4.5rem;
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .site-nav {
+    gap: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-art::after,
+  .hero-art img,
+  .feature-art,
+  .wide-backdrop {
+    animation: none;
+  }
+
+  .feature-art {
+    transition: none;
+  }
+
+  .feature-card:hover .feature-art,
+  .strip-tile:hover .feature-art {
+    transform: none;
+  }
+}
+
+/* ---- Inner pages: spacing under the floating header, squared controls ---- */
+main, .content { padding-top: 1.5rem; }
+input, select, button, .field input, .field select {
+  border-radius: 2px;
+  box-shadow: none;
+  background-color: var(--rh-panel);
+}
+button { font-family: var(--rh-label); font-weight: 500; letter-spacing: .04em; }
+button.primary { background: var(--rh-teal); color: var(--rh-midnight); border-color: var(--rh-teal); box-shadow: none; }
+button.primary:hover { background: var(--rh-amber); }
+button:hover { background: rgba(242,140,69,.14); }
+.browse-controls button.primary, .browse-controls button { border-radius: 2px; box-shadow: none; }
