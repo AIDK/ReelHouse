@@ -29,49 +29,75 @@ else
 {
     var hasMovies = _dashboard.RecentlyAdded.Count > 0;
     var featured = hasMovies ? (_dashboard.RecentlyAdded.FirstOrDefault(t => t.HasBackdrop) ?? _dashboard.RecentlyAdded[0]) : null;
+    // Up to five titles rotate in the hero: those with a backdrop first, then the rest of the recently added.
+    var slides = hasMovies
+        ? _dashboard.RecentlyAdded.OrderByDescending(t => t.HasBackdrop).Take(5).ToList()
+        : new List<CatalogTitle>();
     var rest = featured is null
         ? new List<CatalogTitle>()
         : _dashboard.RecentlyAdded.Where(t => t.MatchId != featured.MatchId).ToList();
 
     @if (featured is not null)
     {
-        var featuredMark = _marks.GetValueOrDefault(featured.MediaFileId);
-        var resuming = featuredMark is { Watched: false, Fraction: > 0 };
-        <section class="hero" aria-labelledby="home-title">
-            <div class="hero-art">
-                @if (featured.HasBackdrop)
-                {
-                    <img src="/artwork/match/@(featured.MatchId)/backdrop" alt="" />
-                }
-            </div>
-            <div class="rays" aria-hidden="true"></div>
-            <span class="reticle reticle-tl" aria-hidden="true"></span>
-            <span class="reticle reticle-tr" aria-hidden="true"></span>
-            <div class="hero-body">
-                <span class="ticket">@(resuming ? "Continue watching" : "New in your library")</span>
-                <h1 id="home-title">@featured.Title</h1>
-                @if (featured.Year is not null || featured.Genres is { Count: > 0 })
-                {
-                    <p class="meta">
-                        @if (featured.Year is int year)
+        <section class="hero" data-hero data-interval="8000" aria-roledescription="carousel" aria-label="Featured titles" aria-labelledby="home-title">
+            @foreach (var (slide, i) in slides.Select((s, i) => (s, i)))
+            {
+                var mark = _marks.GetValueOrDefault(slide.MediaFileId);
+                var resuming = mark is { Watched: false, Fraction: > 0 };
+                <div class="hero-slide@(i == 0 ? " is-active" : string.Empty)" role="group" aria-roledescription="slide" aria-label="@(i + 1) of @slides.Count" inert="@(i != 0)">
+                    <div class="hero-art">
+                        <img src="/artwork/match/@(slide.MatchId)/backdrop@(slide.HasBackdrop ? string.Empty : "?fallback=true")" alt="" />
+                    </div>
+                    <span class="reticle reticle-tl" aria-hidden="true"></span>
+                    <span class="reticle reticle-tr" aria-hidden="true"></span>
+                    <div class="hero-body">
+                        <span class="ticket">@(resuming ? "Continue watching" : "New in your library")</span>
+                        @if (i == 0)
                         {
-                            <span>@year</span>
+                            <h1 id="home-title" class="hero-title">@slide.Title</h1>
                         }
-                        @if (featured.Genres is { Count: > 0 })
+                        else
                         {
-                            <span>@string.Join(" / ", featured.Genres.Take(2))</span>
+                            <h2 class="hero-title">@slide.Title</h2>
                         }
-                    </p>
-                }
-                @if (!string.IsNullOrWhiteSpace(featured.Overview))
-                {
-                    <p class="blurb">@featured.Overview</p>
-                }
-                <div class="btns">
-                    <a class="btn btn-play" href="/watch/@featured.MediaFileId"><Icon Name="play" Size="16" />@(resuming ? "Resume" : "Play now")</a>
-                    <a class="btn btn-ghost" href="/movies/@featured.MatchId">More info</a>
+                        @if (slide.Year is not null || slide.Genres is { Count: > 0 })
+                        {
+                            <p class="meta">
+                                @if (slide.Year is int year)
+                                {
+                                    <span>@year</span>
+                                }
+                                @if (slide.Genres is { Count: > 0 })
+                                {
+                                    <span>@string.Join(" / ", slide.Genres.Take(2))</span>
+                                }
+                            </p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(slide.Overview))
+                        {
+                            <p class="blurb">@slide.Overview</p>
+                        }
+                        <div class="btns">
+                            <a class="btn btn-play" href="/watch/@slide.MediaFileId"><Icon Name="play" Size="16" />@(resuming ? "Resume" : "Play now")</a>
+                            <a class="btn btn-ghost" href="/movies/@slide.MatchId">More info</a>
+                        </div>
+                    </div>
                 </div>
-            </div>
+            }
+            @if (slides.Count > 1)
+            {
+                <div class="hero-controls" role="group" aria-label="Featured title controls">
+                    <button type="button" class="hero-nav" data-hero-dir="-1" aria-label="Previous title"><Icon Name="chevron-left" Size="16" /></button>
+                    <div class="hero-dots">
+                        @foreach (var (slide, i) in slides.Select((s, i) => (s, i)))
+                        {
+                            <button type="button" class="hero-dot@(i == 0 ? " is-active" : string.Empty)" data-hero-go="@i" aria-label="Show @slide.Title" aria-current="@(i == 0 ? "true" : null)"><i></i></button>
+                        }
+                    </div>
+                    <button type="button" class="hero-nav" data-hero-dir="1" aria-label="Next title"><Icon Name="chevron-right" Size="16" /></button>
+                    <button type="button" class="hero-nav hero-toggle" data-hero-toggle aria-label="Pause rotation" aria-pressed="false"><span class="ico-pause"><Icon Name="pause" Size="14" /></span><span class="ico-play"><Icon Name="play" Size="14" /></span></button>
+                </div>
+            }
         </section>
     }
     else
@@ -178,13 +204,13 @@ else
         }
     </AuthorizeView>
 
-    <footer class="status-line" aria-label="Server status">
-        <span><i class="dot" aria-hidden="true"></i>Server online</span>
-        <span>@Host</span>
-        <AuthorizeView Roles="@Roles.Administrator">
+    <AuthorizeView Roles="@Roles.Administrator">
+        <footer class="status-line" aria-label="Server status">
+            <span><i class="dot" aria-hidden="true"></i>Server online</span>
+            <span>@Host</span>
             <a href="/admin/libraries">Manage libraries</a>
-        </AuthorizeView>
-    </footer>
+        </footer>
+    </AuthorizeView>
     </div>
 }
 </div>
@@ -205,7 +231,13 @@ else
             layers.Add($"url('/artwork/match/{matchId}/poster')");
         }
 
-        return layers.Count == 0 ? string.Empty : "background-image: " + string.Join(", ", layers);
+        // No backdrop and no poster: the generated atmospheric stand-in.
+        if (layers.Count == 0)
+        {
+            layers.Add($"url('/artwork/match/{matchId}/backdrop?fallback=true')");
+        }
+
+        return "background-image: " + string.Join(", ", layers);
     }
 
     [CascadingParameter]

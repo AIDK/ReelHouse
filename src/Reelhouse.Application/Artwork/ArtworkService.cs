@@ -91,6 +91,24 @@ public sealed class ArtworkService(
         return record is null ? null : await folder.ReadAsync(record.FileName, cancellationToken);
     }
 
+    /// <summary>
+    /// The generated stand-in background for a title with no artwork. It is drawn once, written to the artwork folder
+    /// and read from there afterwards, so it is never generated twice.
+    /// </summary>
+    public async Task<byte[]> GetFallbackAsync(Guid metadataMatchId, ArtworkKind kind, CancellationToken cancellationToken)
+    {
+        var name = FallbackArtwork.FileName(metadataMatchId, kind);
+        var cached = await folder.ReadAsync(name, cancellationToken);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        var svg = FallbackArtwork.Render(metadataMatchId);
+        await folder.WriteAsync(name, svg, cancellationToken);
+        return svg;
+    }
+
     /// <summary>Match ids in a library that have a stored poster.</summary>
     public Task<IReadOnlySet<Guid>> ListMatchIdsWithPosterAsync(Guid libraryId, CancellationToken cancellationToken) =>
         ListMatchIdsWithAsync(libraryId, ArtworkKind.Poster, cancellationToken);

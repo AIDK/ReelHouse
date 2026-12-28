@@ -2,21 +2,7 @@
    Loaded after app.css. It re-points the existing colour tokens, so every page follows the new palette, and it
    restyles the header, the home hero, the rows and the cards. The mood comes from the artwork; the interface stays
    flat, almost square and hairline thin. Amber marks where you act or what is live, cyan marks new or status.
-   Space Grotesk, Inter and JetBrains Mono are bundled locally under the SIL OFL 1.1 (wwwroot/fonts/OFL-*.txt). */
-
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("../fonts/SpaceGrotesk.ttf") format("truetype");
-  font-weight: 300 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "JetBrains Mono";
-  src: url("../fonts/JetBrainsMono.ttf") format("truetype");
-  font-weight: 100 800;
-  font-display: swap;
-}
+   The fonts are declared in app.css. */
 
 :root {
   /* The six brief colours. The old token names stay so every existing rule follows the theme. */
@@ -55,7 +41,7 @@ body {
 h1,
 h2,
 .section-title,
-.hero h1 {
+.hero .hero-title {
   font-family: var(--rh-display);
   font-weight: 500;
   letter-spacing: -0.03em;
@@ -202,6 +188,23 @@ body:has(div.browse) .site-header {
   background: var(--rh-midnight);
 }
 
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.9s ease, visibility 0s linear 0.9s;
+}
+
+.hero-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.9s ease, visibility 0s;
+}
+
 .hero-art {
   position: absolute;
   inset: 0;
@@ -220,7 +223,7 @@ body:has(div.browse) .site-header {
   object-position: center 30%;
 }
 
-.hero::before {
+.hero-slide::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -273,7 +276,7 @@ body:has(div.browse) .site-header {
   mask: none;
 }
 
-.hero h1 {
+.hero .hero-title {
   margin: 0 0 1.1rem;
   font-size: clamp(3.2rem, 8vw, 7.5rem);
   font-weight: 500;
@@ -707,7 +710,7 @@ body:has(div.browse) .site-header {
     height: auto;
   }
 
-  .hero::before {
+  .hero-slide::before {
     background:
       linear-gradient(0deg, var(--rh-midnight) 8%, rgba(9, 11, 15, 0.55) 48%, rgba(9, 11, 15, 0.1) 80%),
       linear-gradient(180deg, rgba(9, 11, 15, 0.7), rgba(9, 11, 15, 0) 22%);
@@ -756,3 +759,103 @@ button.primary { background: var(--rh-teal); color: var(--rh-midnight); border-c
 button.primary:hover { background: var(--rh-amber); }
 button:hover { background: rgba(242,140,69,.14); }
 .browse-controls button.primary, .browse-controls button { border-radius: 2px; box-shadow: none; }
+
+/* ---- Hero rotation: previous/next, one bar per title that fills as the 8 second timer runs, and a pause button.
+   wwwroot/js/hero.js drives it. Without script the first title simply stays. ---- */
+.hero-controls {
+  position: absolute;
+  z-index: 5;
+  right: var(--rh-pad);
+  bottom: clamp(5rem, 13vh, 8.5rem);
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.hero-nav {
+  display: inline-grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  color: var(--rh-light);
+  background: rgba(9, 11, 15, 0.55);
+  border: 1px solid var(--rh-line);
+  border-radius: 2px;
+}
+
+.hero-nav:hover {
+  color: var(--rh-teal);
+  border-color: var(--rh-teal);
+  background: rgba(9, 11, 15, 0.8);
+}
+
+.hero-dots {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.hero-dot {
+  position: relative;
+  width: 2.2rem;
+  height: 1.5rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.hero-dot:hover {
+  background: none;
+}
+
+.hero-dot i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: var(--rh-line);
+  overflow: hidden;
+}
+
+.hero-dot i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--rh-teal);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.hero-dot.is-active i::after {
+  transform: scaleX(var(--hero-progress, 1));
+}
+
+.hero-toggle .ico-play,
+.hero-toggle[aria-pressed="true"] .ico-pause {
+  display: none;
+}
+
+.hero-toggle[aria-pressed="true"] .ico-play {
+  display: inline-grid;
+}
+
+.hero:not([data-hero-timed]) .hero-toggle {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .hero-controls {
+    right: auto;
+    left: var(--rh-pad);
+    bottom: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-slide.is-active {
+    transition: none;
+  }
+}

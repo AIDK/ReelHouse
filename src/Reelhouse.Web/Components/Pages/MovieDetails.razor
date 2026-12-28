@@ -23,11 +23,8 @@ else
 {
     <article class="title-page" aria-labelledby="movie-title">
         <p class="title-back"><a href="/movies">Back to movies</a></p>
-        <header class="title-hero@(_title.HasBackdrop ? string.Empty : " title-hero-plain")">
-            @if (_title.HasBackdrop)
-            {
-                <img class="title-hero-backdrop" src="/artwork/match/@(_title.MatchId)/backdrop" alt="" />
-            }
+        <header class="title-hero@(_title.HasBackdrop ? string.Empty : " title-hero-generated")">
+            <img class="title-hero-backdrop" src="/artwork/match/@(_title.MatchId)/backdrop@(_title.HasBackdrop ? "" : "?fallback=true")" alt="" />
             <div class="title-hero-fade" aria-hidden="true"></div>
             <div class="title-hero-body">
                 @if (_title.HasPoster)
