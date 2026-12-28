@@ -4,6 +4,7 @@
 @using Reelhouse.Application.Security
 @using Reelhouse.Application.Playback.Progress
 @inject CatalogService Catalog
+@inject Reelhouse.Application.Playback.PlaybackService PlaybackInfoService
 @inject WatchProgressService Progress
 
 <PageTitle>Movie - Reelhouse</PageTitle>
@@ -72,6 +73,27 @@ else
                 </div>
             </div>
         </header>
+        @if (_tech.Count > 0)
+        {
+            <dl class="tech-strip" aria-label="Technical details">
+                @foreach (var (label, value) in _tech)
+                {
+                    <div><dt>@label</dt><dd>@value</dd></div>
+                }
+            </dl>
+        }
+        @if (_related.Count > 0)
+        {
+            <section class="row" aria-label="More like this">
+                <div class="row-head"><h2 class="section-title">More like this</h2></div>
+                <ul class="poster-row" aria-label="More like this">
+                    @foreach (var item in _related)
+                    {
+                        <li><PosterCard Item="item" Href="@($"/movies/{item.MatchId}")" /></li>
+                    }
+                </ul>
+            </section>
+        }
         <p class="muted title-footnote">Matched on @_title.ConfirmedUtc.ToString("d MMMM yyyy") (UTC).</p>
         <AuthorizeView Roles="@Roles.Administrator">
             <p class="title-footnote"><a href="/admin/libraries/@_title.LibraryId/items">Manage this file's match</a></p>
@@ -87,6 +109,8 @@ else
     private bool _notFound;
     private string? _userId;
     private ProgressMark? _mark;
+    private List<(string Label, string Value)> _tech = [];
+    private IReadOnlyList<CatalogTitle> _related = [];
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
@@ -95,6 +119,33 @@ else
     {
         _title = await Catalog.FindMovieAsync(MatchId, CancellationToken.None);
         _notFound = _title is null;
+        _tech = [];
+        _related = [];
+        if (_title is not null && _title.MediaFileId != Guid.Empty)
+        {
+            var info = await PlaybackInfoService.GetInfoAsync(_title.MediaFileId, CancellationToken.None);
+            if (info is not null)
+            {
+                if (info.DurationSeconds is > 0)
+                {
+                    var span = TimeSpan.FromSeconds(info.DurationSeconds.Value);
+                    _tech.Add(("Runtime", span.TotalHours >= 1 ? $"{(int)span.TotalHours}h {span.Minutes:00}m" : $"{span.Minutes}m"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(info.Container)) { _tech.Add(("Container", info.Container!.Split(',')[0].ToUpperInvariant())); }
+                if (!string.IsNullOrWhiteSpace(info.VideoCodec)) { _tech.Add(("Video", info.VideoCodec!.ToUpperInvariant())); }
+                if (!string.IsNullOrWhiteSpace(info.AudioCodec)) { _tech.Add(("Audio", info.AudioCodec!.ToUpperInvariant())); }
+                if (info.AudioStreamCount > 1) { _tech.Add(("Audio tracks", info.AudioStreamCount.ToString(System.Globalization.CultureInfo.InvariantCulture))); }
+            }
+
+            var genre = _title.Genres is { Count: > 0 } ? _title.Genres[0] : null;
+            if (genre is not null)
+            {
+                var page = await Catalog.ListMoviesAsync(1, new BrowseQuery(Genre: genre, Sort: BrowseSort.Recent), CancellationToken.None);
+                _related = page.Items.Where(t => t.MatchId != _title.MatchId).Take(8).ToList();
+            }
+        }
+
         _userId = await UserIds.FromAsync(AuthState);
         _mark = _userId is null || _title is null || _title.MediaFileId == Guid.Empty
             ? null
