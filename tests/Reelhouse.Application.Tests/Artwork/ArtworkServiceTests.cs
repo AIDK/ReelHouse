@@ -53,6 +53,23 @@ public sealed class ArtworkServiceTests
     }
 
     [Fact]
+    public async Task Fetch_OfAPictureStoredAtAnOlderSize_DownloadsItAgain()
+    {
+        var env = new Env();
+        var matchId = Guid.NewGuid();
+        await env.Service.FetchForMatchAsync(matchId, "/poster1.jpg", null, CancellationToken.None);
+        var stored = env.Store.Rows.Single();
+        // Simulate a record made before pictures were stored sharper: its hash was just the path's.
+        env.Store.Rows[0] = ArtworkRecord.Create(stored.Id, matchId, ArtworkKind.Poster, stored.FileName, ArtworkPaths.Sha256Hex("/poster1.jpg"), DateTime.UtcNow);
+
+        await env.Service.FetchForMatchAsync(matchId, "/poster1.jpg", null, CancellationToken.None);
+
+        Assert.Equal(2, env.Images.Downloads);
+        Assert.Single(env.Store.Rows);
+        Assert.Equal(ArtworkPaths.SourceHash("/poster1.jpg", ArtworkPaths.PosterSize), env.Store.Rows.Single().SourceHash);
+    }
+
+    [Fact]
     public async Task Fetch_WithAChangedPicture_ReplacesTheOldFile()
     {
         var env = new Env();

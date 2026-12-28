@@ -1,7 +1,9 @@
 @page "/admin/maintenance"
 @attribute [Authorize(Policy = AuthorizationPolicies.Administrator)]
 @using Reelhouse.Application.Metadata
+@implements IDisposable
 @inject LibraryMaintenanceService Report
+@inject Reelhouse.Web.ArtworkRefreshRunner ArtRefresh
 
 <PageTitle>Maintenance - Reelhouse</PageTitle>
 
@@ -72,6 +74,21 @@
             </ul>
         }
 
+        <h2>Artwork</h2>
+        <p class="muted">Posters are stored sharper than before (780 pixels wide, backdrops 1280). Titles matched earlier keep their smaller pictures until you refresh them. This downloads every poster and backdrop again from TMDB, skipping any that are already sharp. It keeps running if you leave this page.</p>
+        var art = ArtRefresh.Progress;
+        <p>
+            <button type="button" class="primary" @onclick="StartArtRefresh" disabled="@art.Running">@(art.Running ? "Refreshing..." : "Refresh all artwork")</button>
+        </p>
+        @if (art.Running)
+        {
+            <p role="status">Refreshing @art.Done of @art.Total titles@(art.Failed > 0 ? $", {art.Failed} could not be fetched" : "").</p>
+        }
+        else if (art.FinishedUtc is not null)
+        {
+            <p role="status">Done: @art.Done titles checked@(art.Failed > 0 ? $", {art.Failed} could not be fetched. Last problem: {art.LastProblem}" : ". All pictures are up to date.")</p>
+        }
+
         <h2>Hidden titles</h2>
         <p>@(_report.HiddenCount == 0 ? "None." : $"{_report.HiddenCount} hidden. They are marked Hidden on the Items and Shows pages, where you can unhide them.")</p>
     }
@@ -79,7 +96,15 @@
 
 @code {
     private MaintenanceReport? _report;
+    private System.Threading.Timer? _timer;
 
-    protected override async Task OnInitializedAsync() =>
+    protected override async Task OnInitializedAsync()
+    {
         _report = await Report.BuildAsync(CancellationToken.None);
+        _timer = new System.Threading.Timer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
+    }
+
+    private void StartArtRefresh() => ArtRefresh.TryStart();
+
+    public void Dispose() => _timer?.Dispose();
 }

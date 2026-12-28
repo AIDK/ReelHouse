@@ -7,7 +7,8 @@ namespace Reelhouse.Application.Artwork;
 /// <summary>Checks provider picture paths and builds the file names used in the artwork folder.</summary>
 public static partial class ArtworkPaths
 {
-    public const string PosterSize = "w500";
+    public const string PosterSize = "w780";
+    public const string CandidateSize = "w342";
     public const string BackdropSize = "w1280";
     public const string StillSize = "w300";
 
@@ -17,6 +18,12 @@ public static partial class ArtworkPaths
 
     public static bool IsValidProviderPath(string? path) =>
         path is not null && PathPattern().IsMatch(path);
+
+    /// <summary>
+    /// Identifies one downloaded picture: its provider path and the size asked for. Asking for a bigger size later gives
+    /// a different value, which is how a refresh knows to download an older, smaller picture again.
+    /// </summary>
+    public static string SourceHash(string providerPath, string size) => Sha256Hex(providerPath + "|" + size);
 
     public static string Sha256Hex(string text) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();

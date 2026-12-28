@@ -13,7 +13,8 @@ public sealed class ArtworkService(
     IArtworkStore store,
     TimeProvider time)
 {
-    public const int PosterWidth = 500;
+    public const int PosterWidth = 780;
+    public const int CandidateWidth = 300;
     public const int BackdropWidth = 1280;
     public const int StillWidth = 400;
 
@@ -148,13 +149,13 @@ public sealed class ArtworkService(
             return cached;
         }
 
-        var image = await images.DownloadAsync(providerPath, ArtworkPaths.PosterSize, cancellationToken);
+        var image = await images.DownloadAsync(providerPath, ArtworkPaths.CandidateSize, cancellationToken);
         if (image is null)
         {
             return null;
         }
 
-        var thumbnail = thumbnails.MakeJpeg(image.Bytes, PosterWidth);
+        var thumbnail = thumbnails.MakeJpeg(image.Bytes, CandidateWidth);
         await folder.WriteAsync(name, thumbnail, cancellationToken);
         return thumbnail;
     }
@@ -173,7 +174,7 @@ public sealed class ArtworkService(
             return;
         }
 
-        var hash = ArtworkPaths.Sha256Hex(providerPath!);
+        var hash = ArtworkPaths.SourceHash(providerPath!, size);
         var existing = (await store.ListForMatchAsync(metadataMatchId, cancellationToken)).FirstOrDefault(r => r.Kind == kind);
         if (existing is not null && existing.SourceHash == hash && await folder.ExistsAsync(existing.FileName, cancellationToken))
         {
