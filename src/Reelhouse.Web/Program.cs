@@ -50,6 +50,7 @@ if (listeningBeyondThisPc)
     builder.Configuration["AllowedHosts"] = "*";
 }
 
+builder.Services.AddSingleton<Reelhouse.Web.ArtworkRefreshRunner>();
 builder.Services.AddSingleton(new HomeNetworkState(listeningBeyondThisPc, reelhouse.Port));
 
 builder.WebHost.ConfigureKestrel(kestrel =>
