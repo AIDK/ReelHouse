@@ -859,3 +859,14 @@ button:hover { background: rgba(242,140,69,.14); }
     transition: none;
   }
 }
+
+/* ---- Links and details pages ---- */
+a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.title-back a, .watch-back a {
+  font-family: var(--rh-label); font-size: .8rem; letter-spacing: .04em;
+  color: var(--rh-muted); text-decoration: none;
+}
+.title-back a:hover, .watch-back a:hover { color: var(--rh-light); }
+.title-hero { border-left: 0; border-right: 0; background: var(--rh-midnight); }
+.title-hero-backdrop { opacity: .7; }
+.title-poster { box-shadow: none; border: 1px solid var(--rh-line); }
