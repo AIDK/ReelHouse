@@ -36,30 +36,9 @@ else if (_info is not null)
                     <p class="muted">@_info.Subtitle</p>
                 }
             </div>
-        </header>
-
-        @if (_awaitingChoice)
-        {
-            <div class="resume-prompt" role="group" aria-label="Resume playback">
-                <button type="button" class="play-button" @onclick="Resume">Resume from @ProgressRules.Clock(_resumePoint)</button>
-                <button type="button" class="link" @onclick="StartOver">Start over</button>
-            </div>
-        }
-        else if (_mode == WatchMode.Checking)
-        {
-            <p class="player-note" role="status">Checking what this browser can play...</p>
-        }
-        else
-        {
-            <video @ref="_video" class="player" controls autoplay preload="metadata" playsinline src="@(_mode == WatchMode.Live ? null : VideoSrc)" @key="VideoKey">
-                @foreach (var track in _subs)
-                {
-                    <track id="@($"sub-{track.Id}")" kind="subtitles" label="@track.Label" srclang="@LanguageTag(track)" src="@($"/subtitles/{FileId:D}/{track.Id}.vtt")" />
-                }
-                Your browser can't play this video.
-            </video>
-
-            <div class="watch-hud watch-hud-bottom">
+            @if (!_awaitingChoice && _mode != WatchMode.Checking)
+            {
+                <div class="watch-tools">
             @if (_menu is not null)
             {
                 <div class="audio-picker">
@@ -93,7 +72,31 @@ else if (_info is not null)
                     <button type="button" class="@(_ended ? "play-button" : "link")" @onclick="PlayNext">@(_ended ? "Up next" : "Next episode")@(string.IsNullOrWhiteSpace(_nextLabel) ? string.Empty : ": " + _nextLabel)</button>
                 </p>
             }
+                </div>
+            }
+        </header>
+
+        @if (_awaitingChoice)
+        {
+            <div class="resume-prompt" role="group" aria-label="Resume playback">
+                <button type="button" class="play-button" @onclick="Resume">Resume from @ProgressRules.Clock(_resumePoint)</button>
+                <button type="button" class="link" @onclick="StartOver">Start over</button>
             </div>
+        }
+        else if (_mode == WatchMode.Checking)
+        {
+            <p class="player-note" role="status">Checking what this browser can play...</p>
+        }
+        else
+        {
+            <video @ref="_video" class="player" controls autoplay preload="metadata" playsinline src="@(_mode == WatchMode.Live ? null : VideoSrc)" @key="VideoKey">
+                @foreach (var track in _subs)
+                {
+                    <track id="@($"sub-{track.Id}")" kind="subtitles" label="@track.Label" srclang="@LanguageTag(track)" src="@($"/subtitles/{FileId:D}/{track.Id}.vtt")" />
+                }
+                Your browser can't play this video.
+            </video>
+
 
             @if (_mode == WatchMode.Live)
             {
