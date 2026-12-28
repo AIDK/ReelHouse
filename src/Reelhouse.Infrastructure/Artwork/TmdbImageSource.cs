@@ -5,11 +5,11 @@ namespace Reelhouse.Infrastructure.Artwork;
 
 /// <summary>
 /// Downloads pictures from TMDB's image host only, over HTTPS, without following redirects.
-/// Refuses anything that is not a JPEG or PNG, or that is larger than 5 MB.
+/// Refuses anything that is not a JPEG or PNG, or that is larger than 12 MB.
 /// </summary>
 public sealed class TmdbImageSource(HttpClient http) : IImageSource
 {
-    public const long MaxBytes = 5 * 1024 * 1024;
+    public const long MaxBytes = 12 * 1024 * 1024;
 
     private static readonly string[] AllowedTypes = ["image/jpeg", "image/png"];
 

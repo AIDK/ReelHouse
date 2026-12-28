@@ -15,7 +15,7 @@ public sealed class ArtworkService(
 {
     public const int PosterWidth = 780;
     public const int CandidateWidth = 300;
-    public const int BackdropWidth = 1280;
+    public const int BackdropWidth = 2560;
     public const int StillWidth = 400;
 
     /// <summary>

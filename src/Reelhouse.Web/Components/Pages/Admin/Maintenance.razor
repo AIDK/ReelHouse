@@ -75,7 +75,7 @@
         }
 
         <h2>Artwork</h2>
-        <p class="muted">Posters are stored sharper than before (780 pixels wide, backdrops 1280). Titles matched earlier keep their smaller pictures until you refresh them. This downloads every poster and backdrop again from TMDB, skipping any that are already sharp. It keeps running if you leave this page.</p>
+        <p class="muted">Posters are stored up to 780 pixels wide and backdrops up to 2560, so they stay sharp on large screens. Titles matched earlier keep their smaller pictures until you refresh them. This downloads every poster and backdrop again from TMDB, skipping any that are already sharp. It keeps running if you leave this page.</p>
         var art = ArtRefresh.Progress;
         <p>
             <button type="button" class="primary" @onclick="StartArtRefresh" disabled="@art.Running">@(art.Running ? "Refreshing..." : "Refresh all artwork")</button>
