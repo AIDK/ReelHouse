@@ -9,6 +9,25 @@ A self-hosted personal media library for movies and TV shows, for your home netw
 - Optionally fetches posters, summaries, genres and episode details from TMDB with your own free key, and uses local NFO files and pictures next to your media when present.
 - Your media files are never changed (the one exception is when an administrator chooses to remove a title and its files from the admin pages).
 
+## A look at it
+The titles and pictures below are made-up demo content, not a real library.
+
+**Home.** A rotating hero, Continue Watching, and what was added recently.
+
+![Home page with a rotating hero, Continue Watching and Recently added](docs/images/home.jpg)
+
+**Movie details.** Summary, one-press play or resume, and the file's technical details.
+
+![Movie details page with poster, summary and technical strip](docs/images/movie.jpg)
+
+**Shows and episodes.** Episode cards with progress, so you can pick up where you stopped.
+
+![Show page with season and episode cards](docs/images/show.jpg)
+
+**Player.** The picture fills the screen, and the title bar fades away when nothing is happening.
+
+![Player filling the screen with the title bar and video controls](docs/images/player.jpg)
+
 ## Quick start (Windows 11)
 You need Windows 11 and about 15 minutes. Reelhouse runs only on your home network and is never opened to the internet.
 
