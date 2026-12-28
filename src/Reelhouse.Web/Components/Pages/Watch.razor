@@ -26,13 +26,17 @@
 }
 else if (_info is not null)
 {
-    <section class="watch" aria-labelledby="watch-title">
-        <p class="watch-back"><a href="@_info.BackHref">Back</a></p>
-        <h1 id="watch-title">@_info.Title</h1>
-        @if (_info.Subtitle is not null)
-        {
-            <p class="muted">@_info.Subtitle</p>
-        }
+    <section class="watch watch-stage" data-watch-stage aria-labelledby="watch-title">
+        <header class="watch-hud watch-hud-top">
+            <p class="watch-back"><a href="@_info.BackHref">Back</a></p>
+            <div class="watch-heading">
+                <h1 id="watch-title">@_info.Title</h1>
+                @if (_info.Subtitle is not null)
+                {
+                    <p class="muted">@_info.Subtitle</p>
+                }
+            </div>
+        </header>
 
         @if (_awaitingChoice)
         {
@@ -55,6 +59,7 @@ else if (_info is not null)
                 Your browser can't play this video.
             </video>
 
+            <div class="watch-hud watch-hud-bottom">
             @if (_menu is not null)
             {
                 <div class="audio-picker">
@@ -88,6 +93,7 @@ else if (_info is not null)
                     <button type="button" class="@(_ended ? "play-button" : "link")" @onclick="PlayNext">@(_ended ? "Up next" : "Next episode")@(string.IsNullOrWhiteSpace(_nextLabel) ? string.Empty : ": " + _nextLabel)</button>
                 </p>
             }
+            </div>
 
             @if (_mode == WatchMode.Live)
             {
