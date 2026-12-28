@@ -37,8 +37,8 @@ public static class FallbackArtwork
         var svg = new StringBuilder();
         svg.Append(CultureInfo.InvariantCulture, $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {Width} {Height}\" preserveAspectRatio=\"xMidYMid slice\">");
         svg.Append("<defs>");
-        svg.Append(CultureInfo.InvariantCulture, $"<linearGradient id=\"sky\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#090B0F\"/><stop offset=\"0.62\" stop-color=\"#151A21\"/><stop offset=\"1\" stop-color=\"{primary}\" stop-opacity=\"0.55\"/></linearGradient>");
-        svg.Append(CultureInfo.InvariantCulture, $"<radialGradient id=\"glow\" cx=\"{glowX}\" cy=\"{horizon}\" r=\"{Width * 0.55:0}\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"{primary}\" stop-opacity=\"0.55\"/><stop offset=\"0.5\" stop-color=\"{secondary}\" stop-opacity=\"0.14\"/><stop offset=\"1\" stop-color=\"#090B0F\" stop-opacity=\"0\"/></radialGradient>");
+        svg.Append(CultureInfo.InvariantCulture, $"<linearGradient id=\"sky\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#090B0F\"/><stop offset=\"0.62\" stop-color=\"#151A21\"/><stop offset=\"1\" stop-color=\"{primary}\" stop-opacity=\"0.85\"/></linearGradient>");
+        svg.Append(CultureInfo.InvariantCulture, $"<radialGradient id=\"glow\" cx=\"{glowX}\" cy=\"{horizon}\" r=\"{Width * 0.55:0}\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"{primary}\" stop-opacity=\"0.85\"/><stop offset=\"0.5\" stop-color=\"{secondary}\" stop-opacity=\"0.14\"/><stop offset=\"1\" stop-color=\"#090B0F\" stop-opacity=\"0\"/></radialGradient>");
         svg.Append("<linearGradient id=\"fog\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#090B0F\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#090B0F\" stop-opacity=\"0.9\"/></linearGradient>");
         svg.Append("</defs>");
         svg.Append(CultureInfo.InvariantCulture, $"<rect width=\"{Width}\" height=\"{Height}\" fill=\"url(#sky)\"/>");

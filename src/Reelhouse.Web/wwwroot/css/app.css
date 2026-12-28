@@ -99,7 +99,7 @@ h1[tabindex]:focus-visible {
   background: var(--rh-teal);
   color: var(--rh-midnight);
   padding: 0.5rem 1rem;
-  border-radius: 6px;
+  border-radius: 2px;
   font-weight: 700;
   z-index: 10;
 }
@@ -112,7 +112,7 @@ h1[tabindex]:focus-visible {
   display: flex;
   align-items: center;
   padding: 1.25rem 2rem;
-  background: linear-gradient(var(--rh-midnight) 60%, rgba(28, 17, 9, 0));
+  background: linear-gradient(var(--rh-midnight) 60%, rgba(9, 11, 15, 0));
   position: relative;
   z-index: 2;
 }
@@ -142,7 +142,7 @@ h1[tabindex]:focus-visible {
 .panel {
   background: var(--rh-panel);
   border: 1px solid var(--rh-line-soft);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 2rem;
 }
 
@@ -276,7 +276,7 @@ input {
   color: var(--rh-light);
   background: var(--rh-deep-navy);
   border: 1px solid var(--rh-line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 0.6rem 0.75rem;
   min-height: 44px;
 }
@@ -286,7 +286,7 @@ select {
   color: var(--rh-light);
   background: var(--rh-deep-navy);
   border: 1px solid var(--rh-line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 0.6rem 0.75rem;
   min-height: 44px;
 }
@@ -297,7 +297,7 @@ button {
   color: var(--rh-light);
   background: transparent;
   border: 1px solid var(--rh-line);
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 0.6rem 1.1rem;
   min-height: 44px;
   cursor: pointer;
@@ -314,7 +314,7 @@ button.primary {
 }
 
 button.primary:hover {
-  background: #F2BA4A;
+  background: #FFA566;
 }
 
 button.danger {
@@ -342,7 +342,7 @@ button + a {
   color: #FFB4B4;
   background: #3A1620;
   border: 1px solid #7A1F2B;
-  border-radius: 6px;
+  border-radius: 2px;
   padding: 0.6rem 0.85rem;
 }
 
@@ -465,7 +465,7 @@ table.data.items code {
 
 .thumb {
   flex: 0 0 auto;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--rh-deep-navy);
 }
 
@@ -505,7 +505,7 @@ table.data.shows td:nth-child(5) {
   font-weight: 700;
   padding: 0.15rem 0.6rem;
   margin-right: 0.35rem;
-  border-radius: 999px;
+  border-radius: 2px;
   border: 1px solid var(--rh-line);
   color: var(--rh-muted);
 }
@@ -524,7 +524,7 @@ table.data.shows td:nth-child(5) {
 
 img.poster {
   display: block;
-  border-radius: 6px;
+  border-radius: 2px;
   border: 0;
   background: var(--rh-deep-navy);
   margin-bottom: 0.35rem;
@@ -575,7 +575,7 @@ td img.poster {
   align-self: start;
   aspect-ratio: 2 / 3;
   object-fit: contain;
-  border-radius: 6px;
+  border-radius: 2px;
   border: 0;
   background: var(--rh-deep-navy);
 }
@@ -624,7 +624,7 @@ td img.poster {
   display: flex;
   align-items: flex-end;
   overflow: hidden;
-  background: linear-gradient(115deg, #3a2112 0%, #5a2f14 55%, #1C1109 100%);
+  background: linear-gradient(115deg, #252E38 0%, #151A21 55%, #090B0F 100%);
 }
 
 .hero > img {
@@ -640,8 +640,8 @@ td img.poster {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, var(--rh-midnight) 0%, rgba(28, 17, 9, 0.55) 40%, rgba(28, 17, 9, 0) 75%),
-    linear-gradient(90deg, rgba(28, 17, 9, 0.9), rgba(28, 17, 9, 0) 65%);
+  background: linear-gradient(0deg, var(--rh-midnight) 0%, rgba(9, 11, 15, 0.55) 40%, rgba(9, 11, 15, 0) 75%),
+    linear-gradient(90deg, rgba(9, 11, 15, 0.9), rgba(9, 11, 15, 0) 65%);
 }
 
 .hero-copy {
@@ -667,7 +667,7 @@ body:has(.browse) .site-header {
   left: 0;
   right: 0;
   padding: 1.25rem 40px;
-  background: linear-gradient(rgba(28, 17, 9, 0.96) 30%, rgba(28, 17, 9, 0));
+  background: linear-gradient(rgba(9, 11, 15, 0.96) 30%, rgba(9, 11, 15, 0));
   border-bottom: 0;
 }
 
@@ -805,7 +805,7 @@ body:has(.browse) .site-header {
 img.backdrop {
   width: 100%;
   height: auto;
-  border-radius: 8px;
+  border-radius: 2px;
   border: 0;
   margin-bottom: 1rem;
 }
@@ -820,7 +820,7 @@ img.backdrop {
 .panel-inline {
   background: var(--rh-deep-navy);
   border: 1px solid var(--rh-line);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 1rem;
 }
 
@@ -959,7 +959,7 @@ img.backdrop {
   max-height: 66vh;
   margin-top: 1rem;
   background: #000;
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .player-note {
@@ -974,7 +974,7 @@ img.backdrop {
   color: var(--rh-light);
   background: var(--rh-panel);
   border: 1px solid var(--rh-amber);
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 .audio-picker {
@@ -990,14 +990,14 @@ img.backdrop {
   color: var(--rh-light);
   background: var(--rh-panel);
   border: 1px solid var(--rh-line);
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 .player-convert {
   margin-top: 1rem;
   padding: 1rem 1.25rem;
   border: 1px solid var(--rh-amber);
-  border-radius: 6px;
+  border-radius: 2px;
   color: var(--rh-light);
 }
 
@@ -1022,7 +1022,7 @@ button.link {
   font-weight: 700;
   color: var(--rh-midnight);
   background: var(--rh-teal);
-  border-radius: 6px;
+  border-radius: 2px;
   text-decoration: none;
 }
 
@@ -1081,7 +1081,7 @@ button.play-button {
 .genre-chip {
   padding: 0.15rem 0.6rem;
   border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 0.85rem;
   text-decoration: none;
 }
@@ -1158,7 +1158,7 @@ button.play-button {
 .title-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 2px;
   background: var(--rh-deep-navy);
   border: 1px solid var(--rh-line-soft);
 }
@@ -1179,8 +1179,8 @@ button.play-button {
 .title-hero-fade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(28, 17, 9, 0.2) 0%, rgba(28, 17, 9, 0.75) 60%, var(--rh-midnight) 100%),
-    linear-gradient(90deg, rgba(28, 17, 9, 0.7) 0%, rgba(28, 17, 9, 0) 70%);
+  background: linear-gradient(180deg, rgba(9, 11, 15, 0.2) 0%, rgba(9, 11, 15, 0.75) 60%, var(--rh-midnight) 100%),
+    linear-gradient(90deg, rgba(9, 11, 15, 0.7) 0%, rgba(9, 11, 15, 0) 70%);
 }
 
 .title-hero-body {
@@ -1197,7 +1197,7 @@ button.play-button {
   height: auto;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: 2px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
 }
@@ -1300,7 +1300,7 @@ button.play-button {
   color: var(--rh-teal);
   background: transparent;
   border: 1px solid var(--rh-line);
-  border-radius: 999px;
+  border-radius: 2px;
   cursor: pointer;
 }
 
@@ -1340,7 +1340,7 @@ button.play-button {
   overflow: hidden;
   background: var(--rh-deep-navy);
   border: 1px solid var(--rh-line-soft);
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .episode-thumb img {
@@ -1365,7 +1365,7 @@ button.play-button {
   justify-content: center;
   width: 44px;
   height: 44px;
-  background: rgba(28, 17, 9, 0.7);
+  background: rgba(9, 11, 15, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 50%;
 }
@@ -1400,7 +1400,7 @@ button.play-button {
   min-height: 0;
   padding: 0;
   color: var(--rh-light);
-  background: rgba(28, 17, 9, 0.7);
+  background: rgba(9, 11, 15, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 50%;
   cursor: pointer;
@@ -1574,33 +1574,33 @@ body:has(.browse) .site-header {
 .site-nav a {
   padding: 0.4rem 0.95rem;
   color: var(--rh-light);
-  background: rgba(28, 17, 9, 0.25);
-  border-radius: 999px;
+  background: rgba(9, 11, 15, 0.25);
+  border-radius: 2px;
   text-decoration: none;
 }
 
 .site-nav a:hover {
   color: var(--rh-light);
-  background: rgba(28, 17, 9, 0.45);
+  background: rgba(9, 11, 15, 0.45);
 }
 
 .site-nav a.active {
   color: var(--rh-midnight);
   background: var(--rh-teal);
-  box-shadow: 0 2px 0 #7A4A10;
+  box-shadow: none;
 }
 
 /* Buttons: pills with a hard shadow. */
 button {
-  border-radius: 999px;
+  border-radius: 2px;
   border-width: 2px;
 }
 
 button.primary,
 .play-button {
   font-weight: 700;
-  border-radius: 999px;
-  box-shadow: 0 4px 0 #8A5A12;
+  border-radius: 2px;
+  box-shadow: none;
 }
 
 button.primary {
@@ -1613,14 +1613,14 @@ button.danger {
 
 input,
 select {
-  border-radius: 10px;
+  border-radius: 2px;
   border-width: 2px;
 }
 
 .panel {
   border-width: 1px;
   border-color: var(--rh-line-soft);
-  border-radius: 14px;
+  border-radius: 2px;
 }
 
 .genre-chip,
@@ -1652,7 +1652,7 @@ select {
 }
 
 .episode-tick {
-  background: rgba(28, 17, 9, 0.75);
+  background: rgba(9, 11, 15, 0.75);
 }
 
 /* ---- Home hero: about half the window height, title on solid colour, art on the right ---- */
@@ -1673,7 +1673,7 @@ select {
   position: absolute;
   inset: 0 0 0 28%;
   z-index: -3;
-  background: linear-gradient(135deg, #5a2f14, #8a3d17 60%, #3a1d0e);
+  background: linear-gradient(135deg, #151A21, #8a3d17 60%, #3a1d0e);
 }
 
 .hero-art img {
@@ -1689,8 +1689,8 @@ select {
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: linear-gradient(90deg, var(--rh-midnight) 0, var(--rh-midnight) 32%, rgba(28, 17, 9, 0.93) 44%, rgba(28, 17, 9, 0) 78%),
-    linear-gradient(0deg, var(--rh-midnight), rgba(28, 17, 9, 0) 38%);
+  background: linear-gradient(90deg, var(--rh-midnight) 0, var(--rh-midnight) 32%, rgba(9, 11, 15, 0.93) 44%, rgba(9, 11, 15, 0) 78%),
+    linear-gradient(0deg, var(--rh-midnight), rgba(9, 11, 15, 0) 38%);
 }
 
 .hero::after {
@@ -1773,23 +1773,23 @@ select {
   font: 700 1rem var(--rh-body, inherit);
   text-decoration: none;
   border: 2px solid transparent;
-  border-radius: 999px;
+  border-radius: 2px;
 }
 
 .btn-play {
   color: var(--rh-midnight);
   background: var(--rh-teal);
-  box-shadow: 0 4px 0 #8A5A12;
+  box-shadow: none;
 }
 
 .btn-play:hover {
   color: var(--rh-midnight);
-  background: #F2BA4A;
+  background: #FFA566;
 }
 
 .btn-ghost {
   color: var(--rh-light);
-  background: rgba(28, 17, 9, 0.67);
+  background: rgba(9, 11, 15, 0.67);
   border-color: var(--rh-line);
 }
 
@@ -1911,7 +1911,7 @@ select {
 .poster-placeholder {
   width: 100%;
   border: 0;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--rh-deep-navy);
   box-shadow: 0 0 0 1px var(--rh-line-soft);
   object-fit: cover;
@@ -1955,8 +1955,8 @@ select {
   place-items: center;
   aspect-ratio: 2 / 3;
   color: var(--rh-midnight);
-  background: linear-gradient(0deg, rgba(28, 17, 9, 0.8), rgba(28, 17, 9, 0.2) 60%);
-  border-radius: 8px;
+  background: linear-gradient(0deg, rgba(9, 11, 15, 0.8), rgba(9, 11, 15, 0.2) 60%);
+  border-radius: 2px;
   opacity: 0;
   transition: opacity 0.18s ease;
   pointer-events: none;
@@ -1969,7 +1969,7 @@ select {
   height: 52px;
   background: var(--rh-teal);
   border-radius: 50%;
-  box-shadow: 0 4px 0 #8A5A12;
+  box-shadow: none;
 }
 
 .poster-card:hover .play-hover,
@@ -1979,7 +1979,7 @@ select {
 
 .poster-card.wide .play-hover {
   aspect-ratio: 16 / 9;
-  border-radius: 10px;
+  border-radius: 2px;
 }
 
 /* Ticket labels on a poster: Watched (olive) and Resume (light mustard). */
@@ -2017,8 +2017,8 @@ select {
   display: block;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: linear-gradient(135deg, #5a2f14, #3a1d0e);
-  border-radius: 10px;
+  background: linear-gradient(135deg, #151A21, #3a1d0e);
+  border-radius: 2px;
   box-shadow: 0 0 0 1px var(--rh-line-soft);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -2094,7 +2094,7 @@ select {
   font-size: 0.78rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  background: rgba(28, 17, 9, 0.85);
+  background: rgba(9, 11, 15, 0.85);
   border: 1px solid var(--rh-line);
   border-radius: 3px;
 }
@@ -2102,7 +2102,7 @@ select {
 /* ---- Title pages: same hero idea, no stickers; the sunburst is a faint ray pattern ---- */
 .title-hero {
   border-width: 0;
-  border-radius: 14px;
+  border-radius: 2px;
 }
 
 .title-hero::before {
@@ -2127,12 +2127,12 @@ select {
 }
 
 .title-hero-plain {
-  background: linear-gradient(135deg, #3a2112, #5a2f14 60%, #1C1109);
+  background: linear-gradient(135deg, #252E38, #151A21 60%, #090B0F);
 }
 
 .title-poster {
   border: 0;
-  border-radius: 8px;
+  border-radius: 2px;
   box-shadow: 0 0 0 1px var(--rh-line-soft), 0 12px 28px rgba(0, 0, 0, 0.55);
   object-fit: cover;
 }
@@ -2143,7 +2143,7 @@ select {
 }
 
 .episode-thumb {
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 .episode-heading {
@@ -2166,7 +2166,7 @@ select {
   letter-spacing: 0.04em;
   color: var(--rh-light);
   background: var(--rh-blue);
-  border-radius: 999px;
+  border-radius: 2px;
 }
 
 .episode-number::after {
@@ -2228,7 +2228,7 @@ select {
   }
 
   .hero::before {
-    background: linear-gradient(0deg, var(--rh-midnight) 34%, rgba(28, 17, 9, 0) 62%);
+    background: linear-gradient(0deg, var(--rh-midnight) 34%, rgba(9, 11, 15, 0) 62%);
   }
 
   .rays {

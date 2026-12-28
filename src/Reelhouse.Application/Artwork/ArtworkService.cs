@@ -13,8 +13,8 @@ public sealed class ArtworkService(
     IArtworkStore store,
     TimeProvider time)
 {
-    public const int PosterWidth = 300;
-    public const int BackdropWidth = 780;
+    public const int PosterWidth = 500;
+    public const int BackdropWidth = 1280;
     public const int StillWidth = 400;
 
     /// <summary>
