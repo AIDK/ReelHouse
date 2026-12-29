@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reelhouse database schema</title>
+<style>
+:root { --bg:#090B0F; --panel:#151A21; --line:#252E38; --accent:#F28C45; --cyan:#36C7C9; --text:#C7CDD4; --strong:#F2F4F7; --mono:"JetBrains Mono",Consolas,monospace; }
+* { box-sizing:border-box; margin:0; }
+body { background:var(--bg); color:var(--text); font:14px/1.45 "Inter","Segoe UI",system-ui,sans-serif; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+header { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
+h1 { font-size:16px; color:var(--strong); }
+.muted { opacity:.65; font-size:12px; }
+input, button { background:var(--bg); color:var(--strong); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font:inherit; }
+button { cursor:pointer; }
+button:hover, button:focus-visible, input:focus-visible { border-color:var(--accent); outline:none; }
+.legend { margin-left:auto; display:flex; gap:14px; font-size:12px; }
+.key { display:inline-block; width:22px; border-top:2px solid var(--accent); vertical-align:middle; margin-right:5px; }
+.key.implied { border-top:2px dashed var(--cyan); }
+main { flex:1; display:flex; min-height:0; }
+#viewport { flex:1; position:relative; overflow:hidden; cursor:grab; touch-action:none; background-image:radial-gradient(var(--line) 1px,transparent 1px); background-size:24px 24px; }
+#world { position:absolute; left:0; top:0; transform-origin:0 0; }
+#lines { position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible; pointer-events:none; }
+#lines path { fill:none; stroke:var(--accent); stroke-width:1.6; opacity:.7; }
+#lines path.implied { stroke:var(--cyan); stroke-dasharray:6 5; }
+#lines path.dim { opacity:.1; }
+#lines path.hot { opacity:1; stroke-width:2.6; }
+.card { position:absolute; width:250px; background:var(--panel); border:1px solid var(--line); border-radius:8px; cursor:move; user-select:none; touch-action:none; box-shadow:0 6px 18px #0008; }
+.card:focus-visible, .card.selected { border-color:var(--accent); outline:none; }
+.card.dim { opacity:.25; }
+.card h2 { font-size:13px; color:var(--strong); padding:7px 10px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; }
+.card li { list-style:none; display:flex; justify-content:space-between; gap:8px; padding:0 10px; height:20px; font:11px/20px var(--mono); }
+.card ul { padding:4px 0; }
+.card li span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tag { color:var(--accent); } .tag.fk { color:var(--cyan); }
+aside { width:min(520px,45vw); border-left:1px solid var(--line); background:var(--panel); overflow:auto; padding:16px; }
+aside[hidden] { display:none; }
+aside h2 { color:var(--strong); font-size:18px; }
+aside h3 { color:var(--accent); font-size:12px; text-transform:uppercase; letter-spacing:.08em; margin:18px 0 6px; }
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; font:11px var(--mono); }
+th, td { border:1px solid var(--line); padding:4px 7px; text-align:left; vertical-align:top; max-width:260px; overflow-wrap:anywhere; }
+td { min-width:60px; }
+th { color:var(--strong); white-space:nowrap; }
+pre { font:11px var(--mono); white-space:pre-wrap; background:var(--bg); padding:10px; border-radius:6px; }
+.close { float:right; }
+@media (max-width:700px) { main { flex-direction:column; } aside { width:auto; border-left:0; border-top:1px solid var(--line); max-height:55vh; } .legend { margin-left:0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Reelhouse database</h1>
+  <span class="muted" id="stamp"></span>
+  <input id="search" type="search" placeholder="Find a table or column" aria-label="Find a table or column">
+  <button id="zoom-out" aria-label="Zoom out">−</button>
+  <button id="zoom-in" aria-label="Zoom in">+</button>
+  <button id="fit">Fit all</button>
+  <button id="arrange">Reset layout</button>
+  <span class="legend"><span><span class="key"></span>Foreign key</span><span><span class="key implied"></span>Application only</span></span>
+</header>
+<main>
+  <div id="viewport"><div id="world"><svg id="lines" aria-hidden="true"></svg></div></div>
+  <aside id="details" hidden></aside>
+</main>
+<script>
+"use strict";
+const schema = /*SCHEMA_JSON*/null;
+const CARD_WIDTH = 250, COLUMN_GAP = 110, ROW_GAP = 36, HEADER = 34, ROW = 20, MAX_COLUMN = 900;
+const $ = id => document.getElementById(id);
+const viewport = $("viewport"), world = $("world"), lines = $("lines"), details = $("details");
+const view = { x: 40, y: 40, scale: 1 };
+const cards = new Map();
+let selected = null;
+
+// Every value goes in as text, never as markup.
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+const isForeignKey = (table, column) => schema.relationships.some(r => r.enforced && r.fromTable === table && r.fromColumn === column);
+const isReference = (table, column) => schema.relationships.some(r => r.fromTable === table && r.fromColumn === column);
+
+for (const table of schema.tables) {
+  const card = el("div", null, "card");
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", table.name + " table, show details");
+  const title = el("h2", table.name);
+  title.append(el("span", table.rowCount + " rows", "muted"));
+  const list = el("ul");
+  for (const column of table.columns) {
+    const item = el("li");
+    const name = el("span", column.name);
+    const right = el("span", column.type);
+    if (isForeignKey(table.name, column.name)) right.prepend(el("span", "FK ", "tag"));
+    else if (isReference(table.name, column.name)) right.prepend(el("span", "REF ", "tag fk"));
+    if (column.primaryKeyOrder > 0) right.prepend(el("span", "PK ", "tag"));
+    item.append(name, right);
+    list.append(item);
+  }
+  card.append(title, list);
+  world.append(card);
+  cards.set(table.name, { table, node: card, x: 0, y: 0 });
+  card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(table.name); } });
+  card.addEventListener("focus", () => { viewport.scrollLeft = 0; viewport.scrollTop = 0; });
+  dragCard(card, table.name);
+}
+
+const height = card => card.node.offsetHeight;
+
+// Tables that nothing depends on go left; each table that points at them goes one column to the right.
+function arrange() {
+  const depth = new Map();
+  const level = (name, seen) => {
+    if (depth.has(name)) return depth.get(name);
+    if (seen.has(name)) return 0;
+    seen.add(name);
+    const parents = schema.relationships.filter(r => r.fromTable === name && r.toTable !== name && cards.has(r.toTable));
+    const value = parents.length ? 1 + Math.max(...parents.map(r => level(r.toTable, seen))) : 0;
+    depth.set(name, value);
+    return value;
+  };
+  const linked = new Set(schema.relationships.flatMap(r => [r.fromTable, r.toTable]));
+  const columns = [];
+  const alone = [];
+  for (const name of cards.keys()) {
+    if (!linked.has(name)) { alone.push(name); continue; }
+    (columns[level(name, new Set())] ??= []).push(name);
+  }
+  if (alone.length) columns.push(alone);
+  let x = 0;
+  for (const names of columns.filter(Boolean)) {
+    let y = 0;
+    for (const name of names) {
+      const card = cards.get(name);
+      // A long column wraps, so the whole diagram stays readable on a wide screen.
+      if (y > 0 && y + height(card) > MAX_COLUMN) { x += CARD_WIDTH + COLUMN_GAP; y = 0; }
+      place(card, x, y);
+      y += height(card) + ROW_GAP;
+    }
+    x += CARD_WIDTH + COLUMN_GAP;
+  }
+  draw();
+}
+
+function place(card, x, y) {
+  card.x = x; card.y = y;
+  card.node.style.left = x + "px";
+  card.node.style.top = y + "px";
+}
+
+function anchor(card, column) {
+  const index = Math.max(0, card.table.columns.findIndex(c => c.name === column));
+  return card.y + HEADER + 4 + index * ROW + ROW / 2;
+}
+
+function draw() {
+  lines.replaceChildren();
+  for (const r of schema.relationships) {
+    const from = cards.get(r.fromTable), to = cards.get(r.toTable);
+    if (!from || !to) continue;
+    const leftward = to.x + CARD_WIDTH / 2 < from.x + CARD_WIDTH / 2;
+    const stacked = Math.abs(to.x - from.x) < CARD_WIDTH;
+    const x1 = from.x + (leftward && !stacked ? 0 : CARD_WIDTH);
+    const x2 = to.x + (leftward || stacked ? CARD_WIDTH : 0);
+    const y1 = anchor(from, r.fromColumn), y2 = anchor(to, r.toColumn);
+    const bend = Math.max(50, Math.abs(x2 - x1) / 2);
+    const d1 = x1 + (leftward && !stacked ? -bend : bend);
+    const d2 = x2 + (leftward || stacked ? bend : -bend);
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M ${x1} ${y1} C ${d1} ${y1}, ${d2} ${y2}, ${x2} ${y2}`);
+    if (!r.enforced) path.classList.add("implied");
+    if (selected) path.classList.add(r.fromTable === selected || r.toTable === selected ? "hot" : "dim");
+    lines.append(path);
+  }
+}
+
+function apply() {
+  world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+  viewport.style.backgroundPosition = `${view.x}px ${view.y}px`;
+}
+
+function zoom(factor, cx = viewport.clientWidth / 2, cy = viewport.clientHeight / 2) {
+  const next = Math.min(2, Math.max(0.2, view.scale * factor));
+  view.x = cx - (cx - view.x) * next / view.scale;
+  view.y = cy - (cy - view.y) * next / view.scale;
+  view.scale = next;
+  apply();
+}
+
+function fit() {
+  const all = [...cards.values()];
+  if (!all.length) return;
+  const left = Math.min(...all.map(c => c.x)), top = Math.min(...all.map(c => c.y));
+  const width = Math.max(...all.map(c => c.x + CARD_WIDTH)) - left;
+  const tall = Math.max(...all.map(c => c.y + height(c))) - top;
+  view.scale = Math.min(1, Math.max(0.2, Math.min((viewport.clientWidth - 60) / width, (viewport.clientHeight - 60) / tall)));
+  view.x = (viewport.clientWidth - width * view.scale) / 2 - left * view.scale;
+  view.y = 30 - top * view.scale;
+  apply();
+}
+
+// Pointer dragging that tells a click apart from a move.
+function drag(node, start, move, click) {
+  node.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    node.setPointerCapture(e.pointerId);
+    const origin = start();
+    const sx = e.clientX, sy = e.clientY;
+    let moved = false;
+    const onMove = ev => {
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      moved = true;
+      move(origin, dx, dy);
+    };
+    const onUp = ev => {
+      node.removeEventListener("pointermove", onMove);
+      node.removeEventListener("pointerup", onUp);
+      node.removeEventListener("pointercancel", onUp);
+      if (!moved && ev.type === "pointerup") click();
+    };
+    node.addEventListener("pointermove", onMove);
+    node.addEventListener("pointerup", onUp);
+    node.addEventListener("pointercancel", onUp);
+  });
+}
+
+function dragCard(node, name) {
+  drag(node,
+    () => ({ x: cards.get(name).x, y: cards.get(name).y }),
+    (origin, dx, dy) => { place(cards.get(name), origin.x + dx / view.scale, origin.y + dy / view.scale); draw(); },
+    () => select(name));
+}
+
+function grid(headers, rows) {
+  const table = el("table");
+  const head = el("tr");
+  headers.forEach(h => head.append(el("th", h)));
+  table.append(head);
+  for (const row of rows) {
+    const tr = el("tr");
+    row.forEach(v => tr.append(el("td", v === null ? "NULL" : v)));
+    table.append(tr);
+  }
+  const wrap = el("div", null, "scroll");
+  wrap.append(table);
+  return wrap;
+}
+
+function section(title, headers, rows, empty) {
+  details.append(el("h3", title), rows.length ? grid(headers, rows) : el("p", empty, "muted"));
+}
+
+function select(name) {
+  selected = name;
+  for (const [key, card] of cards) card.node.classList.toggle("selected", key === name);
+  draw();
+  if (!name) { details.hidden = true; return; }
+  const table = cards.get(name).table;
+  const close = el("button", "Close", "close");
+  close.addEventListener("click", () => { select(null); cards.get(name).node.focus(); });
+  details.replaceChildren(close, el("h2", name), el("p", table.rowCount + " rows", "muted"));
+  details.hidden = false;
+  details.scrollTop = 0;
+  section("Columns", ["Column", "Type", "Nullable", "Default", "Key"], table.columns.map(c => [
+    c.name, c.type, c.nullable ? "yes" : "no", c.default ?? "—",
+    [c.primaryKeyOrder > 0 && "PK", isForeignKey(name, c.name) ? "FK" : isReference(name, c.name) && "REF", c.unique && !c.primaryKeyOrder && "UNIQUE"].filter(Boolean).join(", ") || "—"
+  ]), "No columns.");
+  section("Relationships", ["From", "To", "Enforced by"], schema.relationships
+    .filter(r => r.fromTable === name || r.toTable === name)
+    .map(r => [r.fromTable + "." + r.fromColumn, r.toTable + "." + r.toColumn, r.enforced ? "Foreign key" : "Application only"]), "None.");
+  section("Foreign keys", ["Columns", "References", "On delete", "On update"], table.foreignKeys.map(k =>
+    [k.columns.join(", "), k.referencedTable + " (" + k.referencedColumns.join(", ") + ")", k.onDelete, k.onUpdate]), "None.");
+  section("Keys and indexes", ["Name", "Kind", "Unique", "Columns"], table.indexes.map(i =>
+    [i.name, i.origin, i.unique ? "yes" : "no", i.columns.join(", ")]), "None.");
+  section("Triggers", ["Name", "Definition"], schema.triggers.filter(t => t.table === name).map(t => [t.name, t.sql]), "None.");
+  section("Sample rows", table.columns.map(c => c.name), table.samples, "The table is empty.");
+  details.append(el("h3", "Definition"), el("pre", [table.sql, ...table.indexes.map(i => i.sql).filter(Boolean)].join(";\n") + ";"));
+}
+
+drag(viewport,
+  () => ({ x: view.x, y: view.y }),
+  (origin, dx, dy) => { view.x = origin.x + dx; view.y = origin.y + dy; apply(); },
+  () => select(null));
+viewport.addEventListener("wheel", e => {
+  e.preventDefault();
+  const box = viewport.getBoundingClientRect();
+  zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - box.left, e.clientY - box.top);
+}, { passive: false });
+$("zoom-in").addEventListener("click", () => zoom(1.2));
+$("zoom-out").addEventListener("click", () => zoom(1 / 1.2));
+$("fit").addEventListener("click", fit);
+$("arrange").addEventListener("click", () => { arrange(); fit(); });
+$("search").addEventListener("input", e => {
+  const term = e.target.value.trim().toLowerCase();
+  for (const card of cards.values()) {
+    const hit = !term || card.table.name.toLowerCase().includes(term) || card.table.columns.some(c => c.name.toLowerCase().includes(term));
+    card.node.classList.toggle("dim", !hit);
+  }
+});
+$("search").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  const term = e.target.value.trim().toLowerCase();
+  if (!term) return;
+  const all = [...cards.values()];
+  const hit = all.find(c => c.table.name.toLowerCase().includes(term)) ?? all.find(c => !c.node.classList.contains("dim"));
+  if (!hit) return;
+  select(hit.table.name);
+  view.scale = 1;
+  view.x = viewport.clientWidth / 2 - hit.x - CARD_WIDTH / 2;
+  view.y = 40 - hit.y;
+  apply();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
+
+$("stamp").textContent = `${schema.tables.length} tables · ${schema.triggers.length} triggers · ${schema.views.length} views · generated ${new Date(schema.generatedUtc).toLocaleString()}`;
+arrange();
+fit();
+</script>
+</body>
+</html>
