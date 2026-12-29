@@ -79,10 +79,6 @@ Tests use temporary folders and never touch real media or your real data. Run fr
 - Health check: http://127.0.0.1:7420/health.
 - Data (database, pictures, logs, settings) is stored in `%LOCALAPPDATA%\Reelhouse` unless `Reelhouse:DataFolder` is set. The data folder must never be a media folder.
 
-### Database schema
-
-`dotnet run --project tools/Reelhouse.SchemaDocs` (or `/db-schema` in Claude Code) writes `docs/schema/schema.md`, every table with its types, constraints, keys, indexes, triggers and sample rows, and `docs/schema/schema.html`, an interactive diagram. Both hold real library data and are git-ignored.
-
 ## Local network access
 Reelhouse answers on this PC only by default. To use it from a tablet or phone at home, turn on **Settings > Home network access** and follow "Open Reelhouse to your tablet or phone" in `docs/HOME_SETUP.md` (a one-time Windows Firewall rule for Private networks, then a restart). Only devices on your home network are answered. Logins over plain HTTP are visible to other devices on the same network. See `docs/decisions/0003-local-accounts-lan-http.md`. Do not forward ports or expose Reelhouse to the internet.
 
