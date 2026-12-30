@@ -47,6 +47,37 @@ public sealed class MatchServiceTests
     }
 
     [Fact]
+    public async Task Confirm_FromASearchResult_AsksForRatingAndCollection()
+    {
+        var env = new Env();
+        var library = env.AddLibrary();
+        var file = env.AddFile(library, "Harbor Lights (2019).mkv");
+        env.Provider.Details = new MetadataCandidate("55", "Harbor Lights", 2019, Rating: 7.5, CollectionId: "9", CollectionName: "Harbor Collection");
+
+        await env.Service.ConfirmAsync(file, library, new MetadataCandidate("55", "Harbor Lights", 2019), CancellationToken.None);
+
+        var match = await env.Matches.FindAsync(file.Id, CancellationToken.None);
+        Assert.NotNull(match);
+        Assert.Equal(7.5, match.VoteAverage);
+        Assert.Equal("Harbor Collection", match.CollectionName);
+        Assert.False(env.Provider.LastDetailsBypassedCache);
+    }
+
+    [Fact]
+    public async Task Confirm_WhenTheCachedDetailsHaveNoRating_AsksTheProviderAgain()
+    {
+        var env = new Env();
+        var library = env.AddLibrary();
+        var file = env.AddFile(library, "Harbor Lights (2019).mkv");
+        env.Provider.Details = new MetadataCandidate("55", "Harbor Lights", 2019);
+
+        await env.Service.ConfirmAsync(file, library, new MetadataCandidate("55", "Harbor Lights", 2019), CancellationToken.None);
+
+        Assert.Equal(2, env.Provider.DetailsCalls);
+        Assert.True(env.Provider.LastDetailsBypassedCache);
+    }
+
+    [Fact]
     public async Task Correction_WinsOverTheConfirmedMatch()
     {
         var env = new Env();

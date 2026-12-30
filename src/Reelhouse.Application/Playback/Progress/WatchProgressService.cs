@@ -109,7 +109,11 @@ public sealed class WatchProgressService(IWatchProgressStore store, IPlaybackInf
     }
 
     /// <summary>Started and unfinished titles of this account, most recently played first. Files that are gone are left out.</summary>
-    public async Task<IReadOnlyList<ContinueItem>> ContinueWatchingAsync(string userId, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<ContinueItem>> ContinueWatchingAsync(string userId, CancellationToken cancellationToken) =>
+        ContinueWatchingAsync(userId, null, cancellationToken);
+
+    /// <summary>The same list, limited to the files <paramref name="include"/> accepts, for a page about one kind of title.</summary>
+    public async Task<IReadOnlyList<ContinueItem>> ContinueWatchingAsync(string userId, Func<Guid, bool>? include, CancellationToken cancellationToken)
     {
         var items = new List<ContinueItem>();
         if (string.IsNullOrWhiteSpace(userId))
@@ -118,10 +122,13 @@ public sealed class WatchProgressService(IWatchProgressStore store, IPlaybackInf
         }
 
         // Ask for more than shown, because files that have gone missing are dropped below.
-        var rows = await store.ListInProgressAsync(userId, ProgressRules.MinResumeSeconds, ContinueCount * 2, cancellationToken);
+        // A filtered list asks for everything in progress, so other kinds of title cannot crowd it out.
+        var take = include is null ? ContinueCount * 2 : MaxLookupBatch;
+        var rows = await store.ListInProgressAsync(userId, ProgressRules.MinResumeSeconds, take, cancellationToken);
         foreach (var row in rows)
         {
-            if (ProgressRules.ResumePoint(row.PositionSeconds, row.DurationSeconds, row.Watched) is null)
+            if (include?.Invoke(row.MediaFileId) == false
+                || ProgressRules.ResumePoint(row.PositionSeconds, row.DurationSeconds, row.Watched) is null)
             {
                 continue;
             }

@@ -76,6 +76,22 @@ public sealed class CatalogQueryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AllMovies_CarryRatingCollectionAndLength()
+    {
+        AddMatchedMovie("Delta Run", 1988, MediaKind.Movie, Now, poster: false, backdrop: false);
+        await _db.SaveChangesAsync();
+        var match = await _db.MetadataMatches.SingleAsync();
+        match.SetRatingAndCollection(7.5, "9", "Delta Collection");
+        await _db.SaveChangesAsync();
+
+        var movie = Assert.Single(await new CatalogService(new EfCatalogStore(_db)).ListAllMoviesAsync(CancellationToken.None));
+
+        Assert.Equal(7.5, movie.Rating);
+        Assert.Equal("9", movie.CollectionId);
+        Assert.Equal("Delta Collection", movie.CollectionName);
+    }
+
+    [Fact]
     public async Task HiddenMovies_AreLeftOutOfLists_ButTheirPageStillOpens()
     {
         var shown = AddMatchedMovie("Shown Film", 2019, MediaKind.Movie, Now, poster: false, backdrop: false, genres: new[] { "Drama" });

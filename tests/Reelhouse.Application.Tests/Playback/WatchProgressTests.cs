@@ -129,6 +129,26 @@ public sealed class WatchProgressServiceTests
     }
 
     [Fact]
+    public async Task ContinueWatching_WithAFilter_SkipsOtherTitlesWithoutLosingItsOwnToTheLimit()
+    {
+        var store = new FakeStore();
+        var info = new FakeInfo();
+        var wanted = Guid.NewGuid();
+        store.Rows.Add(WatchProgress.Create("u", wanted, 600, 3600, false, Now.UtcDateTime.AddDays(-9)));
+        for (var i = 0; i < 40; i++)
+        {
+            store.Rows.Add(WatchProgress.Create("u", Guid.NewGuid(), 600, 3600, false, Now.UtcDateTime));
+        }
+
+        info.Files[wanted] = new PlaybackInfo(wanted, "Harbor Lights", null, null, "/movies", 3600);
+        var service = new WatchProgressService(store, info, new ManualTime(Now));
+
+        var items = await service.ContinueWatchingAsync("u", id => id == wanted, CancellationToken.None);
+
+        Assert.Equal(wanted, Assert.Single(items).FileId);
+    }
+
+    [Fact]
     public async Task Save_StoresThePositionAgainstTheAccount_AndMarksWatchedAtNinetyPercent()
     {
         var (service, store, info, _) = Make();

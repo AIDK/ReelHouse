@@ -1,0 +1,69 @@
+@using Reelhouse.Application.Catalog
+@using Reelhouse.Application.Playback.Progress
+
+<a class="movie-card" href="/movies/@Item.MatchId">
+    <span class="movie-art">
+        @if (Item.HasPoster)
+        {
+            <img src="/artwork/match/@(Item.MatchId)/poster" alt="" width="220" height="330" loading="lazy" />
+        }
+        else
+        {
+            <span class="movie-placeholder" aria-hidden="true">@(Item.Title.Length > 0 ? Item.Title[0].ToString().ToUpperInvariant() : "?")</span>
+        }
+        <span class="movie-info">
+            <span class="movie-play" aria-hidden="true"><Icon Name="play" Size="16" /></span>
+            <span>@Facts</span>
+            @if (Item.Rating is { } rating)
+            {
+                <span class="movie-rating">★ @rating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</span>
+            }
+            @if (Item.Genres is { Count: > 0 })
+            {
+                <span class="movie-genres">@string.Join(" · ", Item.Genres.Take(3))</span>
+            }
+        </span>
+        @if (Percent is int percent)
+        {
+            <span class="progress-bar@(Mark!.Watched ? " is-watched" : string.Empty)" role="img" aria-label="@(Mark.Watched ? "Watched" : $"{percent} percent watched")"><span style="width: @(percent)%"></span></span>
+        }
+    </span>
+    <span class="movie-name">@Item.Title</span>
+    <span class="movie-state">@State</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public CatalogTitle Item { get; set; } = default!;
+
+    /// <summary>This account's progress on the movie, when there is any.</summary>
+    [Parameter]
+    public ProgressMark? Mark { get; set; }
+
+    private int? Percent => Mark switch
+    {
+        { Watched: true } => 100,
+        { Fraction: > 0 } => (int)Math.Round(Mark.Fraction * 100),
+        _ => null,
+    };
+
+    private string Facts => string.Join(" · ", new[] { Item.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture), MovieBrowser.Runtime(Item.DurationSeconds) }.Where(v => v is not null));
+
+    private string State
+    {
+        get
+        {
+            if (Mark is { Watched: true })
+            {
+                return "Watched";
+            }
+
+            if (Mark is { Fraction: > 0 } && Item.DurationSeconds is > 0)
+            {
+                return $"{Math.Max(1, (int)Math.Round(Item.DurationSeconds.Value * (1 - Mark.Fraction) / 60))} min left";
+            }
+
+            return Item.Year?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+        }
+    }
+}

@@ -24,6 +24,7 @@ public sealed class BrowsePagesTests : IDisposable
 
     [Theory]
     [InlineData("/movies?year=abc")]
+    [InlineData("/movies?decade=abc&q=%25&genre=x&sort=rating")]
     [InlineData("/movies?page=abc")]
     [InlineData("/movies?page=-5&sort=bogus")]
     [InlineData("/shows?year=abc")]

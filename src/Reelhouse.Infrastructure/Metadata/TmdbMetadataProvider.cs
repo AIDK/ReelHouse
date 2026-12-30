@@ -204,6 +204,8 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
             return null;
         }
 
+        var (collectionId, collectionName) = ReadCollection(root);
+
         return new MetadataCandidate(
             providerId,
             title,
@@ -212,8 +214,24 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
             ReadText(root, "overview", MaxOverviewLength),
             ReadText(root, "poster_path"),
             ReadText(root, "backdrop_path"),
-            ReadGenreNames(root));
+            ReadGenreNames(root),
+            ReadRating(root),
+            collectionId,
+            collectionName);
     }
+
+    /// <summary>"vote_average" from a details reply. A reply without it counts as no votes, so it is not asked for again.</summary>
+    private static double ReadRating(JsonElement root) =>
+        root.TryGetProperty("vote_average", out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var rating)
+            ? rating
+            : 0;
+
+    /// <summary>"belongs_to_collection": {"id":.., "name":..}, or null for a film that stands alone.</summary>
+    private static (string? Id, string? Name) ReadCollection(JsonElement root) =>
+        root.TryGetProperty("belongs_to_collection", out var item) && item.ValueKind == JsonValueKind.Object
+        && item.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.Number && id.TryGetInt64(out var number)
+            ? (number.ToString(CultureInfo.InvariantCulture), ReadText(item, "name", 190))
+            : (null, null);
 
     private const int MaxOverviewLength = 300;
 

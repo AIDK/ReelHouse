@@ -16,6 +16,7 @@ public sealed class MetadataMatch
     public const int MaxProviderLength = 32;
     public const int MaxProviderIdLength = 64;
     public const int MaxOverviewLength = 1000;
+    public const int MaxCollectionNameLength = 200;
 
     private MetadataMatch()
     {
@@ -73,6 +74,39 @@ public sealed class MetadataMatch
         }
     }
 
+    /// <summary>The provider's average score out of ten; 0 when nobody has voted. Null until details were fetched.</summary>
+    public double? VoteAverage { get; private set; }
+
+    /// <summary>The provider's id of the film series this movie belongs to, or null.</summary>
+    public string? CollectionId { get; private set; }
+
+    public string? CollectionName { get; private set; }
+
+    /// <summary>
+    /// Records the rating and collection from a details reply. A null rating means the reply did not carry them,
+    /// so what is stored is left alone.
+    /// </summary>
+    public void SetRatingAndCollection(double? rating, string? collectionId, string? collectionName)
+    {
+        if (rating is not { } value || !double.IsFinite(value))
+        {
+            return;
+        }
+
+        VoteAverage = Math.Clamp(value, 0, 10);
+        var id = collectionId?.Trim();
+        var name = collectionName?.Trim();
+        if (string.IsNullOrEmpty(id) || id.Length > MaxProviderIdLength || string.IsNullOrEmpty(name))
+        {
+            CollectionId = null;
+            CollectionName = null;
+            return;
+        }
+
+        CollectionId = id;
+        CollectionName = name.Length > MaxCollectionNameLength ? name[..MaxCollectionNameLength] : name;
+    }
+
     /// <summary>True when an administrator hid this title from the Movies, Shows and Home lists. Its page still opens by link.</summary>
     public bool Hidden { get; private set; }
 
@@ -114,6 +148,14 @@ public sealed class MetadataMatch
         ValidateText(title, MaxTitleLength, nameof(title));
         ValidateYear(year);
         ValidateUtc(nowUtc);
+
+        // A different title has its own rating and collection.
+        if (!string.Equals(ProviderId, providerId.Trim(), StringComparison.Ordinal))
+        {
+            VoteAverage = null;
+            CollectionId = null;
+            CollectionName = null;
+        }
 
         ProviderId = providerId.Trim();
         Kind = kind;

@@ -911,3 +911,532 @@ a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
 }
 .tech-strip dt { font-family: var(--rh-label); font-size: .7rem; letter-spacing: .08em; color: var(--rh-muted); text-transform: uppercase; }
 .tech-strip dd { margin: .15rem 0 0; font-family: var(--rh-label); font-size: .95rem; color: var(--rh-light); }
+
+/* ---- Movies page: backdrop hero, sticky filters, shelves and a capped grid ---- */
+.movies-page {
+  --rh-poster-w: clamp(140px, 10vw, 230px);
+  padding-bottom: 4rem;
+}
+
+body:has(.movies-page.is-filtering) .site-header {
+  position: relative;
+}
+
+.movies-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(460px, 64vh, 660px);
+}
+
+.movies-hero-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.movies-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(9, 11, 15, 0.93), rgba(9, 11, 15, 0.52) 36%, rgba(9, 11, 15, 0) 64%),
+    linear-gradient(0deg, var(--rh-midnight), rgba(9, 11, 15, 0) 42%),
+    linear-gradient(180deg, rgba(9, 11, 15, 0.7), rgba(9, 11, 15, 0) 22%);
+}
+
+.movies-hero-body {
+  max-width: min(40rem, 92%);
+  padding: 7rem var(--rh-pad) 3.5rem;
+}
+
+.movies-kicker,
+.movies-hero-meta,
+.movies-count,
+.chips-label,
+.row-note,
+.movie-sort,
+.movie-info,
+.movie-state,
+.decade-label span {
+  font-family: var(--rh-label);
+  font-size: 0.74rem;
+}
+
+.movies-kicker {
+  margin: 0 0 0.8rem;
+  color: var(--rh-teal);
+  text-transform: uppercase;
+}
+
+.movies-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+  margin: 0 0 0.8rem;
+  color: var(--rh-muted);
+}
+
+.movies-hero .movies-hero-title {
+  margin: 0 0 1rem;
+  font-size: clamp(2.8rem, 6.4vw, 6.6rem);
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.movies-hero-blurb {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  max-width: 46ch;
+  margin: 0 0 1.4rem;
+  color: #AAB3BE;
+}
+
+.movies-count {
+  position: absolute;
+  right: var(--rh-pad);
+  bottom: 3.5rem;
+  margin: 0;
+  color: var(--rh-muted);
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.movies-count strong {
+  display: block;
+  font: 500 3.5rem/1 var(--rh-display);
+  color: var(--rh-white);
+}
+
+.movie-filters {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1.6rem;
+  padding: 0.8rem var(--rh-pad);
+  background: rgba(9, 11, 15, 0.95);
+  border-bottom: 1px solid var(--rh-hair);
+}
+
+/* Without a hero the filter bar is the first thing on the page. */
+.movies-page:not(:has(.movies-hero)):not(.is-filtering) > .movie-filters {
+  margin-top: 5rem;
+}
+
+.movie-filters .movie-filters-title {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.movie-filters input.movie-search {
+  width: 13rem;
+  margin: 0;
+  padding: 0.35rem 0.1rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rh-line);
+  border-radius: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.chips-label {
+  margin-right: 0.3rem;
+  color: var(--rh-muted);
+  text-transform: uppercase;
+}
+
+.chip {
+  padding: 0.2rem 0.85rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: var(--rh-light);
+  text-decoration: none;
+  border: 1px solid var(--rh-line);
+  border-radius: 999px;
+}
+
+.chip:hover {
+  color: var(--rh-white);
+  border-color: var(--rh-light);
+  text-decoration: none;
+}
+
+.chip[aria-current="true"] {
+  color: #150B04;
+  font-weight: 600;
+  background: var(--rh-teal);
+  border-color: var(--rh-teal);
+}
+
+.chips-decade .chip[aria-current="true"] {
+  background: var(--rh-blue);
+  border-color: var(--rh-blue);
+}
+
+.movie-filters-end {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-left: auto;
+}
+
+.movie-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--rh-muted);
+  text-transform: uppercase;
+}
+
+.movie-sort select {
+  width: auto;
+  margin: 0;
+}
+
+.movies-message {
+  padding: 2rem var(--rh-pad);
+  color: var(--rh-muted);
+}
+
+.movie-shelves .row {
+  margin-top: 2.4rem;
+}
+
+.row-note {
+  color: var(--rh-muted);
+  text-transform: uppercase;
+}
+
+.movie-shelves .row-head .arrows {
+  margin-left: auto;
+}
+
+.movie-shelves .poster-row {
+  align-items: flex-start;
+  margin: 0;
+  padding-top: 6px;
+}
+
+.movie-shelves .poster-row > li {
+  flex: 0 0 auto;
+}
+
+.movie-shelves .poster-row > li:has(> .movie-card) {
+  width: var(--rh-poster-w);
+}
+
+.decade-label {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  min-width: 6.5rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--rh-line);
+}
+
+.decade-label a {
+  color: var(--rh-blue);
+  text-decoration: none;
+}
+
+.decade-label strong {
+  display: block;
+  font: 500 2.6rem/1 var(--rh-display);
+  color: var(--rh-white);
+}
+
+.movie-results {
+  margin-top: 3rem;
+}
+
+/* Never more than ten to a row, however wide the window. */
+.movie-grid {
+  --gap: 1.3rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(140px, calc((100% - 9 * var(--gap)) / 10)), 1fr));
+  gap: 1.9rem var(--gap);
+  margin: 0;
+  padding: 0 var(--rh-pad);
+  list-style: none;
+}
+
+.movie-grid > li {
+  min-width: 0;
+}
+
+.movie-more {
+  display: flex;
+  margin: 2rem auto 0;
+}
+
+.movie-card {
+  display: block;
+  color: var(--rh-light);
+  text-decoration: none;
+}
+
+.movie-card:hover {
+  text-decoration: none;
+}
+
+.movie-card:focus-visible {
+  outline: none;
+}
+
+.movie-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--rh-deep-navy);
+  border-radius: 2px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.movie-art img,
+.movie-placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.movie-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+  color: var(--rh-muted);
+}
+
+.movie-card:hover .movie-art {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 1px var(--rh-teal), 0 18px 36px rgba(0, 0, 0, 0.6);
+}
+
+.movie-card:focus-visible .movie-art {
+  box-shadow: 0 0 0 2px var(--rh-teal);
+}
+
+.movie-info {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  background: linear-gradient(0deg, rgba(9, 11, 15, 0.97) 8%, rgba(9, 11, 15, 0.55) 52%, rgba(9, 11, 15, 0));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.movie-card:hover .movie-info,
+.movie-card:focus-visible .movie-info {
+  opacity: 1;
+}
+
+.movie-play {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 0.3rem;
+  color: #150B04;
+  background: var(--rh-teal);
+  border-radius: 50%;
+}
+
+.movie-genres,
+.movie-state {
+  color: var(--rh-muted);
+}
+
+.movie-art .progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+}
+
+.movie-art .progress-bar > span {
+  display: block;
+  height: 100%;
+}
+
+.movie-art .progress-bar.is-watched > span {
+  background: var(--rh-blue);
+}
+
+.movie-name,
+.movie-state {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.movie-name {
+  margin-top: 0.55rem;
+  font: 500 0.92rem var(--rh-display);
+  color: #E5E8EC;
+}
+
+/* Phones and small tablets: chips scroll sideways and the bar does not stick, so it cannot cover the posters. */
+@media (max-width: 900px) {
+  .movie-filters {
+    position: static;
+  }
+
+  .chips {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    padding-bottom: 0.2rem;
+  }
+
+  .movie-filters-end {
+    margin-left: 0;
+  }
+
+  .movies-count {
+    display: none;
+  }
+
+  .movie-grid {
+    --gap: 0.8rem;
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movie-art,
+  .movie-info {
+    transition: none;
+  }
+}
+
+/* Ratings, and film series shown as a stack of posters that opens into a panel. */
+.movie-rating {
+  color: var(--rh-teal);
+}
+
+.movie-shelves .poster-row > li.collection {
+  width: calc(var(--rh-poster-w) * 1.22);
+}
+
+.collection > button {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  color: var(--rh-light);
+  background: none;
+  border: 0;
+}
+
+.stack {
+  position: relative;
+  display: block;
+  aspect-ratio: 100 / 123;
+}
+
+/* The first film of the series is drawn last, on top and at the left; later ones peek out behind it. */
+.stack-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 82%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--rh-deep-navy);
+  border: 1px solid var(--rh-midnight);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.6);
+}
+
+.stack-card:nth-last-child(2) {
+  left: 9%;
+  top: 2.5%;
+  filter: brightness(0.75);
+}
+
+.stack-card:nth-last-child(3) {
+  left: 18%;
+  top: 5%;
+  filter: brightness(0.55);
+}
+
+.stack-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.collection > button[aria-expanded="true"] .stack {
+  outline: 1px solid var(--rh-teal);
+  outline-offset: 4px;
+}
+
+.stack-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0.1rem 0.5rem;
+  font: 500 0.7rem var(--rh-label);
+  color: #06191A;
+  background: var(--rh-blue);
+}
+
+.collection-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2.2rem;
+  margin: 0.8rem var(--rh-pad) 0;
+  padding: 1.5rem 1.75rem;
+  background: var(--rh-deep-navy);
+  border: 1px solid var(--rh-line);
+}
+
+.collection-about h3 {
+  margin: 0 0 0.4rem;
+  font: 500 2rem/1.05 var(--rh-display);
+  color: var(--rh-white);
+}
+
+.collection-films {
+  display: flex;
+  flex: 1 1 18rem;
+  gap: 1.1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 2px;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.collection-films > li {
+  flex: 0 0 clamp(120px, 8.5vw, 170px);
+}
