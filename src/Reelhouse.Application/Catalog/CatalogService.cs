@@ -11,7 +11,11 @@ public sealed record CatalogTitle(
     DateTime ConfirmedUtc,
     string? Overview = null,
     Guid MediaFileId = default,
-    IReadOnlyList<string>? Genres = null);
+    IReadOnlyList<string>? Genres = null,
+    double? DurationSeconds = null,
+    double? Rating = null,
+    string? CollectionId = null,
+    string? CollectionName = null);
 
 public sealed record CatalogPage(IReadOnlyList<CatalogTitle> Items, int Page, int PageSize, int TotalCount)
 {
@@ -55,6 +59,13 @@ public sealed class CatalogService(ICatalogStore store)
         var (items, total) = await store.ListMoviesAsync((current - 1) * PageSize, PageSize, query, cancellationToken);
         return new CatalogPage(items, current, PageSize, total);
     }
+
+    /// <summary>
+    /// Every listed movie, newest addition first. The Movies page builds its shelves from this and filters it in
+    /// memory as the visitor types; only what is on screen is sent to the browser.
+    /// </summary>
+    public async Task<IReadOnlyList<CatalogTitle>> ListAllMoviesAsync(CancellationToken cancellationToken) =>
+        (await store.ListMoviesAsync(0, int.MaxValue, new BrowseQuery(Sort: BrowseSort.Recent), cancellationToken)).Items;
 
     public Task<IReadOnlyList<int>> ListMovieYearsAsync(CancellationToken cancellationToken) =>
         store.ListMovieYearsAsync(cancellationToken);

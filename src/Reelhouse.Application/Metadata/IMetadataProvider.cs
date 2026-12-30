@@ -15,7 +15,11 @@ public sealed record MetadataCandidate(
     string? Overview = null,
     string? PosterPath = null,
     string? BackdropPath = null,
-    IReadOnlyList<string>? Genres = null);
+    IReadOnlyList<string>? Genres = null,
+    // Rating, collection: only a details reply carries these. A null rating means "not asked", so the collection is unknown too.
+    double? Rating = null,
+    string? CollectionId = null,
+    string? CollectionName = null);
 
 /// <summary>Searches an optional online metadata provider. Implemented in Infrastructure.</summary>
 public interface IMetadataProvider

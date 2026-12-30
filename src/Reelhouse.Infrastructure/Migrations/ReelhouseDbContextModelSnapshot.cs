@@ -330,6 +330,14 @@ namespace Reelhouse.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CollectionId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CollectionName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("ConfirmedUtc")
                         .HasColumnType("TEXT");
 
@@ -367,6 +375,9 @@ namespace Reelhouse.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
+
+                    b.Property<double?>("VoteAverage")
+                        .HasColumnType("REAL");
 
                     b.Property<int?>("Year")
                         .HasColumnType("INTEGER");

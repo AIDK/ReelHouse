@@ -61,6 +61,23 @@ public sealed class TmdbProviderTests
         Assert.Equal(new MetadataCandidate("5", "No Date", null), results[1]);
     }
 
+    [Theory]
+    [InlineData("\"vote_average\":7.8,\"belongs_to_collection\":{\"id\":9,\"name\":\"Delta Collection\"}", 7.8, "9", "Delta Collection")]
+    [InlineData("\"vote_average\":6,\"belongs_to_collection\":null", 6, null, null)]
+    [InlineData("\"runtime\":90", 0, null, null)]
+    public async Task DetailsCarryRatingAndCollection(string extra, double rating, string? collectionId, string? collectionName)
+    {
+        using var client = ClientFor(new CannedHandler(HttpStatusCode.OK, "{\"title\":\"Delta Run\"," + extra + "}"));
+        var provider = new TmdbMetadataProvider(client, new FixedKey(Token));
+
+        var details = await provider.GetDetailsAsync(MetadataKind.Movie, "100", bypassCache: false, CancellationToken.None);
+
+        Assert.NotNull(details);
+        Assert.Equal(rating, details.Rating);
+        Assert.Equal(collectionId, details.CollectionId);
+        Assert.Equal(collectionName, details.CollectionName);
+    }
+
     [Fact]
     public async Task MissingKeyFailsBeforeAnyRequest()
     {

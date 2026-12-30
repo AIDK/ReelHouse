@@ -117,6 +117,13 @@ public sealed class MatchService(
 
         match.SetGenres(candidate.Genres);
 
+        // A search result has no rating or collection; ask for the details. A match works without them, so a
+        // provider problem here does not stop it, and the Maintenance refresh can fill them in later.
+        var details = candidate.Rating is null && match.Kind == MediaKind.Movie
+            ? await TryGetRatingDetailsAsync(candidate.ProviderId, cancellationToken)
+            : candidate;
+        match.SetRatingAndCollection(details?.Rating, details?.CollectionId, details?.CollectionName);
+
         await matches.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, candidate.PosterPath, candidate.BackdropPath, cancellationToken);
         await UseLocalArtworkAsync(match.Id, library.RootPath, file.Path, isShow: false, cancellationToken);
@@ -182,10 +189,28 @@ public sealed class MatchService(
 
         match.Refresh(details.Title, details.Year, time.GetUtcNow().UtcDateTime, details.Overview);
         match.SetGenres(details.Genres);
+        match.SetRatingAndCollection(details.Rating, details.CollectionId, details.CollectionName);
         await matches.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, details.PosterPath, details.BackdropPath, cancellationToken);
         await UseLocalArtworkAsync(match.Id, library.RootPath, file.Path, isShow: false, cancellationToken);
         return new MatchChangeResult(true, warning);
+    }
+
+    private async Task<MetadataCandidate?> TryGetRatingDetailsAsync(string providerId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var details = await provider.GetDetailsAsync(MetadataKind.Movie, providerId, bypassCache: false, cancellationToken);
+
+            // A reply cached before ratings were read has none: ask the service again.
+            return details is { Rating: null }
+                ? await provider.GetDetailsAsync(MetadataKind.Movie, providerId, bypassCache: true, cancellationToken)
+                : details;
+        }
+        catch (MetadataProviderException)
+        {
+            return null;
+        }
     }
 
     /// <summary>

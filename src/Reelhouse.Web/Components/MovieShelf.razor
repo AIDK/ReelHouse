@@ -1,0 +1,25 @@
+@* A titled row of cards that scrolls sideways. Arrows and carousel.js are shared with the home page. *@
+<section class="row" aria-label="@Title">
+    <div class="row-head">
+        <h2 class="section-title">@Title</h2>
+        @if (Note is not null)
+        {
+            <span class="row-note">@Note</span>
+        }
+        <Arrows Label="@Title" />
+    </div>
+    <ul class="poster-row" aria-label="@Title">
+        @ChildContent
+    </ul>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Note { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+}

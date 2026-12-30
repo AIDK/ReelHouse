@@ -75,7 +75,7 @@
         }
 
         <h2>Artwork</h2>
-        <p class="muted">Posters are stored up to 780 pixels wide and backdrops up to 2560, so they stay sharp on large screens. Titles matched earlier keep their smaller pictures until you refresh them. This downloads every poster and backdrop again from TMDB, skipping any that are already sharp. It keeps running if you leave this page.</p>
+        <p class="muted">Posters are stored up to 780 pixels wide and backdrops up to 2560, so they stay sharp on large screens. Titles matched earlier keep their smaller pictures until you refresh them. This downloads every poster and backdrop again from TMDB, skipping any that are already sharp, and fills in ratings and collections for movies that have none yet. It keeps running if you leave this page.</p>
         var art = ArtRefresh.Progress;
         <p>
             <button type="button" class="primary" @onclick="StartArtRefresh" disabled="@art.Running">@(art.Running ? "Refreshing..." : "Refresh all artwork")</button>
@@ -86,7 +86,7 @@
         }
         else if (art.FinishedUtc is not null)
         {
-            <p role="status">Done: @art.Done titles checked@(art.Failed > 0 ? $", {art.Failed} could not be fetched. Last problem: {art.LastProblem}" : ". All pictures are up to date.")</p>
+            <p role="status">Done: @art.Done titles checked@(art.Failed > 0 ? $", {art.Failed} could not be fetched. Last problem: {art.LastProblem}" : ". Everything is up to date.")</p>
         }
 
         <h2>Hidden titles</h2>

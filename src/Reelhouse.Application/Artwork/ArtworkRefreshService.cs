@@ -1,6 +1,7 @@
 using Reelhouse.Application.Libraries;
 using Reelhouse.Application.Metadata;
 using Reelhouse.Domain.Libraries;
+using Reelhouse.Domain.Metadata;
 
 namespace Reelhouse.Application.Artwork;
 
@@ -8,9 +9,9 @@ namespace Reelhouse.Application.Artwork;
 public sealed record ArtworkRefreshProgress(bool Running, int Total, int Done, int Failed, string? LastProblem, DateTime? FinishedUtc);
 
 /// <summary>
-/// Downloads the posters and backdrops of every matched movie and show again at the current sizes. A picture that is
-/// already stored at that size is skipped, so running it twice costs almost nothing. One failing title never stops
-/// the rest.
+/// Downloads the posters and backdrops of every matched movie and show again at the current sizes, and fills in the
+/// rating and collection of movies matched before those were stored. A picture already stored at that size is skipped,
+/// so running it twice costs almost nothing. One failing title never stops the rest.
 /// </summary>
 public sealed class ArtworkRefreshService(
     ILibraryRepository libraries,
@@ -23,16 +24,16 @@ public sealed class ArtworkRefreshService(
     {
         ArgumentNullException.ThrowIfNull(report);
 
-        var work = new List<(MetadataKind Kind, string ProviderId, Guid MatchId)>();
+        var work = new List<(MetadataKind Kind, string ProviderId, Guid MatchId, MetadataMatch? Movie)>();
         foreach (var library in await libraries.ListAsync(cancellationToken))
         {
             if (library.Kind == LibraryKind.Movies)
             {
-                work.AddRange((await movieMatches.ListAsync(library.Id, cancellationToken)).Select(m => (MetadataKind.Movie, m.ProviderId, m.Id)));
+                work.AddRange((await movieMatches.ListAsync(library.Id, cancellationToken)).Select(m => (MetadataKind.Movie, m.ProviderId, m.Id, (MetadataMatch?)m)));
             }
             else
             {
-                work.AddRange((await showMatches.ListAsync(library.Id, cancellationToken)).Select(m => (MetadataKind.TvShow, m.ProviderId, m.Id)));
+                work.AddRange((await showMatches.ListAsync(library.Id, cancellationToken)).Select(m => (MetadataKind.TvShow, m.ProviderId, m.Id, (MetadataMatch?)null)));
             }
         }
 
@@ -41,12 +42,24 @@ public sealed class ArtworkRefreshService(
         string? lastProblem = null;
         report(new ArtworkRefreshProgress(true, work.Count, 0, 0, null, null));
 
-        foreach (var (kind, providerId, matchId) in work)
+        foreach (var (kind, providerId, matchId, movie) in work)
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                var details = await provider.GetDetailsAsync(kind, providerId, bypassCache: false, cancellationToken);
+                // A movie with no rating yet skips the cache, whose older replies do not carry one.
+                var bypassCache = movie is { VoteAverage: null };
+                var details = await provider.GetDetailsAsync(kind, providerId, bypassCache, cancellationToken);
+
+                // Read again before saving: the run is long, and the title may have been removed meanwhile.
+                if (movie is not null && details?.Rating is not null
+                    && await movieMatches.FindAsync(movie.MediaFileId, cancellationToken) is { } current
+                    && current.ProviderId == providerId)
+                {
+                    current.SetRatingAndCollection(details.Rating, details.CollectionId, details.CollectionName);
+                    await movieMatches.SaveAsync(current, cancellationToken);
+                }
+
                 var problem = details is null
                     ? "The provider no longer has a title."
                     : await artwork.FetchForMatchAsync(matchId, details.PosterPath, details.BackdropPath, cancellationToken);

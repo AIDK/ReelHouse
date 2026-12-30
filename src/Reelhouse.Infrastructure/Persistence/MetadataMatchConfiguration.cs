@@ -22,6 +22,8 @@ internal sealed class MetadataMatchConfiguration : IEntityTypeConfiguration<Meta
         builder.Property(m => m.Overview).HasMaxLength(MetadataMatch.MaxOverviewLength);
         builder.Property(m => m.Hidden).IsRequired();
         builder.Property(m => m.Genres).HasMaxLength(GenreList.MaxStoredLength);
+        builder.Property(m => m.CollectionId).HasMaxLength(MetadataMatch.MaxProviderIdLength);
+        builder.Property(m => m.CollectionName).HasMaxLength(MetadataMatch.MaxCollectionNameLength);
         builder.Property(m => m.ConfirmedUtc).IsRequired();
         builder.Property(m => m.RefreshedUtc).IsRequired();
     }
