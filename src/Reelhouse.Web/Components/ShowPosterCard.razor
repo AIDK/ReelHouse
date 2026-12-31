@@ -1,0 +1,67 @@
+@using Reelhouse.Application.Catalog
+@using Reelhouse.Domain.Metadata
+@using System.Globalization
+
+@* A show on the Shows page. Choosing it opens its season panel rather than leaving the page. *@
+<button type="button" class="movie-card show-card" aria-expanded="@(Open ? "true" : "false")" @onclick="OnToggle">
+    <span class="movie-art">
+        @if (Item.Show.HasPoster)
+        {
+            <img src="/artwork/match/@(Item.Show.MatchId)/poster" alt="" width="220" height="330" loading="lazy" />
+        }
+        else
+        {
+            <span class="movie-placeholder" aria-hidden="true">@(Item.Show.Title.Length > 0 ? Item.Show.Title[0].ToString().ToUpperInvariant() : "?")</span>
+        }
+        @if (Item.Show.SeasonCount > 0)
+        {
+            <span class="season-badge@(Item.Show.Status == ShowStatus.Ended ? " is-ended" : string.Empty)">@(Item.Show.SeasonCount == 1 ? "1 season" : $"{Item.Show.SeasonCount} seasons")</span>
+        }
+        <span class="movie-info">
+            <span class="movie-play" aria-hidden="true"><Icon Name="play" Size="16" /></span>
+            <span>@Facts</span>
+            @if (Item.Show.Rating is { } rating)
+            {
+                <span class="movie-rating">★ @rating.ToString("0.0", CultureInfo.InvariantCulture)</span>
+            }
+            @if (Item.Show.Genres is { Count: > 0 })
+            {
+                <span class="movie-genres">@string.Join(" · ", Item.Show.Genres.Take(3))</span>
+            }
+            @if (Item.Show.Status == ShowStatus.Continuing)
+            {
+                <span class="show-status">Continuing</span>
+            }
+        </span>
+        @if (Item.Started)
+        {
+            <span class="progress-bar@(Item.Finished ? " is-watched" : string.Empty)" role="img" aria-label="@(Item.Finished ? "Watched" : $"{Item.Watched} of {Item.Total} episodes watched")"><span style="width: @(Percent)%"></span></span>
+        }
+    </span>
+    <span class="movie-name">@Item.Show.Title</span>
+    <span class="movie-state">@State</span>
+</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public ShowStanding Item { get; set; } = default!;
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+
+    // A part-watched first episode still shows a sliver.
+    private int Percent => Item.Finished ? 100 : Math.Max(2, (int)Math.Round(Item.Fraction * 100));
+
+    private string Facts => string.Join(" · ", new[]
+    {
+        Item.Show.Year is int year ? year.ToString(CultureInfo.InvariantCulture) + (Item.Show.Status == ShowStatus.Continuing ? " –" : string.Empty) : null,
+        Item.Total == 1 ? "1 episode" : $"{Item.Total} episodes",
+    }.Where(v => v is not null));
+
+    private string State => Item.Finished ? "Watched"
+        : Item.Started ? $"{Item.Watched} of {Item.Total} episodes"
+        : Facts;
+}

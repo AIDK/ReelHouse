@@ -3,6 +3,13 @@ using System.Text;
 
 namespace Reelhouse.Domain.Metadata;
 
+/// <summary>Whether a show is still being made, as the provider reports it.</summary>
+public enum ShowStatus
+{
+    Continuing = 1,
+    Ended = 2,
+}
+
 /// <summary>
 /// A TV show the user confirmed from a provider's search results. One match covers every episode file in a
 /// library whose show title has the same key, so a show is matched once instead of once per file.
@@ -70,6 +77,26 @@ public sealed class ShowMatch
         {
             Genres = GenreList.ToStored(names) ?? GenreList.NoneStored;
         }
+    }
+
+    /// <summary>The provider's average score out of ten; 0 when nobody has voted. Null until details were fetched.</summary>
+    public double? VoteAverage { get; private set; }
+
+    public ShowStatus? Status { get; private set; }
+
+    /// <summary>
+    /// Records the rating and status from a details reply. A null rating means the reply did not carry them,
+    /// so what is stored is left alone.
+    /// </summary>
+    public void SetRatingAndStatus(double? rating, ShowStatus? status)
+    {
+        if (rating is not { } value || !double.IsFinite(value))
+        {
+            return;
+        }
+
+        VoteAverage = Math.Clamp(value, 0, 10);
+        Status = status ?? Status;
     }
 
     /// <summary>True when an administrator hid this title from the Movies, Shows and Home lists. Its page still opens by link.</summary>
@@ -149,6 +176,13 @@ public sealed class ShowMatch
         ValidateText(title, MaxTitleLength, nameof(title));
         ValidateYear(year);
         ValidateUtc(nowUtc);
+
+        // A different show has its own rating and status.
+        if (!string.Equals(ProviderId, providerId.Trim(), StringComparison.Ordinal))
+        {
+            VoteAverage = null;
+            Status = null;
+        }
 
         ProviderId = providerId.Trim();
         Title = title.Trim();

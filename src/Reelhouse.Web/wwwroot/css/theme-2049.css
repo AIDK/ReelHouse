@@ -758,7 +758,6 @@ button { font-family: var(--rh-label); font-weight: 500; letter-spacing: .04em; 
 button.primary { background: var(--rh-teal); color: var(--rh-midnight); border-color: var(--rh-teal); box-shadow: none; }
 button.primary:hover { background: var(--rh-amber); }
 button:hover { background: rgba(242,140,69,.14); }
-.browse-controls button.primary, .browse-controls button { border-radius: 2px; box-shadow: none; }
 
 /* ---- Hero rotation: previous/next, one bar per title that fills as the 8 second timer runs, and a pause button.
    wwwroot/js/hero.js drives it. Without script the first title simply stays. ---- */
@@ -1439,4 +1438,192 @@ body:has(.movies-page.is-filtering) .site-header {
 
 .collection-films > li {
   flex: 0 0 clamp(120px, 8.5vw, 170px);
+}
+
+/* ---- Shows page: the Movies layout, with a rotating hero, season badges and a season panel ---- */
+.shows-page .hero {
+  height: clamp(500px, 66vh, 680px);
+}
+
+.shows-page .hero-body {
+  padding-bottom: 5rem;
+}
+
+.shows-page .hero .hero-title {
+  font-size: clamp(2.8rem, 6.4vw, 6.6rem);
+}
+
+.shows-page .btn {
+  white-space: nowrap;
+}
+
+.shows-page .hero-controls {
+  right: auto;
+  left: var(--rh-pad);
+  bottom: 1.6rem;
+}
+
+.shows-page .movies-count {
+  z-index: 4;
+}
+
+.shows-page:not(:has(.hero)):not(.is-filtering) > .movie-filters {
+  margin-top: 5rem;
+}
+
+.movies-page.shows-page:has(.hero):not(.is-filtering) > .movie-filters {
+  margin-top: 0;
+}
+
+.shows-page .movie-shelves .poster-row > li:has(> .wide) {
+  width: calc(var(--rh-poster-w) * 1.9);
+}
+
+.shows-page .wide {
+  width: 100%;
+}
+
+.show-up-next {
+  display: block;
+  margin-top: 0.55rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 0.74rem var(--rh-label);
+  color: var(--rh-teal);
+  text-transform: uppercase;
+}
+
+button.show-card {
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+button.show-card:hover {
+  background: none;
+}
+
+.show-card[aria-expanded="true"] .movie-art {
+  box-shadow: 0 0 0 1px var(--rh-teal);
+}
+
+.season-badge {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  padding: 0.15rem 0.55rem;
+  font: 500 0.68rem var(--rh-label);
+  text-transform: uppercase;
+  color: var(--rh-light);
+  background: rgba(9, 11, 15, 0.88);
+  border-right: 1px solid var(--rh-line);
+  border-bottom: 1px solid var(--rh-line);
+}
+
+.season-badge.is-ended {
+  color: var(--rh-muted);
+}
+
+.show-status {
+  align-self: flex-start;
+  padding: 0 0.4rem;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  color: var(--rh-blue);
+  border: 1px solid var(--rh-blue);
+}
+
+.show-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2.2rem;
+  margin: 0.8rem var(--rh-pad) 0;
+  padding: 1.5rem 1.75rem;
+  background: var(--rh-deep-navy);
+  border: 1px solid var(--rh-line);
+}
+
+/* The panel takes a whole grid row; dense flow lets later posters finish the row above it. */
+.show-grid {
+  grid-auto-flow: row dense;
+}
+
+.movie-grid > li.show-panel-cell {
+  grid-column: 1 / -1;
+}
+
+.show-panel-cell .show-panel {
+  margin: 0;
+}
+
+.show-panel-about {
+  flex: 0 1 22rem;
+  min-width: min(15rem, 100%);
+}
+
+.show-panel-about h3 {
+  margin: 0 0 0.4rem;
+  font: 500 2rem/1.05 var(--rh-display);
+  color: var(--rh-white);
+}
+
+.show-seasons {
+  flex: 1 1 18rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.show-seasons > li {
+  display: grid;
+  grid-template-columns: 8rem 1fr 9.5rem;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rh-hair);
+}
+
+.show-seasons strong {
+  font: 500 1rem var(--rh-display);
+}
+
+.show-seasons .progress-bar {
+  display: block;
+  margin: 0;
+}
+
+.show-seasons .progress-bar > span {
+  display: block;
+  height: 100%;
+}
+
+.show-seasons .progress-bar.is-watched > span {
+  background: var(--rh-blue);
+}
+
+.show-season-count {
+  text-align: right;
+  font: 0.74rem var(--rh-label);
+  color: var(--rh-muted);
+}
+
+@media (max-width: 640px) {
+  .show-panel {
+    padding: 1rem;
+  }
+
+  .show-seasons > li {
+    grid-template-columns: 6rem 1fr;
+  }
+
+  .show-season-count {
+    grid-column: 2;
+  }
 }
