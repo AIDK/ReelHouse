@@ -22,6 +22,8 @@ internal sealed class ShowMatchConfiguration : IEntityTypeConfiguration<ShowMatc
         builder.Property(m => m.Overview).HasMaxLength(ShowMatch.MaxOverviewLength);
         builder.Property(m => m.Hidden).IsRequired();
         builder.Property(m => m.Genres).HasMaxLength(GenreList.MaxStoredLength);
+        builder.Property(m => m.VoteAverage);
+        builder.Property(m => m.Status);
         builder.Property(m => m.ConfirmedUtc).IsRequired();
         builder.Property(m => m.RefreshedUtc).IsRequired();
     }

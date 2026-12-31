@@ -1,0 +1,54 @@
+@using Reelhouse.Application.Catalog
+@using Reelhouse.Domain.Metadata
+@using System.Globalization
+
+@* What opens under a chosen show: progress per season and the next episode. *@
+<section class="show-panel" aria-label="@Item.Show.Title">
+    <div class="show-panel-about">
+        <p class="movies-kicker">@Status</p>
+        <h3>@Item.Show.Title</h3>
+        <p class="muted">@Facts</p>
+        <div class="btns">
+            @if (Item.Next is { } next)
+            {
+                <a class="btn btn-play" href="/watch/@next.Episode.FileId"><Icon Name="play" Size="16" />@ShowBrowser.PlayLabel(next)</a>
+            }
+            <a class="btn btn-ghost" href="/shows/@Item.Show.MatchId">Details</a>
+        </div>
+    </div>
+    <ul class="show-seasons">
+        @foreach (var season in Seasons)
+        {
+            var done = season.Watched == season.Total;
+            <li>
+                <strong>@Label(season.Number)</strong>
+                <span class="progress-bar@(done ? " is-watched" : string.Empty)" aria-hidden="true"><span style="width: @(season.Total == 0 ? 0 : season.Watched * 100 / season.Total)%"></span></span>
+                <span class="show-season-count">@(done ? "Watched" : $"{season.Watched} of {season.Total} episodes")</span>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public ShowStanding Item { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<SeasonProgress> Seasons { get; set; } = Array.Empty<SeasonProgress>();
+
+    private string Status => string.Join(" · ", new[]
+    {
+        Item.Show.Status switch { ShowStatus.Continuing => "Continuing", ShowStatus.Ended => "Ended", _ => null },
+        Item.Show.SeasonCount == 1 ? "1 season" : $"{Item.Show.SeasonCount} seasons",
+    }.Where(v => v is not null));
+
+    private string Facts => string.Join(" · ", (Item.Show.Genres ?? Array.Empty<string>())
+        .Concat(Item.Show.Rating is { } rating ? ["★ " + rating.ToString("0.0", CultureInfo.InvariantCulture)] : []));
+
+    private static string Label(int? number) => number switch
+    {
+        null => "Other episodes",
+        0 => "Specials",
+        _ => $"Season {number}",
+    };
+}

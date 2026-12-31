@@ -886,39 +886,6 @@ img.backdrop {
   }
 }
 
-/* Search, sort and filter bar on the Movies and Shows pages. */
-.browse-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem 1rem;
-  margin: 0 0 1.5rem;
-}
-
-.browse-controls .field {
-  margin-bottom: 0;
-}
-
-.browse-controls input[type="search"] {
-  width: 16rem;
-  max-width: 100%;
-}
-
-.browse-controls-actions {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-height: 44px;
-}
-
-@media (max-width: 600px) {
-  .browse-controls .field,
-  .browse-controls input[type="search"],
-  .browse-controls select {
-    width: 100%;
-  }
-}
-
 /* Phones: the header wraps so the menu sits under the logo, and on the Movies and Shows grids it
    takes up its own space instead of floating over the page. */
 @media (max-width: 640px) {
@@ -1131,14 +1098,6 @@ button.play-button {
   input[type="search"],
   input[type="text"] {
     min-height: 44px;
-  }
-
-  .browse-controls .field {
-    flex: 1 1 100%;
-  }
-
-  .browse-controls input[type="search"] {
-    width: 100%;
   }
 
   .pager a {

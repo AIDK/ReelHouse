@@ -464,10 +464,16 @@ namespace Reelhouse.Infrastructure.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("Status")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
+
+                    b.Property<double?>("VoteAverage")
+                        .HasColumnType("REAL");
 
                     b.Property<int?>("Year")
                         .HasColumnType("INTEGER");

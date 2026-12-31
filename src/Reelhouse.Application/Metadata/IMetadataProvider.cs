@@ -19,7 +19,9 @@ public sealed record MetadataCandidate(
     // Rating, collection: only a details reply carries these. A null rating means "not asked", so the collection is unknown too.
     double? Rating = null,
     string? CollectionId = null,
-    string? CollectionName = null);
+    string? CollectionName = null,
+    // Only a show's details reply carries a status.
+    Reelhouse.Domain.Metadata.ShowStatus? Status = null);
 
 /// <summary>Searches an optional online metadata provider. Implemented in Infrastructure.</summary>
 public interface IMetadataProvider

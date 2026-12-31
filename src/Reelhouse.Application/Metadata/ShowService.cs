@@ -17,9 +17,12 @@ public sealed record ShowGroup(
     bool HasPoster,
     bool HasBackdrop = false);
 
+/// <summary>A show group with its episode files, read in one pass over the library.</summary>
+public sealed record ShowWithEpisodes(ShowGroup Group, IReadOnlyList<EpisodeEntry> Episodes);
+
 /// <summary>One episode file of a show, with the numbers and title read from its name or the user's correction. No file path.</summary>
 /// <remarks>Overview, InfoId and HasStill come from the provider's episode details when the show is matched and they were fetched.</remarks>
-public sealed record EpisodeEntry(int? Season, int? Episode, int? EpisodeEnd, string? Title, Guid FileId = default, string? Overview = null, Guid? InfoId = null, bool HasStill = false);
+public sealed record EpisodeEntry(int? Season, int? Episode, int? EpisodeEnd, string? Title, Guid FileId = default, string? Overview = null, Guid? InfoId = null, bool HasStill = false, DateTime FirstSeenUtc = default);
 
 /// <summary>
 /// Per-show matching for TV libraries. Episode files are grouped by the normalised show title read from the
@@ -36,7 +39,11 @@ public sealed class ShowService(
     TimeProvider time,
     ILocalMetadataSource? localMetadata = null)
 {
-    public async Task<IReadOnlyList<ShowGroup>> ListShowsAsync(MediaLibrary library, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ShowGroup>> ListShowsAsync(MediaLibrary library, CancellationToken cancellationToken) =>
+        (await ListShowsWithEpisodesAsync(library, cancellationToken)).Select(s => s.Group).ToList();
+
+    /// <summary>Every show in the library with its episodes in season and episode order.</summary>
+    public async Task<IReadOnlyList<ShowWithEpisodes>> ListShowsWithEpisodesAsync(MediaLibrary library, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(library);
 
@@ -45,7 +52,9 @@ public sealed class ShowService(
         var backdropsByMatch = await artwork.ListMatchIdsWithBackdropAsync(library.Id, cancellationToken);
 
         var groups = new Dictionary<string, GroupBuilder>();
-        foreach (var entry in await ReadEntriesAsync(library, cancellationToken))
+        var entries = await ReadEntriesAsync(library, cancellationToken);
+        var entriesByKey = entries.ToLookup(e => e.Key);
+        foreach (var entry in entries)
         {
             if (!groups.TryGetValue(entry.Key, out var group))
             {
@@ -63,9 +72,10 @@ public sealed class ShowService(
                 var builder = pair.Value;
                 var hasPoster = match is not null && postersByMatch.Contains(match.Id);
                 var hasBackdrop = match is not null && backdropsByMatch.Contains(match.Id);
-                return new ShowGroup(pair.Key, builder.Title, builder.Year, builder.EpisodeCount, builder.SeasonCount, match, hasPoster, hasBackdrop);
+                var group = new ShowGroup(pair.Key, builder.Title, builder.Year, builder.EpisodeCount, builder.SeasonCount, match, hasPoster, hasBackdrop);
+                return new ShowWithEpisodes(group, InOrder(entriesByKey[pair.Key]).Select(ToEpisode).ToList());
             })
-            .OrderBy(g => g.Title, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(s => s.Group.Title, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 
@@ -75,9 +85,7 @@ public sealed class ShowService(
         ArgumentNullException.ThrowIfNull(library);
 
         var entries = await ReadEntriesAsync(library, cancellationToken);
-        return InOrder(entries.Where(e => e.Key == showKey))
-            .Select(e => new EpisodeEntry(e.Season, e.Episode, e.EpisodeEnd, e.EpisodeTitle, e.FileId))
-            .ToList();
+        return InOrder(entries.Where(e => e.Key == showKey)).Select(ToEpisode).ToList();
     }
 
     /// <summary>The episode file that follows the given one in its show, or null for the last episode or an unknown file.</summary>
@@ -102,6 +110,9 @@ public sealed class ShowService(
         .ThenBy(e => e.Episode ?? int.MaxValue)
         .ThenBy(e => e.EpisodeTitle, StringComparer.OrdinalIgnoreCase);
 
+    private static EpisodeEntry ToEpisode(Entry e) =>
+        new(e.Season, e.Episode, e.EpisodeEnd, e.EpisodeTitle, e.FileId, FirstSeenUtc: e.FirstSeenUtc);
+
     private sealed record Entry(
         string Key,
         string ShowTitle,
@@ -110,7 +121,8 @@ public sealed class ShowService(
         int? Episode,
         int? EpisodeEnd,
         string? EpisodeTitle,
-        Guid FileId);
+        Guid FileId,
+        DateTime FirstSeenUtc);
 
     private async Task<List<Entry>> ReadEntriesAsync(MediaLibrary library, CancellationToken cancellationToken)
     {
@@ -143,7 +155,8 @@ public sealed class ShowService(
                 correction?.Episode ?? parsed.Episode,
                 parsed.EpisodeEnd,
                 parsed.EpisodeTitle,
-                file.Id));
+                file.Id,
+                file.FirstSeenUtc));
         }
 
         return entries;
@@ -178,6 +191,11 @@ public sealed class ShowService(
         }
 
         match.SetGenres(candidate.Genres);
+
+        // A search result has no rating or status; ask for the details. A match works without them, so a
+        // provider problem here does not stop it, and the Maintenance refresh can fill them in later.
+        var details = candidate.Rating is null ? await TryGetDetailsAsync(candidate.ProviderId, cancellationToken) : candidate;
+        match.SetRatingAndStatus(details?.Rating, details?.Status);
 
         await shows.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, candidate.PosterPath, candidate.BackdropPath, cancellationToken);
@@ -250,10 +268,28 @@ public sealed class ShowService(
 
         match.Refresh(details.Title, details.Year, details.Overview, time.GetUtcNow().UtcDateTime);
         match.SetGenres(details.Genres);
+        match.SetRatingAndStatus(details.Rating, details.Status);
         await shows.SaveAsync(match, cancellationToken);
         var warning = await artwork.FetchForMatchAsync(match.Id, details.PosterPath, details.BackdropPath, cancellationToken);
         await UseLocalArtworkAsync(library, showKey, match.Id, cancellationToken);
         return new MatchChangeResult(true, warning);
+    }
+
+    private async Task<MetadataCandidate?> TryGetDetailsAsync(string providerId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var details = await provider.GetDetailsAsync(MetadataKind.TvShow, providerId, bypassCache: false, cancellationToken);
+
+            // A reply cached before ratings and status were read lacks them: ask the service again.
+            return details is { Rating: null } or { Status: null }
+                ? await provider.GetDetailsAsync(MetadataKind.TvShow, providerId, bypassCache: true, cancellationToken)
+                : details;
+        }
+        catch (MetadataProviderException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Fills in genres for shows matched before genres were stored. See MatchService.BackfillGenresAsync.</summary>

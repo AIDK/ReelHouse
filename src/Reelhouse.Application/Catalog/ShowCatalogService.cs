@@ -17,7 +17,12 @@ public sealed record ShowTitle(
     int EpisodeCount,
     int SeasonCount,
     DateTime ConfirmedUtc,
-    IReadOnlyList<string>? Genres = null);
+    IReadOnlyList<string>? Genres = null,
+    double? Rating = null,
+    ShowStatus? Status = null);
+
+/// <summary>A matched show with its episodes. AddedUtc is when its newest episode file first appeared.</summary>
+public sealed record ShowEntry(ShowTitle Show, IReadOnlyList<EpisodeEntry> Episodes, DateTime AddedUtc);
 
 public sealed record ShowPage(IReadOnlyList<ShowTitle> Items, int Page, int PageSize, int TotalCount)
 {
@@ -54,6 +59,11 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
         if (query.Year is { } year)
         {
             found = found.Where(s => s.Year == year);
+        }
+
+        if (query.Decade is { } decade)
+        {
+            found = found.Where(s => MovieBrowser.DecadeOf(s.Year) == decade);
         }
 
         if (!string.IsNullOrEmpty(query.Genre))
@@ -98,6 +108,37 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
             .OrderByDescending(s => s.ConfirmedUtc)
             .Take(Math.Max(0, take))
             .ToList();
+
+    /// <summary>Every listed show with its episodes, most recently added first. Each library is read once.</summary>
+    public async Task<IReadOnlyList<ShowEntry>> ListAllShowsAsync(CancellationToken cancellationToken)
+    {
+        var result = new List<ShowEntry>();
+        foreach (var library in await libraries.ListAsync(cancellationToken))
+        {
+            if (library.Kind != LibraryKind.TvShows)
+            {
+                continue;
+            }
+
+            foreach (var show in await shows.ListShowsWithEpisodesAsync(library, cancellationToken))
+            {
+                if (show.Group.Match is { Hidden: false })
+                {
+                    result.Add(new ShowEntry(ToTitle(show.Group), show.Episodes, show.Episodes.Max(e => e.FirstSeenUtc)));
+                }
+            }
+        }
+
+        return result
+            .OrderByDescending(e => e.AddedUtc)
+            .ThenByDescending(e => e.Show.ConfirmedUtc)
+            .ThenBy(e => e.Show.Title, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>The episode with the provider's title and summary, where they were fetched.</summary>
+    public async Task<EpisodeEntry> DescribeAsync(Guid showMatchId, EpisodeEntry episode, CancellationToken cancellationToken) =>
+        (await WithDetailsAsync(showMatchId, [episode], cancellationToken))[0];
 
     /// <summary>A show with its episodes grouped by season, or null when there is no such matched show.</summary>
     public async Task<ShowDetails?> FindShowAsync(Guid matchId, CancellationToken cancellationToken)
@@ -176,6 +217,8 @@ public sealed class ShowCatalogService(ILibraryRepository libraries, ShowService
             group.EpisodeCount,
             group.SeasonCount,
             match.ConfirmedUtc,
-            GenreList.Split(match.Genres));
+            GenreList.Split(match.Genres),
+            match.VoteAverage > 0 ? match.VoteAverage : null,
+            match.Status);
     }
 }

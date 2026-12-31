@@ -1,6 +1,7 @@
 using Reelhouse.Application.Catalog;
 using Reelhouse.Application.Metadata;
 using Reelhouse.Domain.Libraries;
+using Reelhouse.Domain.Metadata;
 using Xunit;
 
 namespace Reelhouse.Application.Tests.Metadata;
@@ -61,6 +62,24 @@ public sealed class ShowCatalogServiceTests
         file.MarkMissing();
 
         Assert.Equal(0, (await env.Catalog.ListShowsAsync(1, CancellationToken.None)).TotalCount);
+    }
+
+    [Fact]
+    public async Task ListAllShows_CarriesEpisodes_AndTheRatingAndStatusFromTheProvider()
+    {
+        var env = new ShowEnv();
+        var tv = env.AddLibrary();
+        env.AddFile(tv, "Harbor Show - S01E02.mkv");
+        env.AddFile(tv, "Harbor Show - S01E01.mkv");
+        env.Provider.Details = new MetadataCandidate("1", "Harbor Show", 2020, Rating: 7.5, Status: ShowStatus.Ended);
+        await Match(env, tv, "Harbor Show", "Harbor Show");
+
+        var entry = Assert.Single(await env.Catalog.ListAllShowsAsync(CancellationToken.None));
+
+        Assert.Equal(7.5, entry.Show.Rating);
+        Assert.Equal(ShowStatus.Ended, entry.Show.Status);
+        Assert.Equal(new int?[] { 1, 2 }, entry.Episodes.Select(e => e.Episode).ToArray());
+        Assert.Equal(ShowEnv.Now, entry.AddedUtc);
     }
 
     [Fact]

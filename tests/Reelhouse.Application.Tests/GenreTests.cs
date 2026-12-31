@@ -62,6 +62,8 @@ public sealed class GenreTests
         await env.Service.ConfirmAsync(library, ShowMatch.NormalizeKey("Copper Field"), new MetadataCandidate("2", "Copper Field", 2019, Genres: new[] { "Comedy" }), CancellationToken.None);
         env.Provider.Details = new MetadataCandidate("1", "Harbor Show", 2018, Genres: new[] { "Drama" });
 
+        var callsBefore = env.Provider.DetailsCalls; // Confirming asks for details too (rating and status).
+
         var limited = await env.Service.BackfillGenresAsync(library, 0, CancellationToken.None);
         var filled = await env.Service.BackfillGenresAsync(library, 10, CancellationToken.None);
         var again = await env.Service.BackfillGenresAsync(library, 10, CancellationToken.None);
@@ -69,7 +71,7 @@ public sealed class GenreTests
         Assert.Equal(0, limited);
         Assert.Equal(1, filled);
         Assert.Equal(0, again);
-        Assert.Equal(1, env.Provider.DetailsCalls - 0);
+        Assert.Equal(1, env.Provider.DetailsCalls - callsBefore);
         Assert.Equal("|Drama|", env.ShowRows.Single(r => r.Title == "Harbor Show").Genres);
         Assert.Equal("|Comedy|", env.ShowRows.Single(r => r.Title == "Copper Field").Genres);
     }

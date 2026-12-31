@@ -78,6 +78,20 @@ public sealed class TmdbProviderTests
         Assert.Equal(collectionName, details.CollectionName);
     }
 
+    [Theory]
+    [InlineData("\"status\":\"Returning Series\"", Reelhouse.Domain.Metadata.ShowStatus.Continuing)]
+    [InlineData("\"status\":\"Canceled\"", Reelhouse.Domain.Metadata.ShowStatus.Ended)]
+    [InlineData("\"status\":\"Ended\"", Reelhouse.Domain.Metadata.ShowStatus.Ended)]
+    public async Task ShowDetailsCarryStatus(string extra, Reelhouse.Domain.Metadata.ShowStatus expected)
+    {
+        using var client = ClientFor(new CannedHandler(HttpStatusCode.OK, "{\"name\":\"Harbor Show\"," + extra + "}"));
+        var provider = new TmdbMetadataProvider(client, new FixedKey("key"));
+
+        var details = await provider.GetDetailsAsync(MetadataKind.TvShow, "5", false, CancellationToken.None);
+
+        Assert.Equal(expected, details!.Status);
+    }
+
     [Fact]
     public async Task MissingKeyFailsBeforeAnyRequest()
     {

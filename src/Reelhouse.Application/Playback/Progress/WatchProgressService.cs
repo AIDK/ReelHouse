@@ -3,7 +3,7 @@ using Reelhouse.Domain.Playback;
 namespace Reelhouse.Application.Playback.Progress;
 
 /// <summary>A small summary of one file's state for one account, for ticks and bars on cards.</summary>
-public sealed record ProgressMark(bool Watched, double Fraction);
+public sealed record ProgressMark(bool Watched, double Fraction, DateTime UpdatedUtc = default);
 
 /// <summary>One entry of the Continue Watching row. No file paths.</summary>
 public sealed record ContinueItem(
@@ -150,5 +150,5 @@ public sealed class WatchProgressService(IWatchProgressStore store, IPlaybackInf
     }
 
     private static ProgressMark ToMark(WatchProgress row) =>
-        new(row.Watched, row.Watched ? 1 : ProgressRules.Fraction(row.PositionSeconds, row.DurationSeconds));
+        new(row.Watched, row.Watched ? 1 : ProgressRules.Fraction(row.PositionSeconds, row.DurationSeconds), row.UpdatedUtc);
 }

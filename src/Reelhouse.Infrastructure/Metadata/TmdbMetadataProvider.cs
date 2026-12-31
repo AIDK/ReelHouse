@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Reelhouse.Application.Metadata;
+using Reelhouse.Domain.Metadata;
 
 namespace Reelhouse.Infrastructure.Metadata;
 
@@ -217,8 +218,17 @@ public sealed class TmdbMetadataProvider(HttpClient http, IMetadataApiKeyReader 
             ReadGenreNames(root),
             ReadRating(root),
             collectionId,
-            collectionName);
+            collectionName,
+            kind == MetadataKind.TvShow ? ReadStatus(root) : null);
     }
+
+    /// <summary>A show's "status". Anything that has not finished counts as continuing; no status is unknown.</summary>
+    private static ShowStatus? ReadStatus(JsonElement root) => ReadText(root, "status", 40) switch
+    {
+        null => null,
+        "Ended" or "Canceled" => ShowStatus.Ended,
+        _ => ShowStatus.Continuing,
+    };
 
     /// <summary>"vote_average" from a details reply. A reply without it counts as no votes, so it is not asked for again.</summary>
     private static double ReadRating(JsonElement root) =>

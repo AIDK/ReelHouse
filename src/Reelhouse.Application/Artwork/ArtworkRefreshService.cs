@@ -10,7 +10,7 @@ public sealed record ArtworkRefreshProgress(bool Running, int Total, int Done, i
 
 /// <summary>
 /// Downloads the posters and backdrops of every matched movie and show again at the current sizes, and fills in the
-/// rating and collection of movies matched before those were stored. A picture already stored at that size is skipped,
+/// rating (and a movie's collection, a show's status) of titles matched before those were stored. A picture already stored at that size is skipped,
 /// so running it twice costs almost nothing. One failing title never stops the rest.
 /// </summary>
 public sealed class ArtworkRefreshService(
@@ -24,16 +24,16 @@ public sealed class ArtworkRefreshService(
     {
         ArgumentNullException.ThrowIfNull(report);
 
-        var work = new List<(MetadataKind Kind, string ProviderId, Guid MatchId, MetadataMatch? Movie)>();
+        var work = new List<(MetadataKind Kind, string ProviderId, Guid MatchId, MetadataMatch? Movie, ShowMatch? Show)>();
         foreach (var library in await libraries.ListAsync(cancellationToken))
         {
             if (library.Kind == LibraryKind.Movies)
             {
-                work.AddRange((await movieMatches.ListAsync(library.Id, cancellationToken)).Select(m => (MetadataKind.Movie, m.ProviderId, m.Id, (MetadataMatch?)m)));
+                work.AddRange((await movieMatches.ListAsync(library.Id, cancellationToken)).Select(m => (MetadataKind.Movie, m.ProviderId, m.Id, (MetadataMatch?)m, (ShowMatch?)null)));
             }
             else
             {
-                work.AddRange((await showMatches.ListAsync(library.Id, cancellationToken)).Select(m => (MetadataKind.TvShow, m.ProviderId, m.Id, (MetadataMatch?)null)));
+                work.AddRange((await showMatches.ListAsync(library.Id, cancellationToken)).Select(m => (MetadataKind.TvShow, m.ProviderId, m.Id, (MetadataMatch?)null, (ShowMatch?)m)));
             }
         }
 
@@ -42,13 +42,13 @@ public sealed class ArtworkRefreshService(
         string? lastProblem = null;
         report(new ArtworkRefreshProgress(true, work.Count, 0, 0, null, null));
 
-        foreach (var (kind, providerId, matchId, movie) in work)
+        foreach (var (kind, providerId, matchId, movie, show) in work)
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                // A movie with no rating yet skips the cache, whose older replies do not carry one.
-                var bypassCache = movie is { VoteAverage: null };
+                // A title with no rating yet skips the cache, whose older replies do not carry one.
+                var bypassCache = movie is { VoteAverage: null } || show is { VoteAverage: null };
                 var details = await provider.GetDetailsAsync(kind, providerId, bypassCache, cancellationToken);
 
                 // Read again before saving: the run is long, and the title may have been removed meanwhile.
@@ -58,6 +58,14 @@ public sealed class ArtworkRefreshService(
                 {
                     current.SetRatingAndCollection(details.Rating, details.CollectionId, details.CollectionName);
                     await movieMatches.SaveAsync(current, cancellationToken);
+                }
+
+                if (show is not null && details?.Rating is not null
+                    && await showMatches.FindAsync(show.LibraryId, show.ShowKey, cancellationToken) is { } currentShow
+                    && currentShow.ProviderId == providerId)
+                {
+                    currentShow.SetRatingAndStatus(details.Rating, details.Status);
+                    await showMatches.SaveAsync(currentShow, cancellationToken);
                 }
 
                 var problem = details is null

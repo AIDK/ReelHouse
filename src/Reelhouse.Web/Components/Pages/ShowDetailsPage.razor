@@ -22,7 +22,7 @@ else if (_details is null)
 else
 {
     var show = _details.Show;
-    var next = NextEpisode();
+    var next = Next();
     var current = CurrentSeason();
     <article class="title-page" aria-labelledby="show-title">
         <p class="title-back"><a href="/shows">Back to shows</a></p>
@@ -53,7 +53,7 @@ else
                     @if (next is not null)
                     {
                         <div class="title-actions">
-                            <a class="play-button title-play" href="/watch/@next.Episode.FileId"><Icon Name="play" Size="18" />@next.Label</a>
+                            <a class="play-button title-play" href="/watch/@next.Episode.FileId"><Icon Name="play" Size="18" />@ShowBrowser.PlayLabel(next)</a>
                         </div>
                     }
                 </div>
@@ -142,8 +142,6 @@ else
         _seasonChosen = true;
     }
 
-    private sealed record NextUp(Reelhouse.Application.Metadata.EpisodeEntry Episode, int? Season, string Label);
-
     // The season on show: the one the person tapped, else the one holding the episode to play next, else the first.
     private SeasonInfo? CurrentSeason()
     {
@@ -161,39 +159,12 @@ else
             }
         }
 
-        var next = NextEpisode();
-        return _details.Seasons.FirstOrDefault(s => s.Number == next?.Season) ?? _details.Seasons[0];
+        var next = Next();
+        return _details.Seasons.FirstOrDefault(s => s.Number == next?.Episode.Season) ?? _details.Seasons[0];
     }
 
-    // Resume the episode that is part watched, else the first one not watched yet, else start again from the first.
-    private NextUp? NextEpisode()
-    {
-        if (_details is null)
-        {
-            return null;
-        }
-
-        var playable = _details.Seasons
-            .SelectMany(s => s.Episodes.Where(e => e.FileId != Guid.Empty).Select(e => (Season: s.Number, Episode: e)))
-            .ToList();
-        if (playable.Count == 0)
-        {
-            return null;
-        }
-
-        var partWatched = playable.FirstOrDefault(x => _marks.GetValueOrDefault(x.Episode.FileId) is { Watched: false, Fraction: > 0 });
-        var pick = partWatched.Episode is not null
-            ? partWatched
-            : playable.FirstOrDefault(x => _marks.GetValueOrDefault(x.Episode.FileId) is not { Watched: true });
-        var verb = pick.Episode is null ? "Play" : partWatched.Episode is not null ? "Resume" : (playable.Any(x => _marks.GetValueOrDefault(x.Episode.FileId) is { Watched: true }) ? "Play next" : "Play");
-        if (pick.Episode is null)
-        {
-            pick = playable[0];
-        }
-
-        var where = pick.Season is int sn && pick.Episode.Episode is int en ? $" S{sn} · E{en}" : string.Empty;
-        return new NextUp(pick.Episode, pick.Season, verb + where);
-    }
+    private NextUp? Next() =>
+        _details is null ? null : ShowBrowser.FindNext(_details.Seasons.SelectMany(s => s.Episodes), _marks);
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }

@@ -1,59 +1,196 @@
 @page "/shows"
 @using Reelhouse.Application.Catalog
+@using Reelhouse.Application.Metadata
+@using Reelhouse.Application.Playback.Progress
+@using System.Globalization
 @inject ShowCatalogService Catalog
+@inject WatchProgressService Progress
+@inject NavigationManager Nav
+@inject TimeProvider Time
 
 <PageTitle>Shows - Reelhouse</PageTitle>
 
-<section class="browse browse-grid" aria-labelledby="shows-title">
-    <h1 id="shows-title" class="browse-title">Shows</h1>
-
-    <BrowseControls Path="/shows" Label="Search shows" Query="_query" Years="_years" Genres="_genres" />
-
-    @if (_page is null)
+<div class="browse movies-page shows-page@(_query.HasFilters ? " is-filtering" : string.Empty)">
+    @if (_slides.Count > 0 && !_query.HasFilters)
     {
-        <p role="status">Loading shows...</p>
+        <section class="hero" data-hero data-interval="8000" aria-roledescription="carousel" aria-label="Featured shows">
+            @foreach (var (slide, i) in _slides.Select((s, i) => (s, i)))
+            {
+                var show = slide.Item.Show;
+                <div class="hero-slide@(i == 0 ? " is-active" : string.Empty)" @key="show.MatchId" role="group" aria-roledescription="slide" aria-label="@(i + 1) of @_slides.Count" inert="@(i != 0)">
+                    <div class="hero-art">
+                        <img src="/artwork/match/@(show.MatchId)/backdrop@(show.HasBackdrop ? string.Empty : "?fallback=true")" alt="" />
+                    </div>
+                    <div class="hero-body">
+                        <p class="movies-kicker">@slide.Kicker</p>
+                        <p class="movies-hero-meta">
+                            @if (show.Year is int year)
+                            {
+                                <span>@year</span>
+                            }
+                            @if (show.Genres is { Count: > 0 })
+                            {
+                                <span>@string.Join(" · ", show.Genres.Take(2))</span>
+                            }
+                            <span>@(show.SeasonCount == 1 ? "1 season" : $"{show.SeasonCount} seasons") · @(show.EpisodeCount == 1 ? "1 episode" : $"{show.EpisodeCount} episodes")</span>
+                            @if (show.Rating is { } rating)
+                            {
+                                <span class="movie-rating"><span class="visually-hidden">Rating</span><span aria-hidden="true">★</span> @rating.ToString("0.0", CultureInfo.InvariantCulture)</span>
+                            }
+                        </p>
+                        <h2 class="hero-title">@show.Title</h2>
+                        @if (!string.IsNullOrWhiteSpace(show.Overview))
+                        {
+                            <p class="movies-hero-blurb">@show.Overview</p>
+                        }
+                        <div class="btns">
+                            @if (slide.Item.Next is { } next)
+                            {
+                                <a class="btn btn-play" href="/watch/@next.Episode.FileId"><Icon Name="play" Size="16" />@ShowBrowser.PlayLabel(next)</a>
+                            }
+                            <a class="btn btn-ghost" href="/shows/@show.MatchId">Details</a>
+                        </div>
+                    </div>
+                </div>
+            }
+            @if (_slides.Count > 1)
+            {
+                <div class="hero-controls" role="group" aria-label="Featured show controls">
+                    <button type="button" class="hero-nav" data-hero-dir="-1" aria-label="Previous show"><Icon Name="chevron-left" Size="16" /></button>
+                    <div class="hero-dots">
+                        @foreach (var (slide, i) in _slides.Select((s, i) => (s, i)))
+                        {
+                            <button type="button" class="hero-dot@(i == 0 ? " is-active" : string.Empty)" data-hero-go="@i" aria-label="Show @slide.Item.Show.Title" aria-current="@(i == 0 ? "true" : null)"><i></i></button>
+                        }
+                    </div>
+                    <button type="button" class="hero-nav" data-hero-dir="1" aria-label="Next show"><Icon Name="chevron-right" Size="16" /></button>
+                    <button type="button" class="hero-nav hero-toggle" data-hero-toggle aria-label="Pause rotation" aria-pressed="false"><span class="ico-pause"><Icon Name="pause" Size="14" /></span><span class="ico-play"><Icon Name="play" Size="14" /></span></button>
+                </div>
+            }
+            <p class="movies-count"><strong>@_all!.Count</strong>@(_all.Count == 1 ? "show in library" : "shows in library")</p>
+        </section>
     }
-    else if (_page.TotalCount == 0 && _query.HasFilters)
+
+    <div class="movie-filters" role="search" aria-label="Filter shows">
+        <h1 class="movie-filters-title">Shows</h1>
+        <input class="movie-search" type="search" aria-label="Search shows" placeholder="Search shows" autocomplete="off"
+               maxlength="@BrowseQuery.MaxSearchLength" value="@_searchText" @oninput="OnSearch" />
+        @if (_genres.Count > 0)
+        {
+            <nav class="chips" aria-label="Genre">
+                <span class="chips-label" aria-hidden="true">Genre</span>
+                <a class="chip" href="@Link(_query with { Genre = null })" aria-current="@Current(_query.Genre is null)">All</a>
+                @foreach (var genre in _genres)
+                {
+                    var on = string.Equals(_query.Genre, genre, StringComparison.OrdinalIgnoreCase);
+                    <a class="chip" href="@Link(_query with { Genre = on ? null : genre })" aria-current="@Current(on)">@genre</a>
+                }
+            </nav>
+        }
+        @if (_decades.Count > 0)
+        {
+            <nav class="chips chips-decade" aria-label="Decade">
+                <span class="chips-label" aria-hidden="true">Decade</span>
+                <a class="chip" href="@Link(_query with { Decade = null, Year = null })" aria-current="@Current(_query.Decade is null)">All</a>
+                @foreach (var decade in _decades)
+                {
+                    var on = _query.Decade == decade;
+                    <a class="chip" href="@Link(_query with { Decade = on ? null : decade, Year = null })" aria-current="@Current(on)">@(decade)s</a>
+                }
+            </nav>
+        }
+        <div class="movie-filters-end">
+            @if (_query.HasFilters)
+            {
+                <a class="section-link" href="@Link(new BrowseQuery(Sort: _query.Sort))">Clear filters</a>
+            }
+            <label class="movie-sort">
+                Sort
+                <select value="@BrowseQuery.SortValue(_query.Sort)" @onchange="OnSort">
+                    <option value="recent">Recently added</option>
+                    <option value="title">Title A-Z</option>
+                    <option value="year">Year (newest first)</option>
+                    <option value="rating">Rating</option>
+                </select>
+            </label>
+        </div>
+    </div>
+
+    @if (_all is null)
     {
-        <p>No shows match your search. <a href="/shows">Clear the search</a></p>
+        <p class="movies-message" role="status">Loading shows...</p>
     }
-    else if (_page.TotalCount == 0)
+    else if (_all.Count == 0)
     {
-        <p>No matched shows yet. Match shows on a TV library's Shows page.</p>
+        <p class="movies-message">No matched shows yet. Match shows on a TV library's Shows page.</p>
     }
     else
     {
-        <p class="muted">@_page.TotalCount shows. Page @_page.Page of @_page.PageCount.</p>
+        @if (!_query.HasFilters)
+        {
+            <div class="movie-shelves">
+                @if (_continue.Count > 0)
+                {
+                    <MovieShelf Title="Continue watching" Note="@($"{_continue.Count} {(_continue.Count == 1 ? "show" : "shows")}")">
+                        @foreach (var item in _continue)
+                        {
+                            <li @key="item.Show.MatchId"><ShowNextCard Item="item" EpisodeTitle="@_episodeTitles.GetValueOrDefault(item.Show.MatchId)" /></li>
+                        }
+                    </MovieShelf>
+                }
+                @if (_recent.Count > 0)
+                {
+                    @Shelf("new", "Recently added", "New shows and episodes, last 30 days", _recent)
+                }
+                @if (_inProgress.Count > 0)
+                {
+                    @Shelf("progress", "In progress", Count(_inProgress.Count), _inProgress)
+                }
+                @if (_unwatched.Count > 0)
+                {
+                    @Shelf("unwatched", "Unwatched", Count(_unwatched.Count), _unwatched)
+                }
+            </div>
+        }
 
-        <ul class="poster-grid">
-            @foreach (var show in _page.Items)
+        <section class="movie-results" aria-labelledby="show-results-title">
+            <div class="row-head">
+                <h2 id="show-results-title" class="section-title">@(_query.HasFilters ? "Results" : "All shows")</h2>
+                <span class="row-note" role="status">@Count(_results.Count)</span>
+            </div>
+            @if (_results.Count == 0)
             {
-                <li>
-                    <ShowCard Item="show" Href="@($"/shows/{show.MatchId}")" />
-                </li>
-            }
-        </ul>
-
-        <nav class="pager" aria-label="Pages">
-            @if (_page.Page > 1)
-            {
-                <a href="/shows@_query.ToQueryString(_page.Page - 1)">Previous</a>
+                <p class="movies-message">No shows match these filters.</p>
             }
             else
             {
-                <span></span>
+                <ul class="movie-grid show-grid">
+                    @foreach (var item in _results.Take(_shown))
+                    {
+                        var id = item.Show.MatchId;
+                        <li @key="id"><ShowPosterCard Item="item" Open="IsOpen(GridKey, id)" OnToggle="() => Toggle(GridKey, id)" /></li>
+                        @if (IsOpen(GridKey, id))
+                        {
+                            <li class="show-panel-cell" @key="@("panel")"><ShowSeasonPanel Item="item" Seasons="SeasonsOf(item)" /></li>
+                        }
+                    }
+                </ul>
+                @if (_results.Count > _shown)
+                {
+                    <button type="button" class="btn btn-ghost movie-more" @onclick="() => _shown += GridStep">Show more</button>
+                }
             }
-            @if (_page.Page < _page.PageCount)
-            {
-                <a href="/shows@_query.ToQueryString(_page.Page + 1)">Next</a>
-            }
-        </nav>
+        </section>
     }
-</section>
+</div>
 
 @code {
-    [SupplyParameterFromQuery]
-    public string? Page { get; set; }
+    private const int ShelfCount = 20;
+    private const int HeroCount = 4;
+    private const int GridStep = 60;
+    private const string GridKey = "grid";
+
+    private sealed record Slide(ShowStanding Item, string Kicker);
 
     [SupplyParameterFromQuery(Name = "q")]
     public string? Search { get; set; }
@@ -62,26 +199,178 @@
     public string? Year { get; set; }
 
     [SupplyParameterFromQuery]
+    public string? Decade { get; set; }
+
+    [SupplyParameterFromQuery]
     public string? Sort { get; set; }
 
     [SupplyParameterFromQuery]
     public string? Genre { get; set; }
 
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
     // Query values arrive as text so a hand-typed address such as ?year=abc falls back to the default instead of failing.
     private static int? ParseNumber(string? value) =>
-        int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : null;
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : null;
 
     private BrowseQuery _query = new();
-    private IReadOnlyList<int> _years = Array.Empty<int>();
+    private string? _searchText;
+
+    // Searches this page has put in the address itself. The address can lag behind fast typing, so these must not
+    // overwrite what is in the box.
+    private readonly List<string> _sentSearches = new();
+
+    private IReadOnlyList<ShowStanding>? _all;
+    private IReadOnlyList<ShowStanding> _results = Array.Empty<ShowStanding>();
+    private IReadOnlyList<ShowStanding> _continue = Array.Empty<ShowStanding>();
+    private IReadOnlyList<ShowStanding> _recent = Array.Empty<ShowStanding>();
+    private IReadOnlyList<ShowStanding> _inProgress = Array.Empty<ShowStanding>();
+    private IReadOnlyList<ShowStanding> _unwatched = Array.Empty<ShowStanding>();
+    private IReadOnlyList<Slide> _slides = Array.Empty<Slide>();
     private IReadOnlyList<string> _genres = Array.Empty<string>();
+    private IReadOnlyList<int> _decades = Array.Empty<int>();
+    private readonly Dictionary<Guid, string?> _episodeTitles = new();
+    private IReadOnlyDictionary<Guid, ProgressMark> _marks = new Dictionary<Guid, ProgressMark>();
+    private (string Shelf, Guid Id)? _open;
+    private int _shown = GridStep;
 
-    private ShowPage? _page;
+    private bool IsOpen(string shelf, Guid id) => _open is { } open && open.Shelf == shelf && open.Id == id;
 
-    protected override async Task OnParametersSetAsync()
+    private void Toggle(string shelf, Guid id) => _open = IsOpen(shelf, id) ? null : (shelf, id);
+
+    private IReadOnlyList<SeasonProgress> SeasonsOf(ShowStanding item) => ShowBrowser.Seasons(item.Entry, _marks);
+
+    private static string Count(int count) => count == 1 ? "1 show" : $"{count} shows";
+
+    private static string Link(BrowseQuery query) => "/shows" + query.ToQueryString(1);
+
+    private static string? Current(bool on) => on ? "true" : null;
+
+    private RenderFragment Shelf(string key, string title, string note, IReadOnlyList<ShowStanding> items) => @<text>
+        <MovieShelf Title="@title" Note="@note">
+            @foreach (var item in items.Take(ShelfCount))
+            {
+                var id = item.Show.MatchId;
+                <li @key="id"><ShowPosterCard Item="item" Open="IsOpen(key, id)" OnToggle="() => Toggle(key, id)" /></li>
+            }
+        </MovieShelf>
+        @if (items.FirstOrDefault(s => IsOpen(key, s.Show.MatchId)) is { } opened)
+        {
+            <ShowSeasonPanel Item="opened" Seasons="SeasonsOf(opened)" />
+        }
+    </text>;
+
+    // The database is read once, so typing and choosing chips never wait on it or overlap on it.
+    protected override async Task OnInitializedAsync()
     {
-        _query = BrowseQuery.Parse(Search, ParseNumber(Year), Sort, Genre);
-        _years = await Catalog.ListYearsAsync(CancellationToken.None);
-        _genres = await Catalog.ListGenresAsync(CancellationToken.None);
-        _page = await Catalog.ListShowsAsync(ParseNumber(Page) ?? 1, _query, CancellationToken.None);
+        var entries = await Catalog.ListAllShowsAsync(CancellationToken.None);
+        var userId = await UserIds.FromAsync(AuthState);
+        if (userId is not null)
+        {
+            _marks = await Progress.GetMarksAsync(userId, entries.SelectMany(e => e.Episodes).Select(e => e.FileId), CancellationToken.None);
+        }
+
+        var now = Time.GetUtcNow().UtcDateTime;
+        var all = entries.Select(e => ShowBrowser.Standing(e, _marks, now)).ToList();
+        _inProgress = all.Where(s => s.InProgress).OrderByDescending(s => s.LastPlayedUtc).ToList();
+        _continue = _inProgress.Where(s => s.Next is not null).Take(WatchProgressService.ContinueCount).ToList();
+        _recent = all.Where(s => now - s.Entry.AddedUtc < ShowBrowser.RecentFor).ToList();
+        _unwatched = all.Where(s => !s.Started).ToList();
+        _genres = ShowBrowser.Genres(all);
+        _decades = ShowBrowser.Decades(all);
+
+        foreach (var item in _continue)
+        {
+            var episode = await Catalog.DescribeAsync(item.Show.MatchId, item.Next!.Episode, CancellationToken.None);
+            _episodeTitles[item.Show.MatchId] = episode.Title;
+        }
+
+        _slides = BuildSlides(all);
+        _all = all;
+        Refresh();
+    }
+
+    // The newest show and the one last watched lead, then the next newest, preferring those with a backdrop.
+    private List<Slide> BuildSlides(IReadOnlyList<ShowStanding> all) =>
+        all.Take(1)
+            .Concat(_continue.Take(1))
+            .Concat(all.OrderByDescending(s => s.Show.HasBackdrop))
+            .Distinct()
+            .Take(HeroCount)
+            .Select(s => new Slide(s, Kicker(s)))
+            .ToList();
+
+    private static string Kicker(ShowStanding item)
+    {
+        if (item.NewEpisodes > 0 && item.NewEpisodes < item.Total)
+        {
+            return item.NewEpisodes == 1 ? "New episode" : $"{item.NewEpisodes} new episodes";
+        }
+
+        if (item.InProgress && item.Next is { } next)
+        {
+            var code = ShowBrowser.Code(next.Episode);
+            return code.Length == 0 ? "Continue watching" : $"Continue watching · {code}";
+        }
+
+        return item.NewEpisodes > 0 ? "New series" : "In your library";
+    }
+
+    protected override void OnParametersSet()
+    {
+        var fromAddress = BrowseQuery.Parse(Search, ParseNumber(Year), Sort, Genre, ParseNumber(Decade));
+        if (!_sentSearches.Remove(fromAddress.Search ?? string.Empty) && fromAddress.Search != SearchTerm())
+        {
+            _searchText = fromAddress.Search;
+            _sentSearches.Clear();
+        }
+
+        var previous = _query;
+        _query = fromAddress with { Search = SearchTerm() };
+        if (_query != previous)
+        {
+            Reset();
+        }
+
+        Refresh();
+    }
+
+    private string? SearchTerm() => BrowseQuery.Parse(_searchText, null, null).Search;
+
+    private void Reset()
+    {
+        _shown = GridStep;
+        _open = null;
+    }
+
+    private void Refresh()
+    {
+        if (_all is not null)
+        {
+            _results = ShowBrowser.Apply(_all, _query);
+        }
+    }
+
+    private void OnSearch(ChangeEventArgs e)
+    {
+        _searchText = e.Value?.ToString();
+        var term = SearchTerm();
+        if (term == _query.Search)
+        {
+            return;
+        }
+
+        _query = _query with { Search = term };
+        Reset();
+        _sentSearches.Add(term ?? string.Empty);
+        Refresh();
+        Nav.NavigateTo(Link(_query), replace: true);
+    }
+
+    private void OnSort(ChangeEventArgs e)
+    {
+        var sort = BrowseQuery.Parse(null, null, e.Value?.ToString()).Sort;
+        Nav.NavigateTo(Link(_query with { Sort = sort }), replace: true);
     }
 }
