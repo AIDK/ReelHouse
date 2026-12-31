@@ -220,7 +220,8 @@ body:has(div.browse) .site-header {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  /* A very wide window crops a lot of the picture; keep the top, where faces usually are. */
+  object-position: center top;
 }
 
 .hero-slide::before {
@@ -260,7 +261,8 @@ body:has(div.browse) .site-header {
 }
 
 .hero-body {
-  max-width: min(42rem, 92%);
+  /* Wide enough that a long title takes two or three lines, not four. */
+  max-width: min(56rem, 92%);
   padding: 0 var(--rh-pad) clamp(5rem, 13vh, 8.5rem);
 }
 
@@ -278,7 +280,8 @@ body:has(div.browse) .site-header {
 
 .hero .hero-title {
   margin: 0 0 1.1rem;
-  font-size: clamp(3.2rem, 8vw, 7.5rem);
+  /* Also limited by the height, so a long title does not climb into the menu on a short window. */
+  font-size: clamp(3.2rem, min(8vw, 11vh), 7.5rem);
   font-weight: 500;
   line-height: 0.92;
   letter-spacing: -0.045em;
@@ -867,7 +870,7 @@ a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
 }
 .title-back a:hover, .watch-back a:hover { color: var(--rh-light); }
 .title-hero { border-left: 0; border-right: 0; background: var(--rh-midnight); }
-.title-hero-backdrop { opacity: .7; }
+.title-hero-backdrop { opacity: .7; object-position: center top; }
 .title-poster { box-shadow: none; border: 1px solid var(--rh-line); }
 
 /* ---- Player: the picture fills the screen, and the bars fade away when nothing is happening ---- */
@@ -936,7 +939,8 @@ body:has(.movies-page.is-filtering) .site-header {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  /* A very wide window crops a lot of the picture; keep the top, where faces usually are. */
+  object-position: center top;
 }
 
 .movies-hero::after {
@@ -951,7 +955,7 @@ body:has(.movies-page.is-filtering) .site-header {
 }
 
 .movies-hero-body {
-  max-width: min(40rem, 92%);
+  max-width: min(56rem, 92%);
   padding: 7rem var(--rh-pad) 3.5rem;
 }
 
@@ -984,7 +988,7 @@ body:has(.movies-page.is-filtering) .site-header {
 
 .movies-hero .movies-hero-title {
   margin: 0 0 1rem;
-  font-size: clamp(2.8rem, 6.4vw, 6.6rem);
+  font-size: clamp(2.8rem, min(6.4vw, 10vh), 6.6rem);
   line-height: 0.94;
   letter-spacing: -0.045em;
   text-wrap: balance;
@@ -1361,7 +1365,8 @@ body:has(.movies-page.is-filtering) .site-header {
   aspect-ratio: 100 / 123;
 }
 
-/* The first film of the series is drawn last, on top and at the left; later ones peek out behind it. */
+/* The first film of the series is drawn last, on top and at the left; later ones peek out behind it. The ones
+   behind are a little smaller and centred on it, so none reaches below the stack and covers the name. */
 .stack-card {
   position: absolute;
   top: 0;
@@ -1375,14 +1380,16 @@ body:has(.movies-page.is-filtering) .site-header {
 }
 
 .stack-card:nth-last-child(2) {
-  left: 9%;
+  left: 13.1%;
   top: 2.5%;
+  width: 77.9%;
   filter: brightness(0.75);
 }
 
 .stack-card:nth-last-child(3) {
-  left: 18%;
+  left: 26.2%;
   top: 5%;
+  width: 73.8%;
   filter: brightness(0.55);
 }
 
@@ -1450,7 +1457,7 @@ body:has(.movies-page.is-filtering) .site-header {
 }
 
 .shows-page .hero .hero-title {
-  font-size: clamp(2.8rem, 6.4vw, 6.6rem);
+  font-size: clamp(2.8rem, min(6.4vw, 10vh), 6.6rem);
 }
 
 .shows-page .btn {
